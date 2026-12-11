@@ -78,10 +78,11 @@ a{color:var(--red)}
       <ul id="entries"></ul>
     </section>
   </div>
-  <footer><details><summary>Nutrition sources</summary><p>Use the preparation that matches the weight you measured. Use the edible weight and match the entry’s trimming details. Add any oil or sauce separately. US cut names can differ from Australian ones. The beef catalog comes from the <a href="https://fdc.nal.usda.gov/download-datasets/">USDA SR Legacy dataset</a>.
+  <footer><details><summary>Nutrition sources</summary><p>Use the preparation that matches the weight you measured. Use the edible weight and match the entry’s trimming details. Add any oil or sauce separately. US cut names can differ from Australian ones. The beef and chicken catalogs come from the <a href="https://fdc.nal.usda.gov/download-datasets/">USDA SR Legacy dataset</a>.
     USDA FoodData Central references for <a href="https://fdc.nal.usda.gov/food-details/171077/nutrients">raw breast</a>, <a href="https://fdc.nal.usda.gov/food-details/171477/nutrients">roasted breast</a> and <a href="https://fdc.nal.usda.gov/food-details/171478/nutrients">stewed breast (used for simmered)</a>, <a href="https://fdc.nal.usda.gov/food-details/174030/nutrients">raw beef mince</a> and <a href="https://fdc.nal.usda.gov/food-details/171794/nutrients">pan-browned beef mince</a>.</p></details></footer>
 </main>
 <script src="beef-catalog.js"></script>
+<script src="chicken-catalog.js"></script>
 <script>
 const foods = {
   raw: { name: 'Raw chicken breast', id: '171077', rate: 120 },
@@ -90,8 +91,12 @@ const foods = {
   'beef-raw': { name: 'Raw beef mince (10% fat)', id: '174030', terms: 'ground beef 90 10', rate: 176 },
   'beef-pan-browned': { name: 'Pan-browned beef mince (10% fat)', id: '171794', terms: 'cooked beef ground beef 90 10', rate: 230 }
 };
-if (typeof beefCatalog !== 'undefined') {
-  for (const [id, name, rate] of beefCatalog) {
+const catalogs = [
+  typeof beefCatalog === 'undefined' ? [] : beefCatalog,
+  typeof chickenCatalog === 'undefined' ? [] : chickenCatalog
+];
+for (const catalog of catalogs) {
+  for (const [id, name, rate] of catalog) {
     foods['usda-' + id] = { id, name, rate };
   }
 }
@@ -104,6 +109,14 @@ const searchableFoods = Object.entries(foods).map(([prep, food]) => {
   const name = normalizeSearch(food.name);
   const aliases = [];
   if (/\bground\b/.test(name)) aliases.push('mince minced');
+  if (name.startsWith('chicken ')) {
+    if (/\bmeat only\b/.test(name)) aliases.push('skinless no skin');
+    if (/\bmeat and skin\b/.test(name)) aliases.push('with skin skin on');
+    if (/\bwing\b/.test(name)) aliases.push('wings');
+    if (/\bthigh\b/.test(name)) aliases.push('thighs');
+    if (/\bdrumstick\b/.test(name)) aliases.push('drumsticks');
+    if (/\bbreast\b/.test(name)) aliases.push('breasts');
+  }
   if (/\brib ?eye\b/.test(name)) aliases.push('ribeye rib eye scotch fillet');
   if (/\bstrip (loin|steak)\b|\btop loin\b/.test(name)) {
     aliases.push('striploin strip loin new york strip australian porterhouse');

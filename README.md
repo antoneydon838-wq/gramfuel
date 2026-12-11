@@ -1,6 +1,6 @@
 # GramFuel
 
-GramFuel estimates the calories in weighed portions of plain, skinless chicken breast and a searchable catalog of beef. Open `index.html` in a browser, search for a food, select the matching preparation, and enter the grams. Add the portion to your log to keep a running total. The log is saved in the current browser.
+GramFuel estimates the calories in weighed portions of a searchable catalog of chicken and beef. Open `index.html` in a browser, search for a food, select the matching preparation, and enter the grams. Add the portion to your log to keep a running total. The log is saved in the current browser.
 
 ## USDA reference values
 
@@ -21,3 +21,7 @@ Values are estimates. Moisture and preparation affect calorie density. The refer
 The app includes 960 USDA FoodData Central SR Legacy entries with descriptions starting with `Beef,`. Those records cover cuts, mince at different fat levels, organ meats and processed beef. The two previously supported mince options retain their original log keys.
 
 `beef-catalog.js` stores the other 958 records from the [April 2018 USDA SR Legacy CSV download](https://fdc.nal.usda.gov/download-datasets/). Each record uses its USDA description and the Energy value (nutrient 1008, kcal per 100 g), joined by FDC ID. The app links each selection to the corresponding USDA record. Some cuts lack a reference entry for a particular preparation or trim.
+
+## Chicken catalog
+
+GramFuel includes all 204 entries beginning with `Chicken,` from the same USDA SR Legacy CSV release. The three original chicken breast entries retain their log keys. The other 201 entries live in `chicken-catalog.js` and use the USDA descriptions and nutrient 1008 values. Entries include cuts, whole chicken, skin and offal, and selected prepared chicken products. Match the cut, skin and preparation to the edible portion weighed.
