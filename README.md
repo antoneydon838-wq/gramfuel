@@ -53,3 +53,7 @@ GramFuel includes 15 tuna entries from the USDA SR Legacy CSV release. The entri
 ## Prawn catalog
 
 GramFuel includes 7 shrimp reference entries from USDA SR Legacy. Search for prawns or shrimp. For plain raw or cooked prawns, enter the weight of the peeled edible meat, excluding the shell, head and any uneaten tail.
+
+## Eggs category
+
+The Eggs category lists all 25 USDA SR Legacy entries beginning with `Egg,`, using nutrient 1008 for energy. It covers whole chicken eggs, whites and yolks, plus whole raw duck, goose, quail and turkey eggs. Search accepts everyday terms such as boiled eggs and omelette. For fresh eggs, enter the weight without the shell.

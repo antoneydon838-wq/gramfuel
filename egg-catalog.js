@@ -1,0 +1,28 @@
+// USDA FoodData Central, SR Legacy (April 2018). FDC ID, description, kcal per 100 g.
+const eggCatalog = [
+  ["173424", "Egg, whole, cooked, hard-boiled", 155],
+  ["171287", "Egg, whole, raw, fresh", 143],
+  ["172183", "Egg, white, raw, fresh", 52],
+  ["172184", "Egg, yolk, raw, fresh", 322],
+  ["172186", "Egg, whole, cooked, poached", 143],
+  ["173423", "Egg, whole, cooked, fried", 196],
+  ["172187", "Egg, whole, cooked, scrambled", 149],
+  ["172185", "Egg, whole, cooked, omelet", 154],
+  ["172189", "Egg, duck, whole, fresh, raw", 185],
+  ["172190", "Egg, goose, whole, fresh, raw", 185],
+  ["172191", "Egg, quail, whole, fresh, raw", 158],
+  ["172192", "Egg, turkey, whole, fresh, raw", 171],
+  ["170893", "Egg, whole, raw, frozen, salted, pasteurized", 138],
+  ["170895", "Egg, white, dried, stabilized, glucose reduced", 357],
+  ["172188", "Egg, whole, dried", 592],
+  ["172202", "Egg, whole, raw, frozen, pasteurized (Includes foods for USDA's Food Distribution Program)", 147],
+  ["172203", "Egg, white, raw, frozen, pasteurized", 48],
+  ["172204", "Egg, white, dried", 382],
+  ["173421", "Egg, yolk, raw, frozen, pasteurized", 296],
+  ["173422", "Egg, yolk, raw, frozen, sugared, pasteurized", 307],
+  ["173425", "Egg, whole, dried, stabilized, glucose reduced", 615],
+  ["173426", "Egg, white, dried, flakes, stabilized, glucose reduced", 351],
+  ["173427", "Egg, white, dried, powder, stabilized, glucose reduced", 376],
+  ["173428", "Egg, yolk, dried", 669],
+  ["173436", "Egg, yolk, raw, frozen, salted, pasteurized", 275]
+];
