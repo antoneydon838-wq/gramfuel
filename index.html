@@ -85,11 +85,14 @@ a{color:var(--red)}
             <option value="kj">kJ</option>
             <option value="kcal">kcal (Calories)</option>
           </select>
+          <label for="label-fat">Fat per 100 g (optional)</label>
+          <input id="label-fat" type="number" min="0" max="100" step="any" inputmode="decimal" placeholder="e.g. 10">
           <label for="label-weight">Portion weight in grams</label>
           <input id="label-weight" type="number" min="0" step="any" inputmode="decimal" required>
           <div class="estimate">
             <span>Calories from label</span>
-            <output id="label-result" for="label-energy label-unit label-weight">—</output>
+            <output id="label-result" for="label-energy label-unit label-fat label-weight">—</output>
+            <span id="label-fat-result" aria-live="polite"></span>
           </div>
           <button class="primary" id="label-add" disabled>Add label portion to log</button>
         </form>
@@ -189,6 +192,8 @@ const labelForm = document.querySelector('#label-form');
 const labelName = document.querySelector('#label-name');
 const labelEnergy = document.querySelector('#label-energy');
 const labelUnit = document.querySelector('#label-unit');
+const labelFat = document.querySelector('#label-fat');
+const labelFatResult = document.querySelector('#label-fat-result');
 const labelWeight = document.querySelector('#label-weight');
 const labelResult = document.querySelector('#label-result');
 const labelAdd = document.querySelector('#label-add');
@@ -221,13 +226,20 @@ function labelEntry() {
   const weight = labelWeight.valueAsNumber;
   const rate = labelUnit.value === 'kj' ? energy / 4.184 : energy;
   const entry = { prep: 'label', name: labelName.value.trim() || 'Nutrition label', rate, weight };
-  return labelEnergy.validity.valid && labelWeight.validity.valid && weight > 0
+  if (labelFat.value !== '') entry.fatPer100 = labelFat.valueAsNumber;
+  return labelEnergy.validity.valid && labelWeight.validity.valid && labelFat.validity.valid && weight > 0
     && Number.isFinite(calories(entry)) ? entry : null;
+}
+
+function portionFat({ fatPer100, weight }) {
+  if (!Number.isFinite(fatPer100) || fatPer100 < 0 || fatPer100 > 100) return '';
+  return format.format((weight / 100) * fatPer100) + ' g fat';
 }
 
 function updateLabelEstimate() {
   const entry = labelEntry();
   labelResult.textContent = entry ? format.format(Math.round(calories(entry))) + ' kcal' : '—';
+  labelFatResult.textContent = entry ? portionFat(entry) : '';
   labelAdd.disabled = !entry;
 }
 
@@ -272,6 +284,8 @@ function renderLog() {
     info.textContent = name;
     const details = document.createElement('small');
     details.textContent = format.format(weight) + ' g · ' + format.format(Math.round(calories(entry))) + ' kcal';
+    const fat = portionFat(entry);
+    if (fat) details.textContent += ' · ' + fat;
     info.append(details);
     const remove = document.createElement('button');
     remove.className = 'remove';
