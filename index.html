@@ -106,13 +106,14 @@ a{color:var(--red)}
       <ul id="entries"></ul>
     </section>
   </div>
-  <footer><details><summary>Nutrition sources</summary><p>Use the preparation that matches the weight you measured. Use the edible weight and match the entry’s trimming details. Add any oil or sauce separately. US cut names can differ from Australian ones. The beef, chicken, lamb and pork catalogs come from the <a href="https://fdc.nal.usda.gov/download-datasets/">USDA SR Legacy dataset</a>.
+  <footer><details><summary>Nutrition sources</summary><p>Use the preparation that matches the weight you measured. Use the edible weight and match the entry’s trimming details. Add any oil or sauce separately. US cut names can differ from Australian ones. The beef, chicken, lamb, pork and turkey catalogs come from the <a href="https://fdc.nal.usda.gov/download-datasets/">USDA SR Legacy dataset</a>.
     USDA FoodData Central references for <a href="https://fdc.nal.usda.gov/food-details/171077/nutrients">raw breast</a>, <a href="https://fdc.nal.usda.gov/food-details/171477/nutrients">roasted breast</a> and <a href="https://fdc.nal.usda.gov/food-details/171478/nutrients">stewed breast (used for simmered)</a>, <a href="https://fdc.nal.usda.gov/food-details/174030/nutrients">raw beef mince</a> and <a href="https://fdc.nal.usda.gov/food-details/171794/nutrients">pan-browned beef mince</a>.</p></details></footer>
 </main>
 <script src="beef-catalog.js"></script>
 <script src="chicken-catalog.js"></script>
 <script src="lamb-catalog.js"></script>
 <script src="pork-catalog.js"></script>
+<script src="turkey-catalog.js"></script>
 <script>
 const foods = {
   raw: { name: 'Raw chicken breast', id: '171077', rate: 120 },
@@ -125,7 +126,8 @@ const catalogs = [
   typeof beefCatalog === 'undefined' ? [] : beefCatalog,
   typeof chickenCatalog === 'undefined' ? [] : chickenCatalog,
   typeof lambCatalog === 'undefined' ? [] : lambCatalog,
-  typeof porkCatalog === 'undefined' ? [] : porkCatalog
+  typeof porkCatalog === 'undefined' ? [] : porkCatalog,
+  typeof turkeyCatalog === 'undefined' ? [] : turkeyCatalog
 ];
 for (const catalog of catalogs) {
   for (const [id, name, rate] of catalog) {
@@ -152,7 +154,8 @@ const searchableFoods = Object.entries(foods).map(([prep, food]) => {
     if (/\bchop\b/.test(name)) aliases.push('chops');
     if (/\bleg\b/.test(name) && /\broasted\b/.test(name)) aliases.push('roast leg');
   }
-  if (name.startsWith('chicken ')) {
+  if (name.startsWith('chicken ') || name.startsWith('turkey ')) {
+    if (/\bturkey whole\b/.test(name)) aliases.push('whole turkey');
     if (/^chicken (broilers or fryers|roasting|stewing|capons|fryers|all classes) meat (and skin|only)\b/.test(name)) {
       aliases.push('whole chicken');
     }
