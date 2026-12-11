@@ -1,6 +1,6 @@
 # GramFuel
 
-GramFuel estimates the calories in weighed portions of a searchable catalog of chicken, beef, lamb, pork, turkey, salmon and bass. Open `index.html` in a browser, search for a food, select the matching preparation, and enter the grams. Add the portion to your log to keep a running total. The log is saved in the current browser.
+GramFuel estimates the calories in weighed portions of a searchable catalog of chicken, beef, lamb, pork, turkey, salmon, bass and tuna. Open `index.html` in a browser, search for a food, select the matching preparation, and enter the grams. Add the portion to your log to keep a running total. The log is saved in the current browser.
 
 ## USDA reference values
 
@@ -45,3 +45,7 @@ GramFuel includes 46 salmon food entries from the USDA SR Legacy CSV release. Th
 ## Bass catalog
 
 GramFuel includes 6 bass entries from the USDA SR Legacy CSV release. The entries in `bass-catalog.js` use USDA descriptions and nutrient 1008 energy values. Match the species group and preparation to the edible portion weighed. The general sea bass entry groups multiple species.
+
+## Tuna catalog
+
+GramFuel includes 15 tuna entries from the USDA SR Legacy CSV release. The entries in `tuna-catalog.js` use USDA descriptions and nutrient 1008 energy values. Choose the species and preparation for fresh tuna. For canned tuna, match the packing liquid and weigh the drained solids.

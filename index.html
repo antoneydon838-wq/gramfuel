@@ -128,6 +128,7 @@ a{color:var(--red)}
 <script src="turkey-catalog.js"></script>
 <script src="salmon-catalog.js"></script>
 <script src="bass-catalog.js"></script>
+<script src="tuna-catalog.js"></script>
 <script>
 const foods = {
   raw: { name: 'Raw chicken breast', id: '171077', rate: 120 },
@@ -143,7 +144,8 @@ const catalogs = [
   typeof porkCatalog === 'undefined' ? [] : porkCatalog,
   typeof turkeyCatalog === 'undefined' ? [] : turkeyCatalog,
   typeof salmonCatalog === 'undefined' ? [] : salmonCatalog,
-  typeof bassCatalog === 'undefined' ? [] : bassCatalog
+  typeof bassCatalog === 'undefined' ? [] : bassCatalog,
+  typeof tunaCatalog === 'undefined' ? [] : tunaCatalog
 ];
 for (const catalog of catalogs) {
   for (const [id, name, rate] of catalog) {
@@ -173,6 +175,10 @@ function displayFood(description) {
       continue;
     }
     if (/^(broilers or fryers|all classes|retail parts|from whole bird|imported)$/i.test(part)) continue;
+    if (/^drained solids \(includes foods for USDA/i.test(part)) {
+      details.push('Drained', 'USDA food distribution');
+      continue;
+    }
     if (/^(?:separable |boneless separable )?(lean|meat) (only|and (fat|skin))$/i.test(part)) {
       const bones = /^boneless/i.test(part) ? 'Boneless, ' : '';
       const appearance = part.endsWith('and skin') ? 'Skin on'
@@ -187,7 +193,7 @@ function displayFood(description) {
       else if (!/lean$/.test(part)) details.push(part);
       continue;
     }
-    if (/^(trimmed to |bone-in|boneless|mixed species|fresh|frozen|enhanced|with added solution|all grades|choice|select|prime|farmed|wild|canned|smoked|kippered|dried|fermented|drained|total can contents|without |with skin|skinless|crumbles|patty|loaf|Australian|New Zealand)/i.test(part)) {
+    if (/^(trimmed to |bone-in|boneless|mixed species|fresh|frozen|enhanced|with added solution|all grades|choice|select|prime|farmed|wild|canned|in (water|oil)|smoked|kippered|dried|fermented|drained|total can contents|without |with skin|skinless|crumbles|patty|loaf|Australian|New Zealand)/i.test(part)) {
       details.push(part.replace(/^trimmed to (.+) fat$/i, 'Fat trim: $1'));
       continue;
     }
@@ -218,6 +224,10 @@ function displayFood(description) {
     title.splice(0, 2, 'Atlantic salmon');
   }
 
+  if (/^tuna$/i.test(title[0] || '') && /^(bluefin|yellowfin|skipjack)$/i.test(title[1] || '')) {
+    title.splice(0, 2, title[1] + ' tuna');
+  }
+
   const heading = title.join(' ').replace(/\s+/g, ' ') || description;
   return {
     title: heading.charAt(0).toUpperCase() + heading.slice(1),
@@ -230,6 +240,15 @@ const searchableFoods = Object.entries(foods).map(([prep, food]) => {
   const name = normalizeSearch(food.name);
   const aliases = [];
   if (/\bground\b/.test(name)) aliases.push('mince minced');
+  if (/^(fish )?tuna /.test(name)) {
+    if (/\bcanned\b/.test(name)) aliases.push('tinned tin');
+    if (/\bin water\b/.test(name)) aliases.push('springwater spring water');
+    if (/\bdrained solids\b/.test(name)) aliases.push('drained');
+    if (/\bfresh\b/.test(name)) aliases.push('steak fillet');
+    if (/\bcooked dry heat\b/.test(name)) aliases.push('air fry air fried air fryer airfryer baked oven');
+    if (/\byellowfin\b/.test(name)) aliases.push('yellow fin');
+    if (/\bwhite\b/.test(name)) aliases.push('albacore');
+  }
   if (/^fish .*\bbass\b/.test(name)) {
     aliases.push('fillet fillets');
     if (/\bsea bass\b/.test(name)) aliases.push('seabass');
