@@ -43,6 +43,10 @@ li small{display:block;color:var(--muted);margin-top:4px}
 footer{font-size:.85rem}
 a{color:var(--red)}
 @media(max-width:660px){.grid{grid-template-columns:1fr}h1{margin-top:32px}}
+.label-calculator{border-top:1px solid var(--line);margin-top:20px;padding-top:16px}
+.label-calculator summary{cursor:pointer;font-weight:700;color:var(--red)}
+.label-calculator label{display:block;margin-top:12px}
+.label-calculator input[type=text],.label-calculator select{display:block;width:100%;margin-top:8px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--ink);color:inherit;font:inherit}
 </style>
 <main>
   <header>
@@ -68,8 +72,29 @@ a{color:var(--red)}
           <a id="food-source" hidden>View USDA entry</a>
         </div>
         <button class="primary" id="add" disabled>Add to log</button>
-        <p id="notice" role="status" hidden></p>
       </form>
+      <details class="label-calculator">
+        <summary>Use my nutrition label</summary>
+        <form id="label-form">
+          <label for="label-name">Food name (optional)</label>
+          <input id="label-name" type="text" maxlength="100" placeholder="e.g. Pork mince">
+          <label for="label-energy">Energy per 100 g</label>
+          <input id="label-energy" type="number" min="0" step="any" inputmode="decimal" required>
+          <label for="label-unit">Energy unit</label>
+          <select id="label-unit">
+            <option value="kj">kJ</option>
+            <option value="kcal">kcal (Calories)</option>
+          </select>
+          <label for="label-weight">Portion weight in grams</label>
+          <input id="label-weight" type="number" min="0" step="any" inputmode="decimal" required>
+          <div class="estimate">
+            <span>Calories from label</span>
+            <output id="label-result" for="label-energy label-unit label-weight">—</output>
+          </div>
+          <button class="primary" id="label-add" disabled>Add label portion to log</button>
+        </form>
+      </details>
+      <p id="notice" role="status" hidden></p>
     </section>
     <section class="panel" aria-labelledby="log-title">
       <h2 id="log-title">Food log</h2>
@@ -160,14 +185,23 @@ const entries = document.querySelector('#entries');
 const empty = document.querySelector('#empty');
 const total = document.querySelector('#total');
 const notice = document.querySelector('#notice');
+const labelForm = document.querySelector('#label-form');
+const labelName = document.querySelector('#label-name');
+const labelEnergy = document.querySelector('#label-energy');
+const labelUnit = document.querySelector('#label-unit');
+const labelWeight = document.querySelector('#label-weight');
+const labelResult = document.querySelector('#label-result');
+const labelAdd = document.querySelector('#label-add');
 let log = [];
 let selectedPrep = null;
 
 try {
   const saved = JSON.parse(localStorage.getItem(storageKey));
   if (Array.isArray(saved)) {
-    log = saved.filter(entry => entry && Object.hasOwn(foods, entry.prep)
-      && Number.isFinite(entry.weight) && entry.weight > 0);
+    log = saved.filter(entry => entry && Number.isFinite(entry.weight) && entry.weight > 0
+      && (Object.hasOwn(foods, entry.prep) || (entry.prep === 'label'
+        && typeof entry.name === 'string' && Number.isFinite(entry.rate) && entry.rate >= 0))
+      && Number.isFinite(calories(entry)));
   }
 } catch {
   showStorageNotice();
@@ -178,8 +212,23 @@ function showStorageNotice() {
   notice.hidden = false;
 }
 
-function calories(prep, weight) {
-  return (weight / 100) * foods[prep].rate;
+function calories({ prep, weight, rate }) {
+  return (weight / 100) * (foods[prep]?.rate ?? rate);
+}
+
+function labelEntry() {
+  const energy = labelEnergy.valueAsNumber;
+  const weight = labelWeight.valueAsNumber;
+  const rate = labelUnit.value === 'kj' ? energy / 4.184 : energy;
+  const entry = { prep: 'label', name: labelName.value.trim() || 'Nutrition label', rate, weight };
+  return labelEnergy.validity.valid && labelWeight.validity.valid && weight > 0
+    && Number.isFinite(calories(entry)) ? entry : null;
+}
+
+function updateLabelEstimate() {
+  const entry = labelEntry();
+  labelResult.textContent = entry ? format.format(Math.round(calories(entry))) + ' kcal' : '—';
+  labelAdd.disabled = !entry;
 }
 
 function updateEstimate() {
@@ -193,8 +242,8 @@ function updateEstimate() {
   const prep = selectedPrep;
   const weight = grams.valueAsNumber;
   const valid = grams.validity.valid && Number.isFinite(weight) && weight > 0
-    && Number.isFinite(calories(prep, weight));
-  result.textContent = valid ? format.format(Math.round(calories(prep, weight))) + ' kcal' : '—';
+    && Number.isFinite(calories({ prep, weight }));
+  result.textContent = valid ? format.format(Math.round(calories({ prep, weight }))) + ' kcal' : '—';
   foodSource.href = 'https://fdc.nal.usda.gov/food-details/' + foods[prep].id + '/nutrients';
   foodSource.hidden = false;
   rate.textContent = foods[prep].rate + ' kcal per 100 g · ' + (foods[prep].rate / 100).toFixed(2) + ' kcal/g';
@@ -212,21 +261,23 @@ function saveLog() {
 function renderLog() {
   entries.replaceChildren();
   empty.hidden = log.length > 0;
-  const sum = log.reduce((value, entry) => value + calories(entry.prep, entry.weight), 0);
+  const sum = log.reduce((value, entry) => value + calories(entry), 0);
   total.textContent = format.format(Math.round(sum)) + ' kcal';
 
-  log.forEach(({ prep, weight }, index) => {
+  log.forEach((entry, index) => {
+    const { prep, weight } = entry;
+    const name = foods[prep]?.name ?? entry.name;
     const row = document.createElement('li');
     const info = document.createElement('div');
-    info.textContent = foods[prep].name;
+    info.textContent = name;
     const details = document.createElement('small');
-    details.textContent = format.format(weight) + ' g · ' + format.format(Math.round(calories(prep, weight))) + ' kcal';
+    details.textContent = format.format(weight) + ' g · ' + format.format(Math.round(calories(entry))) + ' kcal';
     info.append(details);
     const remove = document.createElement('button');
     remove.className = 'remove';
     remove.type = 'button';
     remove.textContent = 'Remove';
-    remove.setAttribute('aria-label', 'Remove ' + format.format(weight) + ' g of ' + foods[prep].name.toLowerCase());
+    remove.setAttribute('aria-label', 'Remove ' + format.format(weight) + ' g of ' + name.toLowerCase());
     remove.addEventListener('click', () => {
       log.splice(index, 1);
       saveLog();
@@ -299,14 +350,31 @@ form.addEventListener('submit', event => {
   event.preventDefault();
   updateEstimate();
   if (add.disabled) return;
-  log.unshift({ prep: selectedPrep, weight: grams.valueAsNumber });
-  saveLog();
-  renderLog();
+  addPortion({ prep: selectedPrep, weight: grams.valueAsNumber });
   grams.value = '';
   updateEstimate();
   grams.focus();
 });
+labelForm.addEventListener('input', updateLabelEstimate);
+labelForm.addEventListener('change', updateLabelEstimate);
+labelForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const entry = labelEntry();
+  if (!entry) return;
+  addPortion(entry);
+  labelWeight.value = '';
+  updateLabelEstimate();
+  labelWeight.focus();
+});
+
+function addPortion(entry) {
+  log.unshift(entry);
+  saveLog();
+  renderLog();
+}
+
 updateEstimate();
+updateLabelEstimate();
 renderLog();
 </script>
 </html>
