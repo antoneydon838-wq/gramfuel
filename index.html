@@ -24,6 +24,7 @@ input[type=number]{font-size:1.2rem}
 .search-results{margin-bottom:16px}
 .search-results li{padding:0;border:0;margin-top:6px}
 .search-results button{width:100%;text-align:left;padding:11px;background:#35292b;color:inherit}
+.search-results small{display:block;color:var(--muted);margin-top:4px}
 .search-results button:hover{background:#50252b}
 #selected-food{margin:10px 0 16px;color:var(--red)}
 :focus-visible{outline:2px solid var(--red);outline-offset:3px}
@@ -64,6 +65,7 @@ a{color:var(--red)}
           <span>Estimated calories</span>
           <output id="result" for="grams">—</output>
           <span id="rate"></span>
+          <a id="food-source" hidden>View USDA entry</a>
         </div>
         <button class="primary" id="add" disabled>Add to log</button>
         <p id="notice" role="status" hidden></p>
@@ -76,17 +78,41 @@ a{color:var(--red)}
       <ul id="entries"></ul>
     </section>
   </div>
-  <footer><details><summary>Nutrition sources</summary><p>Use the preparation that matches the weight you measured. Add any oil or sauce separately.
+  <footer><details><summary>Nutrition sources</summary><p>Use the preparation that matches the weight you measured. Use the edible weight and match the entry’s trimming details. Add any oil or sauce separately. US cut names can differ from Australian ones. The beef catalog comes from the <a href="https://fdc.nal.usda.gov/download-datasets/">USDA SR Legacy dataset</a>.
     USDA FoodData Central references for <a href="https://fdc.nal.usda.gov/food-details/171077/nutrients">raw breast</a>, <a href="https://fdc.nal.usda.gov/food-details/171477/nutrients">roasted breast</a> and <a href="https://fdc.nal.usda.gov/food-details/171478/nutrients">stewed breast (used for simmered)</a>, <a href="https://fdc.nal.usda.gov/food-details/174030/nutrients">raw beef mince</a> and <a href="https://fdc.nal.usda.gov/food-details/171794/nutrients">pan-browned beef mince</a>.</p></details></footer>
 </main>
+<script src="beef-catalog.js"></script>
 <script>
 const foods = {
-  raw: { name: 'Raw chicken breast', rate: 120 },
-  cooked: { name: 'Roasted chicken breast', terms: 'cooked chicken roast oven', rate: 165 },
-  simmered: { name: 'Simmered chicken breast', terms: 'cooked chicken boiled stewed', rate: 151 },
-  'beef-raw': { name: 'Raw beef mince (10% fat)', terms: 'ground beef 90 10', rate: 176 },
-  'beef-pan-browned': { name: 'Pan-browned beef mince (10% fat)', terms: 'cooked beef ground beef 90 10', rate: 230 }
+  raw: { name: 'Raw chicken breast', id: '171077', rate: 120 },
+  cooked: { name: 'Roasted chicken breast', id: '171477', terms: 'cooked chicken roast oven', rate: 165 },
+  simmered: { name: 'Simmered chicken breast', id: '171478', terms: 'cooked chicken boiled stewed', rate: 151 },
+  'beef-raw': { name: 'Raw beef mince (10% fat)', id: '174030', terms: 'ground beef 90 10', rate: 176 },
+  'beef-pan-browned': { name: 'Pan-browned beef mince (10% fat)', id: '171794', terms: 'cooked beef ground beef 90 10', rate: 230 }
 };
+if (typeof beefCatalog !== 'undefined') {
+  for (const [id, name, rate] of beefCatalog) {
+    foods['usda-' + id] = { id, name, rate };
+  }
+}
+
+function normalizeSearch(text) {
+  return text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+const searchableFoods = Object.entries(foods).map(([prep, food]) => {
+  const name = normalizeSearch(food.name);
+  const aliases = [];
+  if (/\bground\b/.test(name)) aliases.push('mince minced');
+  if (/\brib ?eye\b/.test(name)) aliases.push('ribeye rib eye scotch fillet');
+  if (/\bstrip (loin|steak)\b|\btop loin\b/.test(name)) {
+    aliases.push('striploin strip loin new york strip australian porterhouse');
+  }
+  if (/\btenderloin\b/.test(name)) aliases.push('eye fillet filet mignon');
+  if (/\bshortribs\b|\bshort ?ribs\b/.test(name)) aliases.push('short ribs short rib');
+  return { prep, food, searchable: [name, normalizeSearch(food.terms || ''), ...aliases].join(' ') };
+});
+
 const storageKey = 'gramfuel-chicken-v1';
 const format = new Intl.NumberFormat('en-AU', { maximumFractionDigits: 2 });
 const form = document.querySelector('#calculator');
@@ -97,6 +123,7 @@ const selectedFood = document.querySelector('#selected-food');
 const grams = document.querySelector('#grams');
 const result = document.querySelector('#result');
 const rate = document.querySelector('#rate');
+const foodSource = document.querySelector('#food-source');
 const add = document.querySelector('#add');
 const entries = document.querySelector('#entries');
 const empty = document.querySelector('#empty');
@@ -128,6 +155,7 @@ function updateEstimate() {
   if (!selectedPrep) {
     result.textContent = '—';
     rate.textContent = '';
+    foodSource.hidden = true;
     add.disabled = true;
     return;
   }
@@ -136,6 +164,8 @@ function updateEstimate() {
   const valid = grams.validity.valid && Number.isFinite(weight) && weight > 0
     && Number.isFinite(calories(prep, weight));
   result.textContent = valid ? format.format(Math.round(calories(prep, weight))) + ' kcal' : '—';
+  foodSource.href = 'https://fdc.nal.usda.gov/food-details/' + foods[prep].id + '/nutrients';
+  foodSource.hidden = false;
   rate.textContent = foods[prep].rate + ' kcal per 100 g · ' + (foods[prep].rate / 100).toFixed(2) + ' kcal/g';
   add.disabled = !valid;
 }
@@ -182,20 +212,25 @@ search.addEventListener('input', () => {
   selectedFood.hidden = true;
   grams.disabled = true;
   matches.replaceChildren();
-  const query = search.value.trim().toLowerCase();
+  const query = normalizeSearch(search.value);
   searchStatus.hidden = true;
   updateEstimate();
   if (!query) return;
 
   const words = query.split(/\s+/);
-  for (const [prep, food] of Object.entries(foods)) {
-    const searchable = (food.name + ' ' + (food.terms || '')).toLowerCase();
-    if (!words.every(word => searchable.includes(word))) continue;
+  const results = searchableFoods.filter(({ searchable }) =>
+    words.every(word => searchable.split(/\s+/).some(token => token.startsWith(word)))
+  );
+  const limit = 25;
+  for (const { prep, food } of results.slice(0, limit)) {
 
     const item = document.createElement('li');
     const choice = document.createElement('button');
     choice.type = 'button';
     choice.textContent = food.name;
+    const energyLabel = document.createElement('small');
+    energyLabel.textContent = food.rate + ' kcal per 100 g';
+    choice.append(energyLabel);
     choice.addEventListener('click', () => {
       selectedPrep = prep;
       search.value = food.name;
@@ -211,15 +246,19 @@ search.addEventListener('input', () => {
     matches.append(item);
   }
 
-  const count = matches.childElementCount;
-  searchStatus.textContent = count ? count + (count === 1 ? ' food found.' : ' foods found.') : 'No matching foods in GramFuel yet.';
+  const count = results.length;
+  if (count > limit) {
+    searchStatus.textContent = 'Showing ' + limit + ' of ' + count + ' matches. Add a cut, preparation or fat percentage to narrow your search.';
+  } else {
+    searchStatus.textContent = count ? count + (count === 1 ? ' food found.' : ' foods found.') : 'No matching foods in GramFuel yet.';
+  }
   searchStatus.hidden = false;
 });
 
 search.addEventListener('keydown', event => {
   if (event.key === 'Enter') {
     event.preventDefault();
-    matches.querySelector('button')?.click();
+    if (matches.childElementCount === 1) matches.querySelector('button').click();
   }
 });
 

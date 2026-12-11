@@ -1,6 +1,6 @@
 # GramFuel
 
-GramFuel estimates the calories in weighed portions of plain, skinless chicken breast and 10%-fat beef mince. Open `index.html` in a browser, search for a food, select the matching preparation, and enter the grams. Add the portion to your log to keep a running total. The log is saved in the current browser.
+GramFuel estimates the calories in weighed portions of plain, skinless chicken breast and a searchable catalog of beef. Open `index.html` in a browser, search for a food, select the matching preparation, and enter the grams. Add the portion to your log to keep a running total. The log is saved in the current browser.
 
 ## USDA reference values
 
@@ -15,3 +15,9 @@ GramFuel estimates the calories in weighed portions of plain, skinless chicken b
 Multiply edible grams by kcal per gram. For example, 200 g of chicken breast is about 240 kcal raw, 330 kcal roasted or 302 kcal simmered. A 200 g portion of beef mince is about 352 kcal raw or 460 kcal pan-browned. Use the preparation that matches the weight you measured. A portion of meat usually loses water as it cooks, so comparing raw and cooked values at the same weight compares different amounts of the original meat.
 
 Values are estimates. Moisture and preparation affect calorie density. The reference entries cover plain meat, with any oils or sauces outside the estimate.
+
+## Beef catalog
+
+The app includes 960 USDA FoodData Central SR Legacy entries with descriptions starting with `Beef,`. Those records cover cuts, mince at different fat levels, organ meats and processed beef. The two previously supported mince options retain their original log keys.
+
+`beef-catalog.js` stores the other 958 records from the [April 2018 USDA SR Legacy CSV download](https://fdc.nal.usda.gov/download-datasets/). Each record uses its USDA description and the Energy value (nutrient 1008, kcal per 100 g), joined by FDC ID. The app links each selection to the corresponding USDA record. Some cuts lack a reference entry for a particular preparation or trim.
