@@ -2,61 +2,68 @@
 <html lang="en-AU">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#101110">
-<title>GramFuel | Chicken Tracker</title>
+<meta name="theme-color" content="#101010">
+<title>GramFuel | Calorie Tracker</title>
 <style>
-:root{color-scheme:dark;--lime:#d1ff52;--ink:#101110;--muted:#b7bdb2;--line:#373d34}
+:root{color-scheme:dark;--red:#ff656e;--ink:#101010;--muted:#bdb6b7;--line:#403436}
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(ellipse at top right,#263019 0,transparent 40%),var(--ink);color:#f6f8f3;font:1rem system-ui,sans-serif;min-height:100vh}
+body{margin:0;background:radial-gradient(ellipse at top right,#3a171c 0,transparent 40%),var(--ink);color:#f8f2f3;font:1rem system-ui,sans-serif;min-height:100vh}
 main{max-width:1040px;margin:auto;padding:clamp(22px,5vw,64px)}
 .brand{display:flex;align-items:center;gap:12px;font-weight:850;letter-spacing:.12em;text-transform:uppercase}
-.mark{display:grid;place-items:center;background:var(--lime);color:var(--ink);width:36px;height:36px;border-radius:8px}
+.mark{display:grid;place-items:center;background:var(--red);color:var(--ink);width:36px;height:36px;border-radius:8px}
 h1{font-size:clamp(2.7rem,8vw,5rem);line-height:.98;letter-spacing:-.07em;margin:44px 0 14px}
-h1 span{color:var(--lime)}
+h1 span{color:var(--red)}
 p{color:var(--muted);line-height:1.55}
 .grid{display:grid;grid-template-columns:1.15fr 1fr;gap:18px;margin-top:28px;align-items:start}
-.panel{min-width:0;padding:clamp(18px,4vw,28px);background:#1a1d18;border:1px solid var(--line);border-radius:20px}
+.panel{min-width:0;padding:clamp(18px,4vw,28px);background:#1d191a;border:1px solid var(--line);border-radius:20px}
 h2{font-size:1.2rem;margin:0 0 20px}
 fieldset{border:0;padding:0;margin:0 0 20px}
 legend,label[for]{font-weight:700}
 .choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}
+.group-label{margin:12px 0 0;font-size:.9rem}
 .choice{display:flex;align-items:center;gap:8px;padding:12px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
-.choice:has(:checked){border-color:var(--lime);background:#2a351d;color:var(--lime)}
-input[type=radio]{accent-color:var(--lime);margin:0}
+.choice:has(:checked){border-color:var(--red);background:#361b20;color:var(--red)}
+input[type=radio]{accent-color:var(--red);margin:0}
 input[type=number]{display:block;width:100%;margin-top:8px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--ink);color:inherit;font:inherit;font-size:1.2rem}
-:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+:focus-visible{outline:2px solid var(--red);outline-offset:3px}
 .estimate{padding:16px 0}
 .estimate span,.total span{color:var(--muted);font-size:.85rem;display:block}
-output{display:block;font-weight:850;font-size:clamp(2rem,8vw,3rem);color:var(--lime);overflow-wrap:anywhere}
+output{display:block;font-weight:850;font-size:clamp(2rem,8vw,3rem);color:var(--red);overflow-wrap:anywhere}
 button{font:inherit;font-weight:750;cursor:pointer;border:0;border-radius:10px}
-.primary{width:100%;padding:13px;background:var(--lime);color:var(--ink)}
+.primary{width:100%;padding:13px;background:var(--red);color:var(--ink)}
 .primary:disabled{opacity:.48;cursor:default}
 .total{padding:14px;background:var(--ink);border-radius:12px}
 .total strong{display:block;font-size:1.65rem;margin-top:4px}
 ul{list-style:none;padding:0;margin:10px 0 0}
 li{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:12px 0}
 li small{display:block;color:var(--muted);margin-top:4px}
-.remove{padding:8px;background:#30362e;color:#fff}
+.remove{padding:8px;background:#35292b;color:#fff}
 footer{font-size:.85rem}
-a{color:var(--lime)}
+a{color:var(--red)}
 @media(max-width:660px){.grid{grid-template-columns:1fr}h1{margin-top:32px}}
 </style>
 <main>
   <header>
     <div class="brand"><span class="mark" aria-hidden="true">GF</span> GramFuel</div>
-    <h1>Chicken <span>tracker</span></h1>
-    <p>Enter the weight of plain, skinless chicken breast. Choose Raw if you weighed it before cooking, or select the cooking method if you weighed it afterwards.</p>
+    <h1>Calorie <span>tracker</span></h1>
+    <p>Weigh your chicken breast or beef mince, choose the matching preparation and enter the grams.</p>
   </header>
   <div class="grid">
     <section class="panel" aria-labelledby="portion">
       <h2 id="portion">Calculate a portion</h2>
       <form id="calculator">
         <fieldset>
-          <legend>How did you weigh it?</legend>
+          <legend>Food and preparation</legend>
+          <p class="group-label">Skinless chicken breast</p>
           <div class="choices">
             <label class="choice"><input type="radio" name="prep" value="raw" checked> Raw</label>
             <label class="choice"><input type="radio" name="prep" value="cooked"> Roasted</label>
             <label class="choice"><input type="radio" name="prep" value="simmered"> Simmered</label>
+          </div>
+          <p class="group-label">Beef mince · 10% fat</p>
+          <div class="choices">
+            <label class="choice"><input type="radio" name="prep" value="beef-raw"> Raw beef</label>
+            <label class="choice"><input type="radio" name="prep" value="beef-pan-browned"> Pan-browned beef</label>
           </div>
         </fieldset>
         <label for="grams">Weight in grams</label>
@@ -71,20 +78,22 @@ a{color:var(--lime)}
       </form>
     </section>
     <section class="panel" aria-labelledby="log-title">
-      <h2 id="log-title">Chicken log</h2>
+      <h2 id="log-title">Food log</h2>
       <div class="total"><span>Total logged</span><strong id="total" aria-live="polite">0 kcal</strong></div>
       <p id="empty">Added portions will appear here.</p>
       <ul id="entries"></ul>
     </section>
   </div>
-  <footer><p>Estimates apply to edible breast meat. Cooking changes water content, so calories per gram can vary. Oils and sauces add calories.
-    USDA FoodData Central references for <a href="https://fdc.nal.usda.gov/food-details/171077/nutrients">raw breast</a>, <a href="https://fdc.nal.usda.gov/food-details/171477/nutrients">roasted breast</a> and <a href="https://fdc.nal.usda.gov/food-details/171478/nutrients">stewed breast (used for simmered)</a>.</p></footer>
+  <footer><p>Use the preparation that matches the weight you measured. Beef values apply to mince with 10% fat. Add any oil or sauce separately.
+    USDA FoodData Central references for <a href="https://fdc.nal.usda.gov/food-details/171077/nutrients">raw breast</a>, <a href="https://fdc.nal.usda.gov/food-details/171477/nutrients">roasted breast</a> and <a href="https://fdc.nal.usda.gov/food-details/171478/nutrients">stewed breast (used for simmered)</a>, <a href="https://fdc.nal.usda.gov/food-details/174030/nutrients">raw beef mince</a> and <a href="https://fdc.nal.usda.gov/food-details/171794/nutrients">pan-browned beef mince</a>.</p></footer>
 </main>
 <script>
 const foods = {
   raw: { name: 'Raw chicken breast', rate: 120 },
   cooked: { name: 'Roasted chicken breast', rate: 165 },
-  simmered: { name: 'Simmered chicken breast', rate: 151 }
+  simmered: { name: 'Simmered chicken breast', rate: 151 },
+  'beef-raw': { name: 'Raw beef mince (10% fat)', rate: 176 },
+  'beef-pan-browned': { name: 'Pan-browned beef mince (10% fat)', rate: 230 }
 };
 const storageKey = 'gramfuel-chicken-v1';
 const format = new Intl.NumberFormat('en-AU', { maximumFractionDigits: 2 });
