@@ -1,6 +1,6 @@
 # GramFuel
 
-GramFuel estimates the calories in weighed portions of a searchable catalog of chicken, beef and lamb. Open `index.html` in a browser, search for a food, select the matching preparation, and enter the grams. Add the portion to your log to keep a running total. The log is saved in the current browser.
+GramFuel estimates the calories in weighed portions of a searchable catalog of chicken, beef, lamb and pork. Open `index.html` in a browser, search for a food, select the matching preparation, and enter the grams. Add the portion to your log to keep a running total. The log is saved in the current browser.
 
 ## USDA reference values
 
@@ -29,3 +29,7 @@ GramFuel includes all 204 entries beginning with `Chicken,` from the same USDA S
 ## Lamb catalog
 
 GramFuel includes all 295 entries beginning with `Lamb,` from the USDA SR Legacy CSV release. The entries in `lamb-catalog.js` include Australian, New Zealand and US reference foods with their USDA descriptions and nutrient 1008 values. Match the cut, cooking method and whether you weighed lean meat alone or meat with fat. Exclude bones from the entered weight.
+
+## Pork catalog
+
+GramFuel includes all 324 entries beginning with `Pork,` from the USDA SR Legacy CSV release. The entries in `pork-catalog.js` use the USDA descriptions and nutrient 1008 energy values. Match the cut, fat trim and preparation, including fresh versus cured pork, to the edible portion weighed.

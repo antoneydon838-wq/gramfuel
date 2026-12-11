@@ -78,12 +78,13 @@ a{color:var(--red)}
       <ul id="entries"></ul>
     </section>
   </div>
-  <footer><details><summary>Nutrition sources</summary><p>Use the preparation that matches the weight you measured. Use the edible weight and match the entry’s trimming details. Add any oil or sauce separately. US cut names can differ from Australian ones. The beef, chicken and lamb catalogs come from the <a href="https://fdc.nal.usda.gov/download-datasets/">USDA SR Legacy dataset</a>.
+  <footer><details><summary>Nutrition sources</summary><p>Use the preparation that matches the weight you measured. Use the edible weight and match the entry’s trimming details. Add any oil or sauce separately. US cut names can differ from Australian ones. The beef, chicken, lamb and pork catalogs come from the <a href="https://fdc.nal.usda.gov/download-datasets/">USDA SR Legacy dataset</a>.
     USDA FoodData Central references for <a href="https://fdc.nal.usda.gov/food-details/171077/nutrients">raw breast</a>, <a href="https://fdc.nal.usda.gov/food-details/171477/nutrients">roasted breast</a> and <a href="https://fdc.nal.usda.gov/food-details/171478/nutrients">stewed breast (used for simmered)</a>, <a href="https://fdc.nal.usda.gov/food-details/174030/nutrients">raw beef mince</a> and <a href="https://fdc.nal.usda.gov/food-details/171794/nutrients">pan-browned beef mince</a>.</p></details></footer>
 </main>
 <script src="beef-catalog.js"></script>
 <script src="chicken-catalog.js"></script>
 <script src="lamb-catalog.js"></script>
+<script src="pork-catalog.js"></script>
 <script>
 const foods = {
   raw: { name: 'Raw chicken breast', id: '171077', rate: 120 },
@@ -95,7 +96,8 @@ const foods = {
 const catalogs = [
   typeof beefCatalog === 'undefined' ? [] : beefCatalog,
   typeof chickenCatalog === 'undefined' ? [] : chickenCatalog,
-  typeof lambCatalog === 'undefined' ? [] : lambCatalog
+  typeof lambCatalog === 'undefined' ? [] : lambCatalog,
+  typeof porkCatalog === 'undefined' ? [] : porkCatalog
 ];
 for (const catalog of catalogs) {
   for (const [id, name, rate] of catalog) {
@@ -111,6 +113,12 @@ const searchableFoods = Object.entries(foods).map(([prep, food]) => {
   const name = normalizeSearch(food.name);
   const aliases = [];
   if (/\bground\b/.test(name)) aliases.push('mince minced');
+  if (name.startsWith('pork ')) {
+    aliases.push('pig');
+    if (/\bchop\b/.test(name)) aliases.push('chops');
+    if (/\bspare ?ribs\b/.test(name)) aliases.push('spare ribs spareribs');
+    if (/\b(boston butt|blade boston)\b/.test(name)) aliases.push('pork butt pork shoulder');
+  }
   if (name.startsWith('lamb ')) {
     if (/\b(?:fore|hind) ?shank\b/.test(name)) aliases.push('shank shanks');
     if (/\bchop\b/.test(name)) aliases.push('chops');
