@@ -1,0 +1,28 @@
+// USDA FoodData Central, SR Legacy (April 2018). FDC ID, description, kcal per 100 g.
+const vegetableCatalog = [
+  ["170026", "Potatoes, flesh and skin, raw", 77],
+  ["170440", "Potatoes, boiled, cooked without skin, flesh, without salt", 86],
+  ["170438", "Potatoes, boiled, cooked in skin, flesh, without salt", 87],
+  ["170093", "Potatoes, baked, flesh and skin, without salt", 93],
+  ["170033", "Potatoes, baked, flesh, without salt", 93],
+  ["168482", "Sweet potato, raw, unprepared (Includes foods for USDA's Food Distribution Program)", 86],
+  ["168484", "Sweet potato, cooked, boiled, without skin", 76],
+  ["168483", "Sweet potato, cooked, baked in skin, flesh, without salt", 90],
+  ["170028", "Potatoes, white, flesh and skin, raw", 69],
+  ["170029", "Potatoes, red, flesh and skin, raw", 70],
+  ["170027", "Potatoes, russet, flesh and skin, raw (Includes foods for USDA's Food Distribution Program)", 79],
+  ["170030", "Potatoes, Russet, flesh and skin, baked", 95],
+  ["170434", "Potatoes, white, flesh and skin, baked", 92],
+  ["170435", "Potatoes, red, flesh and skin, baked", 87],
+  ["170094", "Potatoes, microwaved, cooked in skin, flesh and skin, without salt", 105],
+  ["170441", "Potatoes, microwaved, cooked in skin, flesh, without salt", 100],
+  ["170032", "Potatoes, raw, skin", 58],
+  ["170034", "Potatoes, baked, skin, without salt", 198],
+  ["170439", "Potatoes, boiled, cooked in skin, skin, without salt", 78],
+  ["170111", "Potatoes, baked, flesh and skin, with salt", 93],
+  ["170112", "Potatoes, baked, flesh, with salt", 93],
+  ["170114", "Potatoes, boiled, cooked in skin, flesh, with salt", 87],
+  ["170520", "Potatoes, boiled, cooked without skin, flesh, with salt", 86],
+  ["170134", "Sweet potato, cooked, baked in skin, flesh, with salt", 90],
+  ["170541", "Sweet potato, cooked, boiled, without skin, with salt", 76]
+];

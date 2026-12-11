@@ -57,3 +57,7 @@ GramFuel includes 7 shrimp reference entries from USDA SR Legacy. Search for pra
 ## Eggs category
 
 The Eggs category lists all 25 USDA SR Legacy entries beginning with `Egg,`, using nutrient 1008 for energy. It covers whole chicken eggs, whites and yolks, plus whole raw duck, goose, quail and turkey eggs. Search accepts everyday terms such as boiled eggs and omelette. For fresh eggs, enter the weight without the shell.
+
+## Vegetables category
+
+The Vegetables category starts with 25 plain potato and sweet potato entries from USDA SR Legacy. Options include raw, boiled, baked and microwaved preparations, with skin, flesh, variety and salt details when available. Plain air-fried potatoes can use a baked reference when weighed cooked. For packaged frozen chips, enter the product’s energy using the nutrition-label calculator.

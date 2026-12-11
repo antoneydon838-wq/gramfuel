@@ -21,7 +21,7 @@ fieldset{border:0;padding:0;margin:0 0 20px}
 legend,label[for]{font-weight:700}
 input[type=number],input[type=search]{display:block;width:100%;margin-top:8px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--ink);color:inherit;font:inherit}
 input[type=number]{font-size:1.2rem}
-.food-categories{display:flex;gap:8px;margin:10px 0}
+.food-categories{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .food-categories button{padding:7px 12px;border:1px solid var(--line);background:var(--ink);color:inherit;font-size:.9rem}
 .food-categories button[aria-pressed=true]{border-color:var(--red);color:var(--red)}
 .search-results{margin-bottom:16px}
@@ -72,8 +72,9 @@ a{color:var(--red)}
         <label for="search">Search food</label>
         <input id="search" type="search" placeholder="Type a food name" autocomplete="off" aria-controls="matches">
         <div class="food-categories" role="group" aria-label="Food category">
-          <button id="all-foods" type="button" aria-pressed="true" aria-controls="matches">All foods</button>
-          <button id="eggs" type="button" aria-pressed="false" aria-controls="matches">Eggs</button>
+          <button data-category="all" type="button" aria-pressed="true" aria-controls="matches">All foods</button>
+          <button data-category="eggs" type="button" aria-pressed="false" aria-controls="matches">Eggs</button>
+          <button data-category="vegetables" type="button" aria-pressed="false" aria-controls="matches">Vegetables</button>
         </div>
         <p id="search-status" role="status" hidden></p>
         <ul id="matches" class="search-results" aria-label="Matching foods"></ul>
@@ -125,7 +126,7 @@ a{color:var(--red)}
       <ul id="entries"></ul>
     </section>
   </div>
-  <footer><details><summary>Nutrition sources</summary><p>Use the preparation that matches the weight you measured. Use the edible weight and match the entry’s trimming details. Weigh eggs without their shells. For plain prawns, leave out the shell, head and any tail you do not eat. Add any oil or sauce separately. US cut names can differ from Australian ones. Plain air-fried salmon can use the closest dry-heat entry. Match canned salmon to the weight with or without liquid. The food catalogs come from the <a href="https://fdc.nal.usda.gov/download-datasets/">USDA SR Legacy dataset</a>.
+  <footer><details><summary>Nutrition sources</summary><p>Use the preparation that matches the weight you measured. Use the edible weight and match the entry’s trimming details. Weigh eggs without their shells. For plain air-fried potatoes, use the raw entry if weighed before cooking, or the closest baked entry for a cooked weight. Use the packet label for packaged chips. For plain prawns, leave out the shell, head and any tail you do not eat. Add any oil or sauce separately. US cut names can differ from Australian ones. Plain air-fried salmon can use the closest dry-heat entry. Match canned salmon to the weight with or without liquid. The food catalogs come from the <a href="https://fdc.nal.usda.gov/download-datasets/">USDA SR Legacy dataset</a>.
     USDA FoodData Central references for <a href="https://fdc.nal.usda.gov/food-details/171077/nutrients">raw breast</a>, <a href="https://fdc.nal.usda.gov/food-details/171477/nutrients">roasted breast</a> and <a href="https://fdc.nal.usda.gov/food-details/171478/nutrients">stewed breast (used for simmered)</a>, <a href="https://fdc.nal.usda.gov/food-details/174030/nutrients">raw beef mince</a> and <a href="https://fdc.nal.usda.gov/food-details/171794/nutrients">pan-browned beef mince</a>.</p></details></footer>
 </main>
 <script src="beef-catalog.js"></script>
@@ -138,6 +139,7 @@ a{color:var(--red)}
 <script src="tuna-catalog.js"></script>
 <script src="prawn-catalog.js"></script>
 <script src="egg-catalog.js"></script>
+<script src="vegetable-catalog.js"></script>
 <script>
 const foods = {
   raw: { name: 'Raw chicken breast', id: '171077', rate: 120 },
@@ -156,7 +158,8 @@ const catalogs = [
   typeof bassCatalog === 'undefined' ? [] : bassCatalog,
   typeof tunaCatalog === 'undefined' ? [] : tunaCatalog,
   typeof prawnCatalog === 'undefined' ? [] : prawnCatalog,
-  typeof eggCatalog === 'undefined' ? [] : eggCatalog
+  typeof eggCatalog === 'undefined' ? [] : eggCatalog,
+  typeof vegetableCatalog === 'undefined' ? [] : vegetableCatalog
 ];
 for (const catalog of catalogs) {
   for (const [id, name, rate] of catalog) {
@@ -175,7 +178,37 @@ function eggName(description) {
   return part ? name + ' ' + part : 'Whole ' + name.toLowerCase();
 }
 
+function potatoDisplay(description) {
+  const plain = description.replace(/ \(Includes foods for USDA.+$/, '');
+  const parts = plain.split(',').map(part => part.trim().toLowerCase());
+  const sweet = parts[0] === 'sweet potato';
+  const variety = parts.find(part => /^(white|red|russet)$/.test(part));
+  const base = sweet ? 'Sweet potato' : 'Potato';
+  const heading = variety ? variety[0].toUpperCase() + variety.slice(1) + ' potato' : base;
+  const details = parts.slice(1).flatMap(part => {
+    if (/^(white|red|russet|cooked|flesh|unprepared)$/.test(part)) return [];
+    const clear = {
+      'flesh and skin': 'Skin on',
+      'baked in skin': 'Baked in skin',
+      'cooked in skin': 'Cooked in skin',
+      'cooked without skin': 'Peeled before cooking',
+      'without skin': 'Peeled',
+      'skin': 'Skin only'
+    }[part];
+    return [clear || part.charAt(0).toUpperCase() + part.slice(1)];
+  });
+  if (parts.includes('flesh') && !parts.includes('cooked without skin')) details.push('Flesh only');
+  return { title: heading, details: details.join(' · ') };
+}
+
+function foodCategory(description) {
+  if (description.startsWith('Egg,')) return 'eggs';
+  if (/^(Sweet potato|Potatoes),/.test(description)) return 'vegetables';
+  return 'all';
+}
+
 function displayFood(description) {
+  if (foodCategory(description) === 'vegetables') return potatoDisplay(description);
   if (description.startsWith('Egg,')) {
     const details = description.split(',')
       .map(part => part.trim().replace(/ \(Includes foods for USDA.+$/, ''))
@@ -274,6 +307,12 @@ const searchableFoods = Object.entries(foods).map(([prep, food]) => {
   const name = normalizeSearch(food.name);
   const aliases = [];
   if (/\bground\b/.test(name)) aliases.push('mince minced');
+  if (foodCategory(food.name) === 'vegetables') {
+    aliases.push(name.startsWith('sweet potato') ? 'sweet potatoes sweetpotato sweetpotatoes kumara' : 'potato potatoes');
+    if (/\bflesh and skin\b/.test(name)) aliases.push('with skin skin on');
+    if (/\bwithout skin\b/.test(name)) aliases.push('peeled skinless');
+    if (/\bbaked\b/.test(name) && /\bflesh\b/.test(name)) aliases.push('air fry air fried air fryer airfryer roast roasted');
+  }
   if (food.name.startsWith('Egg,')) {
     aliases.push(eggName(food.name).toLowerCase(), 'eggs');
     if (/\bwhite\b/.test(name)) aliases.push('whites eggwhite eggwhites');
@@ -344,9 +383,8 @@ const format = new Intl.NumberFormat('en-AU', { maximumFractionDigits: 2 });
 const form = document.querySelector('#calculator');
 const search = document.querySelector('#search');
 const matches = document.querySelector('#matches');
-const allFoodsButton = document.querySelector('#all-foods');
-const eggsButton = document.querySelector('#eggs');
-let eggsOnly = false;
+const categoryButtons = document.querySelectorAll('[data-category]');
+let category = 'all';
 const searchStatus = document.querySelector('#search-status');
 const selectedFood = document.querySelector('#selected-food');
 const selectedName = document.querySelector('#selected-name');
@@ -486,13 +524,15 @@ function updateSearch() {
   const query = /\bbass\b/.test(typed) ? typed.replace(/\bstripped\b/g, 'striped') : typed;
   searchStatus.hidden = true;
   updateEstimate();
-  if (!query && !eggsOnly) return;
+  if (!query && category === 'all') return;
 
   const words = query ? query.split(/\s+/) : [];
+  const plainPotato = words.some(word => /^potatoes?$/.test(word)) && !words.includes('sweet') && !words.includes('kumara');
   const results = searchableFoods.filter(({ food, searchable }) =>
-    (!eggsOnly || food.name.startsWith('Egg,'))
+    (category === 'all' || foodCategory(food.name) === category)
     && words.every(word => searchable.split(/\s+/).some(token => token.startsWith(word)))
     && (!/\b(skin on|with skin)\b/.test(query) || /\b(meat and skin|skin on|with skin)\b/.test(searchable))
+    && (!plainPotato || !food.name.startsWith('Sweet potato,'))
   );
   if (words.includes('whole') && words.includes('turkey')) {
     const wholeBird = ({ food }) => /^Turkey, whole, meat (and skin|only),/.test(food.name);
@@ -547,17 +587,15 @@ function updateSearch() {
   searchStatus.hidden = false;
 }
 
-function selectCategory(showEggs) {
-  eggsOnly = showEggs;
-  allFoodsButton.setAttribute('aria-pressed', String(!showEggs));
-  eggsButton.setAttribute('aria-pressed', String(showEggs));
-  search.value = '';
-  updateSearch();
-}
-
 search.addEventListener('input', updateSearch);
-allFoodsButton.addEventListener('click', () => selectCategory(false));
-eggsButton.addEventListener('click', () => selectCategory(true));
+for (const button of categoryButtons) {
+  button.addEventListener('click', () => {
+    category = button.dataset.category;
+    for (const tab of categoryButtons) tab.setAttribute('aria-pressed', String(tab === button));
+    search.value = '';
+    updateSearch();
+  });
+}
 
 search.addEventListener('keydown', event => {
   if (event.key === 'Enter') {
