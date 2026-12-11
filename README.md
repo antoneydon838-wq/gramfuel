@@ -1,6 +1,6 @@
 # GramFuel
 
-GramFuel estimates the calories in weighed portions of a searchable catalog of chicken, beef, lamb, pork and turkey. Open `index.html` in a browser, search for a food, select the matching preparation, and enter the grams. Add the portion to your log to keep a running total. The log is saved in the current browser.
+GramFuel estimates the calories in weighed portions of a searchable catalog of chicken, beef, lamb, pork, turkey and salmon. Open `index.html` in a browser, search for a food, select the matching preparation, and enter the grams. Add the portion to your log to keep a running total. The log is saved in the current browser.
 
 ## USDA reference values
 
@@ -37,3 +37,7 @@ GramFuel includes all 324 entries beginning with `Pork,` from the USDA SR Legacy
 ## Turkey catalog
 
 GramFuel includes all 107 entries beginning with `Turkey,` from the USDA SR Legacy CSV release. The entries in `turkey-catalog.js` use the USDA descriptions and nutrient 1008 energy values. Match the cut, skin, fat percentage and preparation to the edible portion weighed.
+
+## Salmon catalog
+
+GramFuel includes 46 salmon food entries from the USDA SR Legacy CSV release. The entries in `salmon-catalog.js` use USDA descriptions and nutrient 1008 energy values. Choose the species, wild or farmed source, preparation and drained or undrained weight where applicable. Dry heat is the closest reference for plain air-fried salmon. The source generally describes salmon by species and preparation, with limited data for individual cuts such as belly and tail.
