@@ -118,7 +118,7 @@ a{color:var(--red)}
       <ul id="entries"></ul>
     </section>
   </div>
-  <footer><details><summary>Nutrition sources</summary><p>Use the preparation that matches the weight you measured. Use the edible weight and match the entry’s trimming details. Add any oil or sauce separately. US cut names can differ from Australian ones. Plain air-fried salmon can use the closest dry-heat entry. Match canned salmon to the weight with or without liquid. The food catalogs come from the <a href="https://fdc.nal.usda.gov/download-datasets/">USDA SR Legacy dataset</a>.
+  <footer><details><summary>Nutrition sources</summary><p>Use the preparation that matches the weight you measured. Use the edible weight and match the entry’s trimming details. For plain prawns, leave out the shell, head and any tail you do not eat. Add any oil or sauce separately. US cut names can differ from Australian ones. Plain air-fried salmon can use the closest dry-heat entry. Match canned salmon to the weight with or without liquid. The food catalogs come from the <a href="https://fdc.nal.usda.gov/download-datasets/">USDA SR Legacy dataset</a>.
     USDA FoodData Central references for <a href="https://fdc.nal.usda.gov/food-details/171077/nutrients">raw breast</a>, <a href="https://fdc.nal.usda.gov/food-details/171477/nutrients">roasted breast</a> and <a href="https://fdc.nal.usda.gov/food-details/171478/nutrients">stewed breast (used for simmered)</a>, <a href="https://fdc.nal.usda.gov/food-details/174030/nutrients">raw beef mince</a> and <a href="https://fdc.nal.usda.gov/food-details/171794/nutrients">pan-browned beef mince</a>.</p></details></footer>
 </main>
 <script src="beef-catalog.js"></script>
@@ -129,6 +129,7 @@ a{color:var(--red)}
 <script src="salmon-catalog.js"></script>
 <script src="bass-catalog.js"></script>
 <script src="tuna-catalog.js"></script>
+<script src="prawn-catalog.js"></script>
 <script>
 const foods = {
   raw: { name: 'Raw chicken breast', id: '171077', rate: 120 },
@@ -145,7 +146,8 @@ const catalogs = [
   typeof turkeyCatalog === 'undefined' ? [] : turkeyCatalog,
   typeof salmonCatalog === 'undefined' ? [] : salmonCatalog,
   typeof bassCatalog === 'undefined' ? [] : bassCatalog,
-  typeof tunaCatalog === 'undefined' ? [] : tunaCatalog
+  typeof tunaCatalog === 'undefined' ? [] : tunaCatalog,
+  typeof prawnCatalog === 'undefined' ? [] : prawnCatalog
 ];
 for (const catalog of catalogs) {
   for (const [id, name, rate] of catalog) {
@@ -158,6 +160,14 @@ function normalizeSearch(text) {
 }
 
 function displayFood(description) {
+  if (description === 'Crustaceans, shrimp, raw' || description === 'Crustaceans, shrimp, cooked') {
+    const preparation = description.endsWith('raw') ? 'Raw' : 'Cooked';
+    return { title: 'Prawns', details: preparation + ' · Peeled weight' };
+  }
+  if (description.startsWith('Crustaceans, shrimp,')) {
+    return { title: description.includes('imitation') ? 'Imitation prawns' : 'Prawns',
+      details: description.replace(/^Crustaceans, shrimp, (mixed species, )?/, '').replace(/^./, first => first.toUpperCase()) };
+  }
   const parts = description.split(',').map(part => part.trim()).filter(Boolean);
   const species = /^(beef|chicken|lamb|pork|turkey)$/i.test(parts[0]) ? parts[0] : '';
   const title = [];
@@ -240,6 +250,10 @@ const searchableFoods = Object.entries(foods).map(([prep, food]) => {
   const name = normalizeSearch(food.name);
   const aliases = [];
   if (/\bground\b/.test(name)) aliases.push('mince minced');
+  if (/^crustaceans shrimp\b/.test(name)) {
+    aliases.push('prawns prawn');
+    if (/^crustaceans shrimp (raw|cooked)$/.test(name)) aliases.push('peeled shelled plain');
+  }
   if (/^(fish )?tuna /.test(name)) {
     if (/\bcanned\b/.test(name)) aliases.push('tinned tin');
     if (/\bin water\b/.test(name)) aliases.push('springwater spring water');
