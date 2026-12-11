@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en-AU">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101110">
+<title>GramFuel | Chicken Tracker</title>
+<style>
+:root{color-scheme:dark;--lime:#d1ff52;--ink:#101110;--muted:#b7bdb2;--line:#373d34}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top right,#263019 0,transparent 40%),var(--ink);color:#f6f8f3;font:1rem system-ui,sans-serif;min-height:100vh}
+main{max-width:1040px;margin:auto;padding:clamp(22px,5vw,64px)}
+.brand{display:flex;align-items:center;gap:12px;font-weight:850;letter-spacing:.12em;text-transform:uppercase}
+.mark{display:grid;place-items:center;background:var(--lime);color:var(--ink);width:36px;height:36px;border-radius:8px}
+h1{font-size:clamp(2.7rem,8vw,5rem);line-height:.98;letter-spacing:-.07em;margin:44px 0 14px}
+h1 span{color:var(--lime)}
+p{color:var(--muted);line-height:1.55}
+.grid{display:grid;grid-template-columns:1.15fr 1fr;gap:18px;margin-top:28px;align-items:start}
+.panel{min-width:0;padding:clamp(18px,4vw,28px);background:#1a1d18;border:1px solid var(--line);border-radius:20px}
+h2{font-size:1.2rem;margin:0 0 20px}
+fieldset{border:0;padding:0;margin:0 0 20px}
+legend,label[for]{font-weight:700}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}
+.choice{display:flex;align-items:center;gap:8px;padding:12px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.choice:has(:checked){border-color:var(--lime);background:#2a351d;color:var(--lime)}
+input[type=radio]{accent-color:var(--lime);margin:0}
+input[type=number]{display:block;width:100%;margin-top:8px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--ink);color:inherit;font:inherit;font-size:1.2rem}
+:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+.estimate{padding:16px 0}
+.estimate span,.total span{color:var(--muted);font-size:.85rem;display:block}
+output{display:block;font-weight:850;font-size:clamp(2rem,8vw,3rem);color:var(--lime);overflow-wrap:anywhere}
+button{font:inherit;font-weight:750;cursor:pointer;border:0;border-radius:10px}
+.primary{width:100%;padding:13px;background:var(--lime);color:var(--ink)}
+.primary:disabled{opacity:.48;cursor:default}
+.total{padding:14px;background:var(--ink);border-radius:12px}
+.total strong{display:block;font-size:1.65rem;margin-top:4px}
+ul{list-style:none;padding:0;margin:10px 0 0}
+li{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:12px 0}
+li small{display:block;color:var(--muted);margin-top:4px}
+.remove{padding:8px;background:#30362e;color:#fff}
+footer{font-size:.85rem}
+a{color:var(--lime)}
+@media(max-width:660px){.grid{grid-template-columns:1fr}h1{margin-top:32px}}
+</style>
+<main>
+  <header>
+    <div class="brand"><span class="mark" aria-hidden="true">GF</span> GramFuel</div>
+    <h1>Chicken <span>tracker</span></h1>
+    <p>Enter the weight of plain, skinless chicken breast. Choose Raw if you weighed it before cooking, or select the cooking method if you weighed it afterwards.</p>
+  </header>
+  <div class="grid">
+    <section class="panel" aria-labelledby="portion">
+      <h2 id="portion">Calculate a portion</h2>
+      <form id="calculator">
+        <fieldset>
+          <legend>How did you weigh it?</legend>
+          <div class="choices">
+            <label class="choice"><input type="radio" name="prep" value="raw" checked> Raw</label>
+            <label class="choice"><input type="radio" name="prep" value="cooked"> Roasted</label>
+            <label class="choice"><input type="radio" name="prep" value="simmered"> Simmered</label>
+          </div>
+        </fieldset>
+        <label for="grams">Weight in grams</label>
+        <input id="grams" name="grams" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. 250" required>
+        <div class="estimate">
+          <span>Estimated calories</span>
+          <output id="result" for="grams">—</output>
+          <span id="rate"></span>
+        </div>
+        <button class="primary" id="add" disabled>Add to log</button>
+        <p id="notice" role="status" hidden></p>
+      </form>
+    </section>
+    <section class="panel" aria-labelledby="log-title">
+      <h2 id="log-title">Chicken log</h2>
+      <div class="total"><span>Total logged</span><strong id="total" aria-live="polite">0 kcal</strong></div>
+      <p id="empty">Added portions will appear here.</p>
+      <ul id="entries"></ul>
+    </section>
+  </div>
+  <footer><p>Estimates apply to edible breast meat. Cooking changes water content, so calories per gram can vary. Oils and sauces add calories.
+    USDA FoodData Central references for <a href="https://fdc.nal.usda.gov/food-details/171077/nutrients">raw breast</a>, <a href="https://fdc.nal.usda.gov/food-details/171477/nutrients">roasted breast</a> and <a href="https://fdc.nal.usda.gov/food-details/171478/nutrients">stewed breast (used for simmered)</a>.</p></footer>
+</main>
+<script>
+const foods = {
+  raw: { name: 'Raw chicken breast', rate: 120 },
+  cooked: { name: 'Roasted chicken breast', rate: 165 },
+  simmered: { name: 'Simmered chicken breast', rate: 151 }
+};
+const storageKey = 'gramfuel-chicken-v1';
+const format = new Intl.NumberFormat('en-AU', { maximumFractionDigits: 2 });
+const form = document.querySelector('#calculator');
+const grams = document.querySelector('#grams');
+const result = document.querySelector('#result');
+const rate = document.querySelector('#rate');
+const add = document.querySelector('#add');
+const entries = document.querySelector('#entries');
+const empty = document.querySelector('#empty');
+const total = document.querySelector('#total');
+const notice = document.querySelector('#notice');
+let log = [];
+
+try {
+  const saved = JSON.parse(localStorage.getItem(storageKey));
+  if (Array.isArray(saved)) {
+    log = saved.filter(entry => entry && Object.hasOwn(foods, entry.prep)
+      && Number.isFinite(entry.weight) && entry.weight > 0);
+  }
+} catch {
+  showStorageNotice();
+}
+
+function showStorageNotice() {
+  notice.textContent = 'This browser could not access the saved log. Changes may only last until you close the page.';
+  notice.hidden = false;
+}
+
+function calories(prep, weight) {
+  return (weight / 100) * foods[prep].rate;
+}
+
+function updateEstimate() {
+  const prep = form.elements.prep.value;
+  const weight = grams.valueAsNumber;
+  const valid = grams.validity.valid && Number.isFinite(weight) && weight > 0
+    && Number.isFinite(calories(prep, weight));
+  result.textContent = valid ? format.format(Math.round(calories(prep, weight))) + ' kcal' : '—';
+  rate.textContent = foods[prep].rate + ' kcal per 100 g · ' + (foods[prep].rate / 100).toFixed(2) + ' kcal/g';
+  add.disabled = !valid;
+}
+
+function saveLog() {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(log));
+  } catch {
+    showStorageNotice();
+  }
+}
+
+function renderLog() {
+  entries.replaceChildren();
+  empty.hidden = log.length > 0;
+  const sum = log.reduce((value, entry) => value + calories(entry.prep, entry.weight), 0);
+  total.textContent = format.format(Math.round(sum)) + ' kcal';
+
+  log.forEach(({ prep, weight }, index) => {
+    const row = document.createElement('li');
+    const info = document.createElement('div');
+    info.textContent = foods[prep].name;
+    const details = document.createElement('small');
+    details.textContent = format.format(weight) + ' g · ' + format.format(Math.round(calories(prep, weight))) + ' kcal';
+    info.append(details);
+    const remove = document.createElement('button');
+    remove.className = 'remove';
+    remove.type = 'button';
+    remove.textContent = 'Remove';
+    remove.setAttribute('aria-label', 'Remove ' + format.format(weight) + ' g of ' + foods[prep].name.toLowerCase());
+    remove.addEventListener('click', () => {
+      log.splice(index, 1);
+      saveLog();
+      renderLog();
+      (entries.querySelectorAll('button')[index] || entries.querySelector('button') || grams).focus();
+    });
+    row.append(info, remove);
+    entries.append(row);
+  });
+}
+
+form.addEventListener('input', updateEstimate);
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  updateEstimate();
+  if (add.disabled) return;
+  log.unshift({ prep: form.elements.prep.value, weight: grams.valueAsNumber });
+  saveLog();
+  renderLog();
+  grams.value = '';
+  updateEstimate();
+  grams.focus();
+});
+updateEstimate();
+renderLog();
+</script>
+</html>
