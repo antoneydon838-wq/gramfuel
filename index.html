@@ -321,6 +321,10 @@ search.addEventListener('input', () => {
     words.every(word => searchable.split(/\s+/).some(token => token.startsWith(word)))
     && (!/\b(skin on|with skin)\b/.test(query) || /\b(meat and skin|skin on|with skin)\b/.test(searchable))
   );
+  if (words.includes('whole') && words.includes('turkey')) {
+    const wholeBird = ({ food }) => /^Turkey, whole, meat (and skin|only),/.test(food.name);
+    results.sort((left, right) => Number(wholeBird(right)) - Number(wholeBird(left)));
+  }
   const limit = 25;
   for (const { prep, food } of results.slice(0, limit)) {
 
