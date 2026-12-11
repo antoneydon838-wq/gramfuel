@@ -110,6 +110,9 @@ const searchableFoods = Object.entries(foods).map(([prep, food]) => {
   const aliases = [];
   if (/\bground\b/.test(name)) aliases.push('mince minced');
   if (name.startsWith('chicken ')) {
+    if (/^chicken (broilers or fryers|roasting|stewing|capons|fryers|all classes) meat (and skin|only)\b/.test(name)) {
+      aliases.push('whole chicken');
+    }
     if (/\bmeat only\b/.test(name)) aliases.push('skinless no skin');
     if (/\bmeat and skin\b/.test(name)) aliases.push('with skin skin on');
     if (/\bwing\b/.test(name)) aliases.push('wings');
@@ -233,6 +236,7 @@ search.addEventListener('input', () => {
   const words = query.split(/\s+/);
   const results = searchableFoods.filter(({ searchable }) =>
     words.every(word => searchable.split(/\s+/).some(token => token.startsWith(word)))
+    && (!/\b(skin on|with skin)\b/.test(query) || /\b(meat and skin|skin on|with skin)\b/.test(searchable))
   );
   const limit = 25;
   for (const { prep, food } of results.slice(0, limit)) {
