@@ -22,11 +22,19 @@ legend,label[for]{font-weight:700}
 input[type=number],input[type=search]{display:block;width:100%;margin-top:8px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--ink);color:inherit;font:inherit}
 input[type=number]{font-size:1.2rem}
 .search-results{margin-bottom:16px}
-.search-results li{padding:0;border:0;margin-top:6px}
-.search-results button{width:100%;text-align:left;padding:11px;background:#35292b;color:inherit}
+.search-results li{padding:0;border:0;margin-top:8px}
+.search-results button{width:100%;text-align:left;padding:12px 14px;background:#241d1f;color:inherit;border:1px solid var(--line);font-weight:400}
+.food-result-top{display:flex;align-items:baseline;justify-content:space-between;gap:6px 12px;flex-wrap:wrap}
+.food-result-title{font-weight:750}
+.food-result-energy{white-space:nowrap;color:var(--red);font-size:.875rem;font-weight:700}
 .search-results small{display:block;color:var(--muted);margin-top:4px}
 .search-results button:hover{background:#50252b}
-#selected-food{margin:10px 0 16px;color:var(--red)}
+#selected-food{margin:10px 0 16px}
+#selected-food strong{display:block;color:var(--red)}
+#selected-food small{display:block;color:var(--muted)}
+#selected-food details{margin-top:6px;font-size:.85rem;color:var(--muted)}
+#selected-food summary{cursor:pointer}
+#selected-food p{margin:4px 0 0}
 :focus-visible{outline:2px solid var(--red);outline-offset:3px}
 .estimate{padding:16px 0}
 .estimate span,.total span{color:var(--muted);font-size:.85rem;display:block}
@@ -62,7 +70,11 @@ a{color:var(--red)}
         <input id="search" type="search" placeholder="Type a food name" autocomplete="off" aria-controls="matches">
         <p id="search-status" role="status" hidden></p>
         <ul id="matches" class="search-results" aria-label="Matching foods"></ul>
-        <p id="selected-food" aria-live="polite" hidden></p>
+        <div id="selected-food" hidden>
+          <strong id="selected-name" aria-live="polite"></strong>
+          <small id="selected-description"></small>
+          <details id="selected-source"><summary>Full USDA description</summary><p id="selected-original"></p></details>
+        </div>
         <label for="grams">Weight in grams</label>
         <input id="grams" name="grams" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. 250" required disabled>
         <div class="estimate">
@@ -143,6 +155,77 @@ function normalizeSearch(text) {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 }
 
+function displayFood(description) {
+  const parts = description.split(',').map(part => part.trim()).filter(Boolean);
+  const species = /^(beef|chicken|lamb|pork|turkey)$/i.test(parts[0]) ? parts[0] : '';
+  const title = [];
+  const details = [];
+  let preparation = '';
+
+  for (const part of parts) {
+    if (/^fish$/i.test(part)) continue;
+    if (/^(raw|cooked)$/i.test(part)) {
+      if (!preparation) preparation = part;
+      continue;
+    }
+    if (/^(dry heat|moist heat|roasted|grilled|broiled|baked|braised|simmered|stewed|boiled|fried|fried without fat|pan[ -].+|fast (fried|roasted))$/i.test(part)) {
+      preparation = part === 'dry heat' || part === 'moist heat' ? 'Cooked (' + part + ')' : part;
+      continue;
+    }
+    if (/^(broilers or fryers|all classes|retail parts|from whole bird|imported)$/i.test(part)) continue;
+    if (/^(?:separable |boneless separable )?(lean|meat) (only|and (fat|skin))$/i.test(part)) {
+      const bones = /^boneless/i.test(part) ? 'Boneless, ' : '';
+      const appearance = part.endsWith('and skin') ? 'Skin on'
+        : part.endsWith('and fat') ? 'Lean and fat'
+        : part.endsWith('lean only') ? 'Lean only' : 'Skinless';
+      details.push(bones + appearance);
+      continue;
+    }
+    if (/^[0-9]+% (lean|fat)/.test(part)) {
+      const fat = part.match(/\b([0-9]+)% fat/);
+      if (fat) details.push(fat[0]);
+      else if (!/lean$/.test(part)) details.push(part);
+      continue;
+    }
+    if (/^(trimmed to |bone-in|boneless|mixed species|fresh|frozen|enhanced|with added solution|all grades|choice|select|prime|farmed|wild|canned|smoked|kippered|dried|fermented|drained|total can contents|without |with skin|skinless|crumbles|patty|loaf|Australian|New Zealand)/i.test(part)) {
+      details.push(part.replace(/^trimmed to (.+) fat$/i, 'Fat trim: $1'));
+      continue;
+    }
+    title.push(/^ground(?: lamb)?$/i.test(part) ? 'mince' : part);
+  }
+
+  if (!preparation && parts.length === 1) {
+    const simple = description.match(/^(Raw|Roasted|Simmered|Pan-browned) (.+)$/);
+    if (simple) {
+      const fat = simple[2].match(/ \(([0-9]+% fat)\)$/);
+      const heading = simple[2].replace(/ \([0-9]+% fat\)$/, '');
+      return {
+        title: heading.charAt(0).toUpperCase() + heading.slice(1),
+        details: [simple[1], fat?.[1]].filter(Boolean).join(' · ')
+      };
+    }
+  }
+
+  if (species && title[1]?.toLowerCase() === 'whole') {
+    title.splice(0, 2, 'Whole ' + species.toLowerCase());
+  } else if (/^bass$/i.test(title[0] || '') && /^striped$/i.test(title[1] || '')) {
+    title.splice(0, 2, 'Striped bass');
+  } else if (/^bass$/i.test(title[0] || '') && /^fresh ?water$/i.test(title[1] || '')) {
+    title.splice(0, 2, 'Freshwater bass');
+  }
+
+  if (/^salmon$/i.test(title[0] || '') && /^atlantic$/i.test(title[1] || '')) {
+    title.splice(0, 2, 'Atlantic salmon');
+  }
+
+  const heading = title.join(' ').replace(/\s+/g, ' ') || description;
+  return {
+    title: heading.charAt(0).toUpperCase() + heading.slice(1),
+    details: [preparation, ...details].filter(Boolean)
+      .map(part => part.charAt(0).toUpperCase() + part.slice(1)).join(' · ')
+  };
+}
+
 const searchableFoods = Object.entries(foods).map(([prep, food]) => {
   const name = normalizeSearch(food.name);
   const aliases = [];
@@ -189,7 +272,7 @@ const searchableFoods = Object.entries(foods).map(([prep, food]) => {
   }
   if (/\btenderloin\b/.test(name)) aliases.push('eye fillet filet mignon');
   if (/\bshortribs\b|\bshort ?ribs\b/.test(name)) aliases.push('short ribs short rib');
-  return { prep, food, searchable: [name, normalizeSearch(food.terms || ''), ...aliases].join(' ') };
+  return { prep, food, display: displayFood(food.name), searchable: [name, normalizeSearch(food.terms || ''), ...aliases].join(' ') };
 });
 
 const storageKey = 'gramfuel-chicken-v1';
@@ -199,6 +282,10 @@ const search = document.querySelector('#search');
 const matches = document.querySelector('#matches');
 const searchStatus = document.querySelector('#search-status');
 const selectedFood = document.querySelector('#selected-food');
+const selectedName = document.querySelector('#selected-name');
+const selectedDescription = document.querySelector('#selected-description');
+const selectedSource = document.querySelector('#selected-source');
+const selectedOriginal = document.querySelector('#selected-original');
 const grams = document.querySelector('#grams');
 const result = document.querySelector('#result');
 const rate = document.querySelector('#rate');
@@ -328,7 +415,8 @@ search.addEventListener('input', () => {
   selectedFood.hidden = true;
   grams.disabled = true;
   matches.replaceChildren();
-  const query = normalizeSearch(search.value);
+  const typed = normalizeSearch(search.value);
+  const query = /\bbass\b/.test(typed) ? typed.replace(/\bstripped\b/g, 'striped') : typed;
   searchStatus.hidden = true;
   updateEstimate();
   if (!query) return;
@@ -343,19 +431,34 @@ search.addEventListener('input', () => {
     results.sort((left, right) => Number(wholeBird(right)) - Number(wholeBird(left)));
   }
   const limit = 25;
-  for (const { prep, food } of results.slice(0, limit)) {
+  for (const { prep, food, display } of results.slice(0, limit)) {
 
     const item = document.createElement('li');
     const choice = document.createElement('button');
     choice.type = 'button';
-    choice.textContent = food.name;
-    const energyLabel = document.createElement('small');
-    energyLabel.textContent = food.rate + ' kcal per 100 g';
-    choice.append(energyLabel);
+    const top = document.createElement('span');
+    top.className = 'food-result-top';
+    const title = document.createElement('strong');
+    title.className = 'food-result-title';
+    title.textContent = display.title;
+    const energyLabel = document.createElement('span');
+    energyLabel.className = 'food-result-energy';
+    energyLabel.textContent = food.rate + ' kcal / 100 g';
+    top.append(title, energyLabel);
+    choice.append(top);
+    if (display.details) {
+      const detail = document.createElement('small');
+      detail.textContent = display.details;
+      choice.append(detail);
+    }
+    choice.title = food.name;
     choice.addEventListener('click', () => {
       selectedPrep = prep;
-      search.value = food.name;
-      selectedFood.textContent = 'Selected: ' + food.name;
+      search.value = display.title;
+      selectedName.textContent = display.title;
+      selectedDescription.textContent = display.details;
+      selectedOriginal.textContent = food.name;
+      selectedSource.open = false;
       selectedFood.hidden = false;
       searchStatus.hidden = true;
       matches.replaceChildren();
