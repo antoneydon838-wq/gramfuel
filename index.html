@@ -19,12 +19,13 @@ p{color:var(--muted);line-height:1.55}
 h2{font-size:1.2rem;margin:0 0 20px}
 fieldset{border:0;padding:0;margin:0 0 20px}
 legend,label[for]{font-weight:700}
-.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}
-.group-label{margin:12px 0 0;font-size:.9rem}
-.choice{display:flex;align-items:center;gap:8px;padding:12px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
-.choice:has(:checked){border-color:var(--red);background:#361b20;color:var(--red)}
-input[type=radio]{accent-color:var(--red);margin:0}
-input[type=number]{display:block;width:100%;margin-top:8px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--ink);color:inherit;font:inherit;font-size:1.2rem}
+input[type=number],input[type=search]{display:block;width:100%;margin-top:8px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--ink);color:inherit;font:inherit}
+input[type=number]{font-size:1.2rem}
+.search-results{margin-bottom:16px}
+.search-results li{padding:0;border:0;margin-top:6px}
+.search-results button{width:100%;text-align:left;padding:11px;background:#35292b;color:inherit}
+.search-results button:hover{background:#50252b}
+#selected-food{margin:10px 0 16px;color:var(--red)}
 :focus-visible{outline:2px solid var(--red);outline-offset:3px}
 .estimate{padding:16px 0}
 .estimate span,.total span{color:var(--muted);font-size:.85rem;display:block}
@@ -46,28 +47,19 @@ a{color:var(--red)}
   <header>
     <div class="brand"><span class="mark" aria-hidden="true">GF</span> GramFuel</div>
     <h1>Calorie <span>tracker</span></h1>
-    <p>Weigh your chicken breast or beef mince, choose the matching preparation and enter the grams.</p>
+    <p>Search for a food, choose how it was prepared and enter the weight from your scale.</p>
   </header>
   <div class="grid">
     <section class="panel" aria-labelledby="portion">
       <h2 id="portion">Calculate a portion</h2>
       <form id="calculator">
-        <fieldset>
-          <legend>Food and preparation</legend>
-          <p class="group-label">Skinless chicken breast</p>
-          <div class="choices">
-            <label class="choice"><input type="radio" name="prep" value="raw" checked> Raw</label>
-            <label class="choice"><input type="radio" name="prep" value="cooked"> Roasted</label>
-            <label class="choice"><input type="radio" name="prep" value="simmered"> Simmered</label>
-          </div>
-          <p class="group-label">Beef mince · 10% fat</p>
-          <div class="choices">
-            <label class="choice"><input type="radio" name="prep" value="beef-raw"> Raw beef</label>
-            <label class="choice"><input type="radio" name="prep" value="beef-pan-browned"> Pan-browned beef</label>
-          </div>
-        </fieldset>
+        <label for="search">Search food</label>
+        <input id="search" type="search" placeholder="Type a food name" autocomplete="off" aria-controls="matches">
+        <p id="search-status" role="status" hidden></p>
+        <ul id="matches" class="search-results" aria-label="Matching foods"></ul>
+        <p id="selected-food" aria-live="polite" hidden></p>
         <label for="grams">Weight in grams</label>
-        <input id="grams" name="grams" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. 250" required>
+        <input id="grams" name="grams" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. 250" required disabled>
         <div class="estimate">
           <span>Estimated calories</span>
           <output id="result" for="grams">—</output>
@@ -84,20 +76,24 @@ a{color:var(--red)}
       <ul id="entries"></ul>
     </section>
   </div>
-  <footer><p>Use the preparation that matches the weight you measured. Beef values apply to mince with 10% fat. Add any oil or sauce separately.
-    USDA FoodData Central references for <a href="https://fdc.nal.usda.gov/food-details/171077/nutrients">raw breast</a>, <a href="https://fdc.nal.usda.gov/food-details/171477/nutrients">roasted breast</a> and <a href="https://fdc.nal.usda.gov/food-details/171478/nutrients">stewed breast (used for simmered)</a>, <a href="https://fdc.nal.usda.gov/food-details/174030/nutrients">raw beef mince</a> and <a href="https://fdc.nal.usda.gov/food-details/171794/nutrients">pan-browned beef mince</a>.</p></footer>
+  <footer><details><summary>Nutrition sources</summary><p>Use the preparation that matches the weight you measured. Add any oil or sauce separately.
+    USDA FoodData Central references for <a href="https://fdc.nal.usda.gov/food-details/171077/nutrients">raw breast</a>, <a href="https://fdc.nal.usda.gov/food-details/171477/nutrients">roasted breast</a> and <a href="https://fdc.nal.usda.gov/food-details/171478/nutrients">stewed breast (used for simmered)</a>, <a href="https://fdc.nal.usda.gov/food-details/174030/nutrients">raw beef mince</a> and <a href="https://fdc.nal.usda.gov/food-details/171794/nutrients">pan-browned beef mince</a>.</p></details></footer>
 </main>
 <script>
 const foods = {
   raw: { name: 'Raw chicken breast', rate: 120 },
-  cooked: { name: 'Roasted chicken breast', rate: 165 },
-  simmered: { name: 'Simmered chicken breast', rate: 151 },
-  'beef-raw': { name: 'Raw beef mince (10% fat)', rate: 176 },
-  'beef-pan-browned': { name: 'Pan-browned beef mince (10% fat)', rate: 230 }
+  cooked: { name: 'Roasted chicken breast', terms: 'cooked chicken roast oven', rate: 165 },
+  simmered: { name: 'Simmered chicken breast', terms: 'cooked chicken boiled stewed', rate: 151 },
+  'beef-raw': { name: 'Raw beef mince (10% fat)', terms: 'ground beef 90 10', rate: 176 },
+  'beef-pan-browned': { name: 'Pan-browned beef mince (10% fat)', terms: 'cooked beef ground beef 90 10', rate: 230 }
 };
 const storageKey = 'gramfuel-chicken-v1';
 const format = new Intl.NumberFormat('en-AU', { maximumFractionDigits: 2 });
 const form = document.querySelector('#calculator');
+const search = document.querySelector('#search');
+const matches = document.querySelector('#matches');
+const searchStatus = document.querySelector('#search-status');
+const selectedFood = document.querySelector('#selected-food');
 const grams = document.querySelector('#grams');
 const result = document.querySelector('#result');
 const rate = document.querySelector('#rate');
@@ -107,6 +103,7 @@ const empty = document.querySelector('#empty');
 const total = document.querySelector('#total');
 const notice = document.querySelector('#notice');
 let log = [];
+let selectedPrep = null;
 
 try {
   const saved = JSON.parse(localStorage.getItem(storageKey));
@@ -128,7 +125,13 @@ function calories(prep, weight) {
 }
 
 function updateEstimate() {
-  const prep = form.elements.prep.value;
+  if (!selectedPrep) {
+    result.textContent = '—';
+    rate.textContent = '';
+    add.disabled = true;
+    return;
+  }
+  const prep = selectedPrep;
   const weight = grams.valueAsNumber;
   const valid = grams.validity.valid && Number.isFinite(weight) && weight > 0
     && Number.isFinite(calories(prep, weight));
@@ -174,12 +177,58 @@ function renderLog() {
   });
 }
 
-form.addEventListener('input', updateEstimate);
+search.addEventListener('input', () => {
+  selectedPrep = null;
+  selectedFood.hidden = true;
+  grams.disabled = true;
+  matches.replaceChildren();
+  const query = search.value.trim().toLowerCase();
+  searchStatus.hidden = true;
+  updateEstimate();
+  if (!query) return;
+
+  const words = query.split(/\s+/);
+  for (const [prep, food] of Object.entries(foods)) {
+    const searchable = (food.name + ' ' + (food.terms || '')).toLowerCase();
+    if (!words.every(word => searchable.includes(word))) continue;
+
+    const item = document.createElement('li');
+    const choice = document.createElement('button');
+    choice.type = 'button';
+    choice.textContent = food.name;
+    choice.addEventListener('click', () => {
+      selectedPrep = prep;
+      search.value = food.name;
+      selectedFood.textContent = 'Selected: ' + food.name;
+      selectedFood.hidden = false;
+      searchStatus.hidden = true;
+      matches.replaceChildren();
+      grams.disabled = false;
+      updateEstimate();
+      grams.focus();
+    });
+    item.append(choice);
+    matches.append(item);
+  }
+
+  const count = matches.childElementCount;
+  searchStatus.textContent = count ? count + (count === 1 ? ' food found.' : ' foods found.') : 'No matching foods in GramFuel yet.';
+  searchStatus.hidden = false;
+});
+
+search.addEventListener('keydown', event => {
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    matches.querySelector('button')?.click();
+  }
+});
+
+grams.addEventListener('input', updateEstimate);
 form.addEventListener('submit', event => {
   event.preventDefault();
   updateEstimate();
   if (add.disabled) return;
-  log.unshift({ prep: form.elements.prep.value, weight: grams.valueAsNumber });
+  log.unshift({ prep: selectedPrep, weight: grams.valueAsNumber });
   saveLog();
   renderLog();
   grams.value = '';
