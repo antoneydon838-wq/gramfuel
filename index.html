@@ -115,6 +115,7 @@ a{color:var(--red)}
 <script src="pork-catalog.js"></script>
 <script src="turkey-catalog.js"></script>
 <script src="salmon-catalog.js"></script>
+<script src="bass-catalog.js"></script>
 <script>
 const foods = {
   raw: { name: 'Raw chicken breast', id: '171077', rate: 120 },
@@ -129,7 +130,8 @@ const catalogs = [
   typeof lambCatalog === 'undefined' ? [] : lambCatalog,
   typeof porkCatalog === 'undefined' ? [] : porkCatalog,
   typeof turkeyCatalog === 'undefined' ? [] : turkeyCatalog,
-  typeof salmonCatalog === 'undefined' ? [] : salmonCatalog
+  typeof salmonCatalog === 'undefined' ? [] : salmonCatalog,
+  typeof bassCatalog === 'undefined' ? [] : bassCatalog
 ];
 for (const catalog of catalogs) {
   for (const [id, name, rate] of catalog) {
@@ -145,6 +147,12 @@ const searchableFoods = Object.entries(foods).map(([prep, food]) => {
   const name = normalizeSearch(food.name);
   const aliases = [];
   if (/\bground\b/.test(name)) aliases.push('mince minced');
+  if (/^fish .*\bbass\b/.test(name)) {
+    aliases.push('fillet fillets');
+    if (/\bsea bass\b/.test(name)) aliases.push('seabass');
+    if (/\bfresh ?water\b/.test(name)) aliases.push('freshwater fresh water');
+    if (/\bcooked dry heat\b/.test(name)) aliases.push('air fry air fried air fryer airfryer baked oven');
+  }
   if (/^(fish )?salmon /.test(name)) {
     if (/\bfilets?\b/.test(name)) aliases.push('fillet fillets');
     if (/\b(raw|cooked (dry|moist) heat)\b/.test(name)) aliases.push('fillet fillets');
