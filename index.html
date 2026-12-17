@@ -283,6 +283,34 @@ foods['apple-raw-peeled'] = { name: 'Apple', preparation: 'Raw · Peeled', rate:
 foods['rice-white-boiled'] = { name: 'White rice', preparation: 'Boiled · Plain · Cooked weight', rate: 130,
   id: '168878', terms: 'rice cooked boiled white long grain plain homemade', category: 'grains' };
 
+const cookedRiceUSDA = [
+  ["brown-long","Brown rice, long grain","Cooked · Plain",123,"169704","boiled"],
+  ["brown-medium","Brown rice, medium grain","Cooked · Plain",112,"168875","boiled"],
+  ["white-medium","White rice, medium grain","Cooked · Plain",130,"168930","boiled"],
+  ["white-short","White rice, short grain","Cooked · Plain · Unseasoned",130,"168932","boiled sushi"],
+  ["sticky","Sticky rice (glutinous rice)","Cooked · Plain",97,"169711","boiled steamed sweet rice"],
+  ["wild","Wild rice","Cooked · Plain",101,"168897","boiled"],
+  ["parboiled","Parboiled white rice","Cooked · Plain",123,"169759","boiled converted long grain"],
+  ["instant","Instant white rice","Prepared · Cooked weight",124,"169710","cooked precooked quick"],
+  ["jasmine","Jasmine rice","Cooked · Long-grain white rice estimate",130,"169757","boiled steamed thai"]
+];
+for (const [key, name, preparation, rate, id, aliases] of cookedRiceUSDA) {
+  foods['rice-cooked-' + key] = { name, preparation, rate, id,
+    terms: preparation + ' ' + aliases, category: 'grains' };
+}
+
+const cookedRiceReferences = [
+  ["basmati","White basmati rice","Boiled · Unsalted",117,"https://thrivenutrition.app/foods/rice-basmati/","CoFID 2021 · 11-858"],
+  ["arborio","Arborio rice","Boiled · Unsalted",138,"https://patient.info/nutrition/foods/rice-white-italian-arborio-risotto-boiled-in-unsalted-water","CoFID 2021 · 11-879"],
+  ["black","Black rice","Cooked · No oil or salt",160,"https://www.tbca.net.br/base-dados-en/int_food_composition.php?cod_produto=BRC1241A","TBCA · BRC1241A"],
+  ["red","Red rice","Cooked · No oil or salt",136,"https://www.tbca.net.br/base-dados-en/int_food_composition.php?cod_produto=BRC1242A","TBCA · BRC1242A"]
+];
+for (const [key, name, preparation, rate, source, reference] of cookedRiceReferences) {
+  foods['rice-cooked-' + key] = { name, preparation, rate, source,
+    sourceLabel: 'View nutrition reference', labelEnergy: rate + ' kcal per 100 g · ' + reference,
+    terms: preparation + ' cooked boiled plain', category: 'grains' };
+}
+
 const catalogs = [
   typeof beefCatalog === 'undefined' ? [] : beefCatalog,
   typeof chickenCatalog === 'undefined' ? [] : chickenCatalog,
