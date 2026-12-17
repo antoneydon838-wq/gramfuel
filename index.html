@@ -251,6 +251,26 @@ for (const [key, name, energy, source, terms] of cannedWhiteBeanProducts) {
     source, labelEnergy: energy + ' kJ per 100 g', terms: terms + ' white canned tinned', category: 'legumes' };
 }
 
+foods['lentils-dry'] = { name: 'Lentils (generic)', preparation: 'Dry · Before cooking', rate: 352,
+  id: '172420', terms: 'uncooked raw dried', category: 'legumes' };
+
+const lentilReferences = [
+  ['lentils-boiled', 'Lentils (generic)', 'Boiled · Drained · No added salt', 385,
+    'https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F005177', 'cooked red green brown', 'View nutrition reference'],
+  ['lentils-red-mckenzies', "McKenzie's Red Split Lentils, 375 g", 'Dry · Before cooking', 1350,
+    'https://www.coles.com.au/product/mckenzie%27s-split-red-lentils-375g-130061', 'uncooked raw dried', 'View nutrition label'],
+  ['lentils-green-mckenzies', "McKenzie's Whole Green Lentils, 375 g", 'Dry · Before cooking', 1330,
+    'https://www.woolworths.com.au/shop/productdetails/8086', 'uncooked raw dried', 'View nutrition label'],
+  ['lentils-woolworths', 'Woolworths Lentils, 420 g', 'Canned · Check pack for drained basis', 343,
+    'https://www.woolworths.com.au/shop/productdetails/907051/woolworths-lentils', 'canned tinned', 'View nutrition label'],
+  ['lentils-edgell', 'Edgell Brown Lentils, 400 g', 'Canned · Check pack for drained basis', 429,
+    'https://edgell.com.au/product/brown-lentils/42998', 'canned tinned', 'View nutrition label']
+];
+for (const [key, name, preparation, energy, source, terms, sourceLabel] of lentilReferences) {
+  foods[key] = { name, preparation, rate: energy / 4.184, source, sourceLabel,
+    labelEnergy: energy + ' kJ per 100 g', terms, category: 'legumes' };
+}
+
 const catalogs = [
   typeof beefCatalog === 'undefined' ? [] : beefCatalog,
   typeof chickenCatalog === 'undefined' ? [] : chickenCatalog,
@@ -573,7 +593,7 @@ function updateEstimate() {
   result.textContent = valid ? format.format(Math.round(calories({ prep, weight }))) + ' kcal' : '—';
   const food = foods[prep];
   foodSource.href = food.source || 'https://fdc.nal.usda.gov/food-details/' + food.id + '/nutrients';
-  foodSource.textContent = food.source ? 'View nutrition label' : 'View USDA entry';
+  foodSource.textContent = food.source ? (food.sourceLabel || 'View nutrition label') : 'View USDA entry';
   foodSource.hidden = false;
   rate.textContent = format.format(foods[prep].rate) + ' kcal per 100 g · ' + (foods[prep].rate / 100).toFixed(2) + ' kcal/g';
   add.disabled = !valid;
@@ -670,7 +690,7 @@ function updateSearch() {
       search.value = display.title;
       selectedName.textContent = display.title;
       selectedDescription.textContent = display.details;
-      selectedSource.querySelector('summary').textContent = food.source ? 'Nutrition label details' : 'Full USDA description';
+      selectedSource.querySelector('summary').textContent = food.sourceLabel === 'View nutrition reference' ? 'Nutrition reference details' : food.source ? 'Nutrition label details' : 'Full USDA description';
       selectedOriginal.textContent = [food.name, food.preparation, food.labelEnergy].filter(Boolean).join(' · ');
       selectedSource.open = false;
       selectedFood.hidden = false;
