@@ -24,7 +24,16 @@ input[type=number]{font-size:1.2rem}
 .food-categories{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .food-categories button{padding:7px 12px;border:1px solid var(--line);background:var(--ink);color:inherit;font-size:.9rem}
 .food-categories button[aria-pressed=true]{border-color:var(--red);color:var(--red)}
-.search-results{margin-bottom:16px}
+.search-results {
+  max-height: clamp(11rem, 38vh, 18rem);
+  overflow-y: auto;
+  margin-bottom: 16px;
+  padding-inline-end: 8px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--red) var(--ink);
+}
+.search-results:empty { display: none; }
+.search-results:focus-visible { outline-offset: 2px; }
 .search-results li{padding:0;border:0;margin-top:8px}
 .search-results button{width:100%;text-align:left;padding:12px 14px;background:#241d1f;color:inherit;border:1px solid var(--line);font-weight:400}
 .food-result-top{display:flex;align-items:baseline;justify-content:space-between;gap:6px 12px;flex-wrap:wrap}
@@ -80,7 +89,7 @@ a{color:var(--red)}
           <button data-category="fruit" type="button" aria-pressed="false" aria-controls="matches">Fruit</button>
         </div>
         <p id="search-status" role="status" hidden></p>
-        <ul id="matches" class="search-results" aria-label="Matching foods"></ul>
+        <ul id="matches" class="search-results" aria-label="Matching foods" tabindex="0"></ul>
         <div id="selected-food" hidden>
           <strong id="selected-name" aria-live="polite"></strong>
           <small id="selected-description"></small>
