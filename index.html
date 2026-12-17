@@ -75,6 +75,7 @@ a{color:var(--red)}
           <button data-category="all" type="button" aria-pressed="true" aria-controls="matches">All foods</button>
           <button data-category="eggs" type="button" aria-pressed="false" aria-controls="matches">Eggs</button>
           <button data-category="vegetables" type="button" aria-pressed="false" aria-controls="matches">Vegetables</button>
+          <button data-category="grains" type="button" aria-pressed="false" aria-controls="matches">Grains</button>
         </div>
         <p id="search-status" role="status" hidden></p>
         <ul id="matches" class="search-results" aria-label="Matching foods"></ul>
@@ -148,6 +149,45 @@ const foods = {
   'beef-raw': { name: 'Raw beef mince (10% fat)', id: '174030', terms: 'ground beef 90 10', rate: 176 },
   'beef-pan-browned': { name: 'Pan-browned beef mince (10% fat)', id: '171794', terms: 'cooked beef ground beef 90 10', rate: 230 }
 };
+const riceProducts = [
+  [
+    "rice-sunrise-dry",
+    "SunRice Jasmine Rice, 5 kg",
+    "Dry",
+    356.1185468451243,
+    "https://www.woolworths.com.au/shop/productdetails/223995/sunrice-jasmine-rice-thai",
+    "1490 kJ per 100 g"
+  ],
+  [
+    "rice-tilda-dry",
+    "Tilda Pure Basmati Rice",
+    "Dry",
+    351,
+    "https://www.tilda.com/foodservice/products/pure-basmati/",
+    "351 kcal per 100 g"
+  ],
+  [
+    "rice-sunrise-pouch",
+    "SunRice Microwave Jasmine Rice, 250 g",
+    "Ready to eat",
+    167.06500956022944,
+    "https://www.woolworths.com.au/shop/productdetails/244754/sunrice-microwave-jasmine-rice-pouch-jasmine-rice-in-90-seconds",
+    "699 kJ per 100 g"
+  ],
+  [
+    "rice-woolworths-pouch",
+    "Woolworths Microwave Jasmine Rice, 250 g",
+    "Ready to eat",
+    147.46653919694072,
+    "https://www.woolworths.com.au/shop/productdetails/360346",
+    "617 kJ per 100 g"
+  ]
+];
+for (const [key, name, preparation, rate, source, labelEnergy] of riceProducts) {
+  const terms = preparation === 'Dry' ? 'uncooked raw bag' : 'cooked microwave pouch ready to eat';
+  foods[key] = { name, preparation, rate, source, labelEnergy, terms, category: 'grains' };
+}
+
 const catalogs = [
   typeof beefCatalog === 'undefined' ? [] : beefCatalog,
   typeof chickenCatalog === 'undefined' ? [] : chickenCatalog,
@@ -375,7 +415,7 @@ const searchableFoods = Object.entries(foods).map(([prep, food]) => {
   }
   if (/\btenderloin\b/.test(name)) aliases.push('eye fillet filet mignon');
   if (/\bshortribs\b|\bshort ?ribs\b/.test(name)) aliases.push('short ribs short rib');
-  return { prep, food, display: displayFood(food.name), searchable: [name, normalizeSearch(food.terms || ''), ...aliases].join(' ') };
+  return { prep, food, display: food.preparation ? { title: food.name, details: food.preparation } : displayFood(food.name), searchable: [name, normalizeSearch(food.terms || ''), ...aliases].join(' ') };
 });
 
 const storageKey = 'gramfuel-chicken-v1';
@@ -468,9 +508,11 @@ function updateEstimate() {
   const valid = grams.validity.valid && Number.isFinite(weight) && weight > 0
     && Number.isFinite(calories({ prep, weight }));
   result.textContent = valid ? format.format(Math.round(calories({ prep, weight }))) + ' kcal' : '—';
-  foodSource.href = 'https://fdc.nal.usda.gov/food-details/' + foods[prep].id + '/nutrients';
+  const food = foods[prep];
+  foodSource.href = food.source || 'https://fdc.nal.usda.gov/food-details/' + food.id + '/nutrients';
+  foodSource.textContent = food.source ? 'View nutrition label' : 'View USDA entry';
   foodSource.hidden = false;
-  rate.textContent = foods[prep].rate + ' kcal per 100 g · ' + (foods[prep].rate / 100).toFixed(2) + ' kcal/g';
+  rate.textContent = format.format(foods[prep].rate) + ' kcal per 100 g · ' + (foods[prep].rate / 100).toFixed(2) + ' kcal/g';
   add.disabled = !valid;
 }
 
@@ -493,7 +535,7 @@ function renderLog() {
     const name = foods[prep]?.name ?? entry.name;
     const row = document.createElement('li');
     const info = document.createElement('div');
-    info.textContent = name;
+    info.textContent = foods[prep]?.preparation ? name + ' · ' + foods[prep].preparation : name;
     const details = document.createElement('small');
     details.textContent = format.format(weight) + ' g · ' + format.format(Math.round(calories(entry))) + ' kcal';
     const fat = portionFat(entry);
@@ -529,7 +571,7 @@ function updateSearch() {
   const words = query ? query.split(/\s+/) : [];
   const plainPotato = words.some(word => /^potatoes?$/.test(word)) && !words.includes('sweet') && !words.includes('kumara');
   const results = searchableFoods.filter(({ food, searchable }) =>
-    (category === 'all' || foodCategory(food.name) === category)
+    (category === 'all' || (food.category || foodCategory(food.name)) === category)
     && words.every(word => searchable.split(/\s+/).some(token => token.startsWith(word)))
     && (!/\b(skin on|with skin)\b/.test(query) || /\b(meat and skin|skin on|with skin)\b/.test(searchable))
     && (!plainPotato || !food.name.startsWith('Sweet potato,'))
@@ -551,7 +593,7 @@ function updateSearch() {
     title.textContent = display.title;
     const energyLabel = document.createElement('span');
     energyLabel.className = 'food-result-energy';
-    energyLabel.textContent = food.rate + ' kcal / 100 g';
+    energyLabel.textContent = format.format(food.rate) + ' kcal / 100 g';
     top.append(title, energyLabel);
     choice.append(top);
     if (display.details) {
@@ -565,7 +607,8 @@ function updateSearch() {
       search.value = display.title;
       selectedName.textContent = display.title;
       selectedDescription.textContent = display.details;
-      selectedOriginal.textContent = food.name;
+      selectedSource.querySelector('summary').textContent = food.source ? 'Nutrition label details' : 'Full USDA description';
+      selectedOriginal.textContent = food.source ? food.name + ' · ' + food.preparation + ' · ' + food.labelEnergy : food.name;
       selectedSource.open = false;
       selectedFood.hidden = false;
       searchStatus.hidden = true;
