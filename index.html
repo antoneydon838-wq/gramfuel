@@ -228,6 +228,29 @@ for (const [key, name, energy, source] of cannedKidneyBeanProducts) {
     source, labelEnergy: energy + ' kJ per 100 g', terms: 'canned tinned', category: 'legumes' };
 }
 
+const whiteBeanFoods = [
+  ['white-beans-dry', 'White beans (generic)', 'Dry · Before cooking', 333, '175202', 'cannellini uncooked raw dried'],
+  ['white-beans-boiled', 'White beans (generic)', 'Boiled · No added salt', 139, '175203', 'cannellini cooked boiled'],
+  ['butter-beans-dry', 'Butter beans (large lima beans)', 'Dry · Before cooking', 338, '174252', 'white uncooked raw dried'],
+  ['butter-beans-boiled', 'Butter beans (large lima beans)', 'Boiled · No added salt', 115, '174253', 'white cooked boiled']
+];
+for (const [key, name, preparation, rate, id, terms] of whiteBeanFoods) {
+  foods[key] = { name, preparation, rate, id, terms, category: 'legumes' };
+}
+
+const cannedWhiteBeanProducts = [
+  ['cannellini-woolworths', 'Woolworths Cannellini Beans, 420 g', 374,
+    'https://www.woolworths.com.au/shop/productdetails/218894', 'cannellini'],
+  ['cannellini-edgell', 'Edgell Cannellini Beans, 400 g', 418,
+    'https://edgell.com.au/product/cannellini-beans/42996', 'cannellini'],
+  ['butter-beans-la-gina', 'La Gina Butter Beans, 400 g', 408,
+    'https://www.woolworths.com.au/shop/productdetails/6006276', 'butter lima']
+];
+for (const [key, name, energy, source, terms] of cannedWhiteBeanProducts) {
+  foods[key] = { name, preparation: 'Canned · Check pack for drained basis', rate: energy / 4.184,
+    source, labelEnergy: energy + ' kJ per 100 g', terms: terms + ' white canned tinned', category: 'legumes' };
+}
+
 const catalogs = [
   typeof beefCatalog === 'undefined' ? [] : beefCatalog,
   typeof chickenCatalog === 'undefined' ? [] : chickenCatalog,
