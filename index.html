@@ -208,6 +208,26 @@ for (const [key, name, energy, source] of cannedChickpeaProducts) {
     labelEnergy: energy + ' kJ per 100 g', terms: 'canned tinned chickpeas chickpea chick peas garbanzo', category: 'legumes' };
 }
 
+const kidneyBeanFoods = [
+  ['kidney-beans-dry', 'Red kidney beans', 'Dry · Before cooking', 337, '173744', 'uncooked raw dried'],
+  ['kidney-beans-boiled', 'Red kidney beans', 'Boiled · No added salt', 127, '175194', 'cooked boiled'],
+  ['kidney-beans-drained', 'Red kidney beans', 'Canned · Drained', 124, '174285', 'tinned canned drained']
+];
+for (const [key, name, preparation, rate, id, terms] of kidneyBeanFoods) {
+  foods[key] = { name, preparation, rate, id, terms, category: 'legumes' };
+}
+
+const cannedKidneyBeanProducts = [
+  ['kidney-beans-woolworths', 'Woolworths Red Kidney Beans No Added Salt, 420 g', 423,
+    'https://www.woolworths.com.au/shop/productdetails/259401/woolworths-red-kidney-beans-no-added-salt'],
+  ['kidney-beans-annalisa', 'Annalisa Red Kidney Beans, 400 g', 427,
+    'https://www.coles.com.au/product/annalisa-red-kidney-beans-400g-5863343']
+];
+for (const [key, name, energy, source] of cannedKidneyBeanProducts) {
+  foods[key] = { name, preparation: 'Canned · Check pack for drained basis', rate: energy / 4.184,
+    source, labelEnergy: energy + ' kJ per 100 g', terms: 'canned tinned', category: 'legumes' };
+}
+
 const catalogs = [
   typeof beefCatalog === 'undefined' ? [] : beefCatalog,
   typeof chickenCatalog === 'undefined' ? [] : chickenCatalog,
