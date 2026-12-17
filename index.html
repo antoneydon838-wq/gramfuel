@@ -275,6 +275,11 @@ for (const [key, name, preparation, energy, source, terms, sourceLabel] of lenti
 foods['banana-raw'] = { name: 'Banana', preparation: 'Raw · Peeled', rate: 89,
   id: '173944', terms: 'bananas fresh edible flesh', category: 'fruit' };
 
+foods['apple-raw-skin'] = { name: 'Apple', preparation: 'Raw · With skin', rate: 52,
+  id: '171688', terms: 'apples fresh skin on unpeeled edible flesh', category: 'fruit' };
+foods['apple-raw-peeled'] = { name: 'Apple', preparation: 'Raw · Peeled', rate: 48,
+  id: '171689', terms: 'apples fresh peeled skinless without skin edible flesh', category: 'fruit' };
+
 const catalogs = [
   typeof beefCatalog === 'undefined' ? [] : beefCatalog,
   typeof chickenCatalog === 'undefined' ? [] : chickenCatalog,
