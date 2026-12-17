@@ -76,6 +76,7 @@ a{color:var(--red)}
           <button data-category="eggs" type="button" aria-pressed="false" aria-controls="matches">Eggs</button>
           <button data-category="vegetables" type="button" aria-pressed="false" aria-controls="matches">Vegetables</button>
           <button data-category="grains" type="button" aria-pressed="false" aria-controls="matches">Grains</button>
+          <button data-category="legumes" type="button" aria-pressed="false" aria-controls="matches">Legumes</button>
         </div>
         <p id="search-status" role="status" hidden></p>
         <ul id="matches" class="search-results" aria-label="Matching foods"></ul>
@@ -186,6 +187,25 @@ const riceProducts = [
 for (const [key, name, preparation, rate, source, labelEnergy] of riceProducts) {
   const terms = preparation === 'Dry' ? 'uncooked raw bag' : 'cooked microwave pouch ready to eat';
   foods[key] = { name, preparation, rate, source, labelEnergy, terms, category: 'grains' };
+}
+
+const chickpeaFoods = [
+  ['chickpeas-dry', 'Chickpeas', 'Dry', 378, '173756', 'uncooked raw'],
+  ['chickpeas-boiled', 'Chickpeas', 'Boiled · No added salt', 164, '173757', 'cooked'],
+  ['chickpeas-drained', 'Chickpeas', 'Canned · Drained', 139, '173800', 'tinned drained']
+];
+for (const [key, name, preparation, rate, id, searchTerms] of chickpeaFoods) {
+  foods[key] = { name, preparation, rate, id, terms: searchTerms + ' chickpea chick peas garbanzo garbanzos', category: 'legumes' };
+}
+
+const cannedChickpeaProducts = [
+  ['chickpeas-woolworths', 'Woolworths Chickpeas, 420 g', 511, 'https://www.woolworths.com.au/shop/productdetails/907050'],
+  ['chickpeas-edgell', 'Edgell Chick Peas, 400 g', 571, 'https://edgell.com.au/product/chick-peas/42670'],
+  ['chickpeas-annalisa', 'Annalisa Chickpeas, 400 g', 518, 'https://www.coles.com.au/product/annalisa-chickpeas-400g-491467']
+];
+for (const [key, name, energy, source] of cannedChickpeaProducts) {
+  foods[key] = { name, preparation: 'Canned · Check pack for drained basis', rate: energy / 4.184, source,
+    labelEnergy: energy + ' kJ per 100 g', terms: 'canned tinned chickpeas chickpea chick peas garbanzo', category: 'legumes' };
 }
 
 const catalogs = [
@@ -608,7 +628,7 @@ function updateSearch() {
       selectedName.textContent = display.title;
       selectedDescription.textContent = display.details;
       selectedSource.querySelector('summary').textContent = food.source ? 'Nutrition label details' : 'Full USDA description';
-      selectedOriginal.textContent = food.source ? food.name + ' · ' + food.preparation + ' · ' + food.labelEnergy : food.name;
+      selectedOriginal.textContent = [food.name, food.preparation, food.labelEnergy].filter(Boolean).join(' · ');
       selectedSource.open = false;
       selectedFood.hidden = false;
       searchStatus.hidden = true;
