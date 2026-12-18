@@ -346,6 +346,16 @@ for (const [key, food] of Object.entries(tomatoFoods)) {
   foods[key] = { ...food, category: 'vegetables' };
 }
 
+const rawCapsicums = [
+  ['red', 'Red capsicum', 26, '170108'],
+  ['green', 'Green capsicum', 20, '170427'],
+  ['yellow', 'Yellow capsicum', 27, '169383']
+];
+for (const [colour, name, rate, id] of rawCapsicums) {
+  foods['capsicum-' + colour + '-raw'] = { name, preparation: 'Raw · Stem and seeds removed',
+    rate, id, terms: 'bell pepper peppers sweet pepper capsicums fresh', category: 'vegetables' };
+}
+
 const catalogs = [
   typeof beefCatalog === 'undefined' ? [] : beefCatalog,
   typeof chickenCatalog === 'undefined' ? [] : chickenCatalog,
