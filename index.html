@@ -73,6 +73,14 @@ a{color:var(--red)}
 .food-scale{width:clamp(60px,16vw,96px);height:62px;object-fit:contain;flex:none;animation:scale-float 3.4s ease-in-out infinite}
 @keyframes scale-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 @media (prefers-reduced-motion: reduce){.food-scale{animation:none}}
+.weigh-guide{margin:12px 0 20px}
+.weigh-guide summary{display:inline-block;cursor:pointer;padding:9px 13px;border:1px solid var(--red);border-radius:8px;color:var(--red);font-weight:700}
+.weigh-guide summary::-webkit-details-marker{display:none}
+.weigh-guide summary::after{content:" +";margin-inline-start:5px}
+.weigh-guide[open] summary::after{content:" −"}
+.weigh-guide ol{max-width:60ch;padding-inline-start:1.4rem;line-height:1.5}
+.weigh-guide li{margin:6px 0}
+.weigh-guide p{max-width:60ch}
 </style>
 <main>
   <header>
@@ -81,7 +89,16 @@ a{color:var(--red)}
       <img class="food-scale" src="food-scale.webp" alt="" width="96" height="62">
     </div>
     <h1>Calorie <span>tracker</span></h1>
-    <p>Search for a food, choose how it was prepared and enter the amount you measured.</p>
+    <details class="weigh-guide">
+      <summary>How to weigh food</summary>
+      <ol>
+        <li>Set your kitchen scale to <strong>g</strong>. Put an empty bowl on it and press <strong>Tare</strong> or <strong>Zero</strong>.</li>
+        <li>Add the part of the food you’ll eat. Read the grams on the scale.</li>
+        <li>Search for the food in GramFuel. Pick the entry that matches how you weighed it, such as raw, cooked or drained.</li>
+        <li>Enter the grams to see the calories, then tap <strong>Add to log</strong> to save the portion.</li>
+      </ol>
+      <p>For example, 100 g of peeled banana shows 89 kcal. If a milk entry asks for mL, measure the volume in a jug.</p>
+    </details>
   </header>
   <div class="grid">
     <section class="panel" aria-labelledby="portion">
