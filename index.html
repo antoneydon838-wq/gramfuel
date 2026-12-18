@@ -74,7 +74,7 @@ a{color:var(--red)}
   <header>
     <div class="brand"><img class="mark" src="gf-logo.webp" width="44" height="44" alt=""> <span class="brand-name">Gram<strong>Fuel</strong></span></div>
     <h1>Calorie <span>tracker</span></h1>
-    <p>Search for a food, choose how it was prepared and enter the weight from your scale.</p>
+    <p>Search for a food, choose how it was prepared and enter the amount you measured.</p>
   </header>
   <div class="grid">
     <section class="panel" aria-labelledby="portion">
@@ -89,6 +89,7 @@ a{color:var(--red)}
           <button data-category="grains" type="button" aria-pressed="false" aria-controls="matches">Grains</button>
           <button data-category="legumes" type="button" aria-pressed="false" aria-controls="matches">Legumes</button>
           <button data-category="fruit" type="button" aria-pressed="false" aria-controls="matches">Fruit</button>
+          <button data-category="dairy" type="button" aria-pressed="false" aria-controls="matches">Dairy</button>
         </div>
         <p id="search-status" role="status" hidden></p>
         <ul id="matches" class="search-results" aria-label="Matching foods" tabindex="0"></ul>
@@ -97,7 +98,7 @@ a{color:var(--red)}
           <small id="selected-description"></small>
           <details id="selected-source"><summary>Full USDA description</summary><p id="selected-original"></p></details>
         </div>
-        <label for="grams">Weight in grams</label>
+        <label id="portion-label" for="grams">Weight in grams</label>
         <input id="grams" name="grams" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. 250" required disabled>
         <div class="estimate">
           <span>Estimated calories</span>
@@ -372,6 +373,23 @@ for (const [key, food] of Object.entries(onionFoods)) {
   foods[key] = { ...food, category: 'vegetables' };
 }
 
+const dairyProducts = [
+  ['milk-full-cream', 'Woolworths Full Cream Milk, 1 L', 'Full cream', 'mL', 264,
+    'https://www.woolworths.com.au/shop/productdetails/50923/woolworths-full-cream-milk', 'whole dairy'],
+  ['milk-lite', 'Woolworths Lite Milk, 1 L', 'Reduced fat', 'mL', 189,
+    'https://www.woolworths.com.au/shop/productdetails/888114/woolworths-lite-milk', 'light low fat dairy'],
+  ['milk-skim', 'Woolworths Skim Milk, 1 L', 'Skim', 'mL', 150,
+    'https://www.woolworths.com.au/shop/productdetails/888136/woolworths-skim-milk', 'skimmed dairy'],
+  ['yoghurt-greek-natural', 'Chobani Natural Greek Yoghurt', 'Plain · 4% fat', 'g', 360,
+    'https://www.chobani.com.au/our-products/chobani-greek/tubs/natural/', 'plain yogurt dairy'],
+  ['yoghurt-greek-light', 'Chobani Natural Light Greek Yoghurt, 907 g', 'Plain · Light', 'g', 234,
+    'https://www.coles.com.au/product/chobani-greek-yogurt-natural-light-907g-1435100', 'plain yogurt lite dairy']
+];
+for (const [key, name, preparation, unit, energy, source, terms] of dairyProducts) {
+  foods[key] = { name, preparation, unit, rate: energy / 4.184, source,
+    labelEnergy: energy + ' kJ per 100 ' + unit, terms, category: 'dairy' };
+}
+
 const catalogs = [
   typeof beefCatalog === 'undefined' ? [] : beefCatalog,
   typeof chickenCatalog === 'undefined' ? [] : chickenCatalog,
@@ -616,6 +634,8 @@ const selectedDescription = document.querySelector('#selected-description');
 const selectedSource = document.querySelector('#selected-source');
 const selectedOriginal = document.querySelector('#selected-original');
 const grams = document.querySelector('#grams');
+const portionLabel = document.querySelector('#portion-label');
+let portionUnit = 'g';
 const result = document.querySelector('#result');
 const rate = document.querySelector('#rate');
 const foodSource = document.querySelector('#food-source');
@@ -696,7 +716,8 @@ function updateEstimate() {
   foodSource.href = food.source || 'https://fdc.nal.usda.gov/food-details/' + food.id + '/nutrients';
   foodSource.textContent = food.source ? (food.sourceLabel || 'View nutrition label') : 'View USDA entry';
   foodSource.hidden = false;
-  rate.textContent = format.format(foods[prep].rate) + ' kcal per 100 g · ' + (foods[prep].rate / 100).toFixed(2) + ' kcal/g';
+  const unit = food.unit || 'g';
+  rate.textContent = format.format(food.rate) + ' kcal per 100 ' + unit + ' · ' + (food.rate / 100).toFixed(2) + ' kcal/' + unit;
   add.disabled = !valid;
 }
 
@@ -721,7 +742,8 @@ function renderLog() {
     const info = document.createElement('div');
     info.textContent = foods[prep]?.preparation ? name + ' · ' + foods[prep].preparation : name;
     const details = document.createElement('small');
-    details.textContent = format.format(weight) + ' g · ' + format.format(Math.round(calories(entry))) + ' kcal';
+    const unit = foods[prep]?.unit || 'g';
+    details.textContent = format.format(weight) + ' ' + unit + ' · ' + format.format(Math.round(calories(entry))) + ' kcal';
     const fat = portionFat(entry);
     if (fat) details.textContent += ' · ' + fat;
     info.append(details);
@@ -729,7 +751,7 @@ function renderLog() {
     remove.className = 'remove';
     remove.type = 'button';
     remove.textContent = 'Remove';
-    remove.setAttribute('aria-label', 'Remove ' + format.format(weight) + ' g of ' + name.toLowerCase());
+    remove.setAttribute('aria-label', 'Remove ' + format.format(weight) + ' ' + unit + ' of ' + name.toLowerCase());
     remove.addEventListener('click', () => {
       log.splice(index, 1);
       saveLog();
@@ -745,6 +767,7 @@ function updateSearch() {
   selectedPrep = null;
   selectedFood.hidden = true;
   grams.disabled = true;
+  portionLabel.textContent = 'Weight in grams';
   matches.replaceChildren();
   const typed = normalizeSearch(search.value);
   const query = /\bbass\b/.test(typed) ? typed.replace(/\bstripped\b/g, 'striped') : typed;
@@ -777,7 +800,7 @@ function updateSearch() {
     title.textContent = display.title;
     const energyLabel = document.createElement('span');
     energyLabel.className = 'food-result-energy';
-    energyLabel.textContent = format.format(food.rate) + ' kcal / 100 g';
+    energyLabel.textContent = format.format(food.rate) + ' kcal / 100 ' + (food.unit || 'g');
     top.append(title, energyLabel);
     choice.append(top);
     if (display.details) {
@@ -797,6 +820,10 @@ function updateSearch() {
       selectedFood.hidden = false;
       searchStatus.hidden = true;
       matches.replaceChildren();
+      const unit = food.unit || 'g';
+      if (unit !== portionUnit) grams.value = '';
+      portionUnit = unit;
+      portionLabel.textContent = unit === 'mL' ? 'Volume in mL' : 'Weight in grams';
       grams.disabled = false;
       updateEstimate();
       grams.focus();
