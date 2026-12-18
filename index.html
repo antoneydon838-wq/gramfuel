@@ -421,6 +421,22 @@ for (const [key, name, flavour, type, energy, energyUnit, labelWeight, source] o
   };
 }
 
+const dryOatProducts = [
+  ['oats-rolled', 'Uncle Tobys Traditional Rolled Oats', 1600,
+    'https://www.uncletobys.com.au/products/oats/traditional-oats/traditional-oats', 'old fashioned'],
+  ['oats-quick', 'Uncle Tobys Quick Oats Original Sachets', 1600,
+    'https://www.uncletobys.com.au/products/oats/uncle-tobys-quick-sachets/original', 'quick cooking'],
+  ['oats-steel-cut', 'Macro Organic Steel-Cut Oats', 1580,
+    'https://www.woolworths.com.au/shop/productdetails/664722/macro-organic-steel-cut-oats', 'steelcut pinhead']
+];
+for (const [key, name, energy, source, terms] of dryOatProducts) {
+  foods[key] = { name, preparation: 'Dry · Before cooking', rate: energy / 4.184,
+    source, labelEnergy: energy + ' kJ per 100 g', terms: terms + ' dry uncooked oatmeal oat', category: 'grains' };
+}
+
+foods['oats-porridge'] = { name: 'Plain oat porridge', preparation: 'Rolled or quick oats · Cooked in water · No added salt',
+  rate: 71, id: '173905', terms: 'oats oatmeal oats cooked boiled microwave water rolled quick', category: 'grains' };
+
 const catalogs = [
   typeof beefCatalog === 'undefined' ? [] : beefCatalog,
   typeof chickenCatalog === 'undefined' ? [] : chickenCatalog,
