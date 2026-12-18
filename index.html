@@ -356,6 +356,22 @@ for (const [colour, name, rate, id] of rawCapsicums) {
     rate, id, terms: 'bell pepper peppers sweet pepper capsicums fresh', category: 'vegetables' };
 }
 
+const onionFoods = {
+  'onion-brown-raw': { name: 'Brown onion', preparation: 'Raw · Peeled', rate: 33,
+    source: 'https://morselmetrics.com.au/foods/onion-mature-brown-skinned-peeled-raw',
+    sourceLabel: 'View nutrition reference', labelEnergy: '33 kcal per 100 g · Australian Food Composition Database',
+    terms: 'onions yellow fresh' },
+  'onion-red-raw': { name: 'Red onion', preparation: 'Raw · Peeled', rate: 120 / 4.184,
+    source: 'https://www.caloriecounter.com.au/food/onion-mature-red-skinned-peeled-fresh-or-frozen-raw/',
+    sourceLabel: 'View nutrition reference', labelEnergy: '120 kJ per 100 g · FSANZ reference',
+    terms: 'onions purple fresh' },
+  'onion-boiled': { name: 'Onion', preparation: 'Boiled · Drained · No added salt', rate: 44,
+    id: '170001', terms: 'onions cooked plain' }
+};
+for (const [key, food] of Object.entries(onionFoods)) {
+  foods[key] = { ...food, category: 'vegetables' };
+}
+
 const catalogs = [
   typeof beefCatalog === 'undefined' ? [] : beefCatalog,
   typeof chickenCatalog === 'undefined' ? [] : chickenCatalog,
