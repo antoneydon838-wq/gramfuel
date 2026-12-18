@@ -69,10 +69,17 @@ a{color:var(--red)}
 .label-calculator summary{cursor:pointer;font-weight:700;color:var(--red)}
 .label-calculator label{display:block;margin-top:12px}
 .label-calculator input[type=text],.label-calculator select{display:block;width:100%;margin-top:8px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--ink);color:inherit;font:inherit}
+.brand-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.food-scale{width:clamp(60px,16vw,96px);height:62px;object-fit:contain;flex:none;animation:scale-float 3.4s ease-in-out infinite}
+@keyframes scale-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@media (prefers-reduced-motion: reduce){.food-scale{animation:none}}
 </style>
 <main>
   <header>
-    <div class="brand"><img class="mark" src="gf-logo.webp" width="44" height="44" alt=""> <span class="brand-name">Gram<strong>Fuel</strong></span></div>
+    <div class="brand-row">
+      <div class="brand"><img class="mark" src="gf-logo.webp" width="44" height="44" alt=""> <span class="brand-name">Gram<strong>Fuel</strong></span></div>
+      <img class="food-scale" src="food-scale.webp" alt="" width="96" height="62">
+    </div>
     <h1>Calorie <span>tracker</span></h1>
     <p>Search for a food, choose how it was prepared and enter the amount you measured.</p>
   </header>
