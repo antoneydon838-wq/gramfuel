@@ -329,6 +329,23 @@ foods['avocado-hass-raw'] = { name: 'Hass avocado', preparation: 'Raw · Flesh o
   labelEnergy: '156 kcal per 100 g · Australian Food Composition Database F000162',
   terms: 'avocados fresh peeled edible flesh', category: 'fruit' };
 
+const tomatoFoods = {
+  'tomato-red-raw': { name: 'Red tomato', preparation: 'Raw', rate: 18, id: '170457',
+    terms: 'tomatoes regular fresh' },
+  'tomato-cherry-raw': { name: 'Cherry tomatoes (Perfection Fresh)', preparation: 'Raw', rate: 65 / 4.184,
+    source: 'https://www.perfection.com.au/hubfs/Tomatoes%20Nutrition%20Fact%20Sheet.pdf?hsLang=en-au',
+    sourceLabel: 'View nutrition reference', labelEnergy: '65 kJ per 100 g', terms: 'tomato fresh' },
+  'tomato-canned-juice': { name: 'Canned red tomatoes', preparation: 'With tomato juice · Undrained', rate: 16,
+    id: '170051', terms: 'tomato tinned plain liquid contents' },
+  'tomato-canned-drained': { name: 'Canned whole peeled tomatoes', preparation: 'Heated · Drained', rate: 93 / 4.184,
+    source: 'https://www.caloriecounter.com.au/food/tomato-whole-canned-in-tomato-juice-boiled-or-microwaved-drained/',
+    sourceLabel: 'View nutrition reference', labelEnergy: '93 kJ per 100 g · FSANZ reference',
+    terms: 'tomato tinned plain boiled microwaved without liquid' }
+};
+for (const [key, food] of Object.entries(tomatoFoods)) {
+  foods[key] = { ...food, category: 'vegetables' };
+}
+
 const catalogs = [
   typeof beefCatalog === 'undefined' ? [] : beefCatalog,
   typeof chickenCatalog === 'undefined' ? [] : chickenCatalog,
