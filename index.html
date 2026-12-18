@@ -322,6 +322,13 @@ for (const [key, name, preparation, rate, source, reference] of cookedRiceRefere
     terms: preparation + ' cooked boiled plain', category: 'grains' };
 }
 
+foods['avocado-raw'] = { name: 'Avocado', preparation: 'Raw · Flesh only', rate: 160,
+  id: '171705', terms: 'avocados fresh peeled edible flesh', category: 'fruit' };
+foods['avocado-hass-raw'] = { name: 'Hass avocado', preparation: 'Raw · Flesh only', rate: 156,
+  source: 'https://morselmetrics.com.au/foods/avocado-hass-raw', sourceLabel: 'View nutrition reference',
+  labelEnergy: '156 kcal per 100 g · Australian Food Composition Database F000162',
+  terms: 'avocados fresh peeled edible flesh', category: 'fruit' };
+
 const catalogs = [
   typeof beefCatalog === 'undefined' ? [] : beefCatalog,
   typeof chickenCatalog === 'undefined' ? [] : chickenCatalog,
