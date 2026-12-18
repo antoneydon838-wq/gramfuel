@@ -90,6 +90,7 @@ a{color:var(--red)}
           <button data-category="legumes" type="button" aria-pressed="false" aria-controls="matches">Legumes</button>
           <button data-category="fruit" type="button" aria-pressed="false" aria-controls="matches">Fruit</button>
           <button data-category="dairy" type="button" aria-pressed="false" aria-controls="matches">Dairy</button>
+          <button data-category="supplements" type="button" aria-pressed="false" aria-controls="matches">Supplements</button>
         </div>
         <p id="search-status" role="status" hidden></p>
         <ul id="matches" class="search-results" aria-label="Matching foods" tabindex="0"></ul>
@@ -388,6 +389,36 @@ const dairyProducts = [
 for (const [key, name, preparation, unit, energy, source, terms] of dairyProducts) {
   foods[key] = { name, preparation, unit, rate: energy / 4.184, source,
     labelEnergy: energy + ' kJ per 100 ' + unit, terms, category: 'dairy' };
+}
+
+const proteinPowders = [
+  ["musashi-high","Musashi High Protein Powder, 900 g","Vanilla","Milk protein blend",393,"kcal",100,"https://musashi.com/products/high-protein-powder"],
+  ["musashi-whey","Musashi 100% Whey Protein","Vanilla","Whey blend",405,"kcal",100,"https://musashi.com/products/100-whey-protein-powder?variant=43240301854889"],
+  ["on-gold","Optimum Nutrition Gold Standard 100% Whey","Vanilla Ice Cream","Whey blend",387,"kcal",100,"https://www.mrsupplement.com.au/on-workout-stack"],
+  ["bulk-wpi-v","Bulk Nutrients Whey Protein Isolate","Vanilla","Whey isolate",1592,"kJ",100,"https://www.bulknutrients.com.au/products/whey-protein-isolate"],
+  ["bulk-wpi-c","Bulk Nutrients Whey Protein Isolate","Chocolate","Whey isolate",1600,"kJ",100,"https://www.bulknutrients.com.au/products/whey-protein-isolate"],
+  ["bulk-natural-wpc","Bulk Nutrients Natural Australian WPC","Vanilla","Whey concentrate",1691,"kJ",100,"https://www.bulknutrients.com.au/products/natural-australian-whey-protein-concentrate"],
+  ["true-wpi-v","True Protein WPI 90","French Vanilla","Whey isolate",366,"kcal",100,"https://www.trueprotein.com.au/products/wpi90"],
+  ["true-wpi-c","True Protein WPI 90","Rich Chocolate","Whey isolate",356,"kcal",100,"https://www.trueprotein.com.au/products/wpi90"],
+  ["inc-dynamic","INC 100 Dynamic Whey","Vanilla","Whey blend",417,"kcal",100,"https://www.chemistwarehouse.com.au/buy/74330/inc-100-dynamic-whey-vanilla-flavour-2kg"],
+  ["myprotein-impact","Myprotein Impact Whey Protein, 500 g (AU)","Vanilla","Whey concentrate",1740,"kJ",100,"https://au.myprotein.com/p/sports-nutrition/myprotein-impact-whey-protein-vanilla-500g-au/13207869/"],
+  ["dymatize-iso","Dymatize ISO100","Gourmet Vanilla","Hydrolysed whey isolate",110,"kcal",30,"https://dymatize.com/products/iso100-gourmet-vanilla"],
+  ["bsc-whey","BSc Whey Protein Powder","Vanilla","Whey blend",411,"kcal",100,"https://www.nutritionwarehouse.com.au/products/whey-protein-powder-by-body-science-bsc?variant=47427667820771"],
+  ["ghost-whey","GHOST Whey","Cereal Milk","Whey blend",130,"kcal",34.5,"https://www.mrsupplement.com.au/products/ghost-whey"],
+  ["happy-way-whey","Happy Way Whey Protein","Vanilla","Whey concentrate",122,"kcal",30,"https://www.nutritionwarehouse.com.au/products/whey-protein-by-happy-way"],
+  ["amazonia-raw","Amazonia Raw Protein Isolate","Vanilla","Plant protein",402,"kcal",100,"https://www.amazonia.com/pages/raw-protein-vanilla"],
+  ["macro-mike-almond","Macro Mike Premium Almond Protein","Vanilla Buttercream","Plant protein",145,"kcal",40,"https://www.fatsecret.com.au/calories-nutrition/macro-mike/vanilla-buttercream/1-serving"],
+  ["rule1-isolate","Rule 1 R1 Protein Isolate, 1.5 lb","Vanilla Creme","Whey isolate",110,"kcal",30,"https://dollarprotein.com.au/product/rule-1-proteins-rule-1-r1-whey-protein-isolate-vanilla-creme-1-5lb-21269"]
+];
+for (const [key, name, flavour, type, energy, energyUnit, labelWeight, source] of proteinPowders) {
+  const labelKcal = energyUnit === 'kJ' ? energy / 4.184 : energy;
+  foods['protein-' + key] = {
+    name, preparation: flavour + ' · ' + type + ' · Dry powder',
+    rate: labelKcal * 100 / labelWeight, source,
+    labelEnergy: energy + ' ' + energyUnit + ' per ' + labelWeight + ' g of powder',
+    terms: flavour + ' ' + type + ' protein powder supplement dry scoops',
+    category: 'supplements'
+  };
 }
 
 const catalogs = [
