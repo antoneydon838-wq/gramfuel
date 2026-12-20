@@ -122,6 +122,7 @@ a{color:var(--red)}
           <button data-category="frozen-chicken" type="button" aria-pressed="false" aria-controls="matches">Frozen Chicken</button>
           <button data-category="frozen-fish" type="button" aria-pressed="false" aria-controls="matches">Frozen Fish</button>
           <button data-category="frozen-veg" type="button" aria-pressed="false" aria-controls="matches">Frozen Vegetables</button>
+          <button data-category="frozen-fruit" type="button" aria-pressed="false" aria-controls="matches">Frozen Fruit</button>
         </div>
         <p id="search-status" role="status" hidden></p>
         <ul id="matches" class="search-results" aria-label="Matching foods" tabindex="0"></ul>
@@ -702,6 +703,32 @@ for (const [key, name, terms, energy, source] of frozenVegetableProducts) {
     name, preparation: 'As sold · Weigh frozen before cooking', unit: 'g',
     rate: energy / 4.184, source, labelEnergy: energy + ' kJ per 100 g',
     terms: 'frozen vegetables ' + terms, category: 'frozen-veg'
+  };
+}
+
+const frozenFruitProducts = [
+  ['woolworths-blueberries', 'Woolworths Frozen Blueberries, 500 g', 'blueberry woolies', 206,
+    'https://www.woolworths.com.au/shop/productdetails/260007/woolworths-frozen-blueberries'],
+  ['coles-blueberries', 'Coles Frozen Blueberries, 500 g', 'blueberry', 206,
+    'https://www.coles.com.au/product/coles-frozen-fruit-blueberries-500g-6110023'],
+  ['woolworths-strawberries', 'Woolworths Frozen Strawberries, 1 kg', 'strawberry woolies', 106,
+    'https://www.woolworths.com.au/shop/productdetails/6010485'],
+  ['coles-strawberries', 'Coles Frozen Sliced Strawberries, 500 g', 'strawberry', 106,
+    'https://www.coles.com.au/product/coles-frozen-fruit-sliced-strawberries-500g-1301192'],
+  ['woolworths-mixed-berries', 'Woolworths Frozen Mixed Berries, 1 kg', 'mixed berry woolies', 171,
+    'https://www.woolworths.com.au/shop/productdetails/586517/woolworths-frozen-mixed-berries'],
+  ['coles-mixed-berries', 'Coles Simply Frozen Mixed Berries, 500 g', 'mixed berry', 150,
+    'https://www.coles.com.au/product/coles-simply-mixed-berries-500g-1922961'],
+  ['woolworths-mango', 'Woolworths Frozen Mango, 500 g', 'mango chunks woolies', 245,
+    'https://www.woolworths.com.au/shop/productdetails/777911/woolworths-frozen-mango'],
+  ['coles-mango', 'Coles Frozen Diced Mango, 500 g', 'mango chunks', 245,
+    'https://www.coles.com.au/product/coles-frozen-fruit-diced-mango-500g-1301170']
+];
+for (const [key, name, terms, energy, source] of frozenFruitProducts) {
+  foods['frozen-fruit-' + key] = {
+    name, preparation: 'As sold · Weigh frozen', unit: 'g',
+    rate: energy / 4.184, source, labelEnergy: energy + ' kJ per 100 g',
+    terms: 'frozen fruit ' + terms, category: 'frozen-fruit'
   };
 }
 
