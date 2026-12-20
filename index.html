@@ -123,6 +123,7 @@ a{color:var(--red)}
           <button data-category="frozen-fish" type="button" aria-pressed="false" aria-controls="matches">Frozen Fish</button>
           <button data-category="frozen-veg" type="button" aria-pressed="false" aria-controls="matches">Frozen Vegetables</button>
           <button data-category="frozen-fruit" type="button" aria-pressed="false" aria-controls="matches">Frozen Fruit</button>
+          <button data-category="australian-meat" type="button" aria-pressed="false" aria-controls="matches">Meat &amp; Game</button>
         </div>
         <p id="search-status" role="status" hidden></p>
         <ul id="matches" class="search-results" aria-label="Matching foods" tabindex="0"></ul>
@@ -175,7 +176,7 @@ a{color:var(--red)}
     </section>
   </div>
   <footer><details><summary>Nutrition sources</summary><p>Use the preparation that matches the weight you measured. Use the edible weight and match the entry’s trimming details. Weigh eggs without their shells. For plain air-fried potatoes, use the raw entry if weighed before cooking, or the closest baked entry for a cooked weight. Use the packet label for packaged chips. For plain prawns, leave out the shell, head and any tail you do not eat. Add any oil or sauce separately. US cut names can differ from Australian ones. Plain air-fried salmon can use the closest dry-heat entry. Match canned salmon to the weight with or without liquid. The food catalogs come from the <a href="https://fdc.nal.usda.gov/download-datasets/">USDA SR Legacy dataset</a>.
-    USDA FoodData Central references for <a href="https://fdc.nal.usda.gov/food-details/171077/nutrients">raw breast</a>, <a href="https://fdc.nal.usda.gov/food-details/171477/nutrients">roasted breast</a> and <a href="https://fdc.nal.usda.gov/food-details/171478/nutrients">stewed breast (used for simmered)</a>, <a href="https://fdc.nal.usda.gov/food-details/174030/nutrients">raw beef mince</a> and <a href="https://fdc.nal.usda.gov/food-details/171794/nutrients">pan-browned beef mince</a>.</p><p>Fresh fruit data adapted from Food Standards Australia New Zealand, <a href="https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/data-files">Australian Food Composition Database, Release 3</a>, under the <a href="https://www.foodstandards.gov.au/science-data/monitoringnutrients/afcd/datauserlicenceagreement">FSANZ Data User Licence Agreement</a>. GramFuel selected the entries, shortened names and portion descriptions, and converts kJ to kcal. The extract is based on Australian data, which may not be appropriate for use in other countries.</p><p>There are limitations associated with food composition databases. Food composition data used in the database or databases may represent an average of the nutrient content of a particular sample of foods and ingredients, determined at a particular time. The nutrient composition of foods and ingredients can vary substantially between batches and brands because of a number of factors, including changes in season, processing practices and ingredient source, and methods of calculation.</p></details></footer>
+    USDA FoodData Central references for <a href="https://fdc.nal.usda.gov/food-details/171077/nutrients">raw breast</a>, <a href="https://fdc.nal.usda.gov/food-details/171477/nutrients">roasted breast</a> and <a href="https://fdc.nal.usda.gov/food-details/171478/nutrients">stewed breast (used for simmered)</a>, <a href="https://fdc.nal.usda.gov/food-details/174030/nutrients">raw beef mince</a> and <a href="https://fdc.nal.usda.gov/food-details/171794/nutrients">pan-browned beef mince</a>.</p><p>Fresh fruit and meat data adapted from Food Standards Australia New Zealand, <a href="https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/data-files">Australian Food Composition Database, Release 3</a> and <a href="https://www.foodstandards.gov.au/science-data/food-nutrient-databases/ausnut/food-nutrients">AUSNUT 2023</a>, under the <a href="https://www.foodstandards.gov.au/science-data/monitoringnutrients/afcd/datauserlicenceagreement">FSANZ Data User Licence Agreement</a>. GramFuel selected the entries, shortened names and portion descriptions, and converts kJ to kcal. The extract is based on Australian data, which may not be appropriate for use in other countries.</p><p>There are limitations associated with food composition databases. Food composition data used in the database or databases may represent an average of the nutrient content of a particular sample of foods and ingredients, determined at a particular time. The nutrient composition of foods and ingredients can vary substantially between batches and brands because of a number of factors, including changes in season, processing practices and ingredient source, and methods of calculation.</p></details></footer>
 </main>
 <script src="beef-catalog.js"></script>
 <script src="chicken-catalog.js"></script>
@@ -809,6 +810,119 @@ for (const [id, name, energy, portion, terms] of australianFreshFruit) {
   };
 }
 
+// FSANZ meat data adapted from the Australian Food Composition Database, Release 3, and AUSNUT 2023.
+// Names were simplified and energy is converted from kJ to kcal. See Nutrition sources for the licence.
+const australianMeatCuts = [
+  ["F009370","Veal cutlet","Raw · Lean",459,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F009370"],
+  ["F009369","Veal cutlet","Grilled · Lean · No added fat",552,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F009369"],
+  ["F009374","Veal cutlet","Raw · Untrimmed",523,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F009374"],
+  ["F009373","Veal cutlet","Grilled · Untrimmed · No added fat",632,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F009373"],
+  ["F009379","Diced veal","Raw · Lean",448,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F009379"],
+  ["F009380","Diced veal","Stir-fried · Lean · No added fat",653,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F009380"],
+  ["F009381","Diced veal","Raw · Untrimmed",466,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F009381"],
+  ["F009382","Diced veal","Stir-fried · Untrimmed · No added fat",679,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F009382"],
+  ["F009438","Veal stir-fry strips","Raw · Lean",536,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F009438"],
+  ["F009439","Veal stir-fry strips","Stir-fried · Lean · No added fat",614,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F009439"],
+  ["F009440","Veal stir-fry strips","Raw · Untrimmed",551,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F009440"],
+  ["F009441","Veal stir-fry strips","Stir-fried · Untrimmed · No added fat",623,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F009441"],
+  ["F009433","Veal leg steak","Raw · Lean",470,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F009433"],
+  ["F009432","Veal leg steak","Grilled · Lean · No added fat",655,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F009432"],
+  ["F009435","Veal leg steak","Raw · Untrimmed",482,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F009435"],
+  ["F009434","Veal leg steak","Grilled · Untrimmed · No added fat",675,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F009434"],
+  ["F005979","Mutton shoulder dice or strips","Raw · Lean",518,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F005979"],
+  ["F005978","Mutton shoulder dice or strips","Casseroled · Lean · No added fat",1041,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F005978"],
+  ["F005980","Mutton shoulder dice or strips","Casseroled · Partly trimmed · No added fat",1115,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F005980"],
+  ["F005983","Mutton shoulder dice or strips","Raw · Untrimmed",716,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F005983"],
+  ["F005982","Mutton shoulder dice or strips","Casseroled · Untrimmed · No added fat",1137,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F005982"],
+  ["F005997","Mutton leg roast","Raw · Lean",509,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F005997"],
+  ["F005998","Mutton leg roast","Roasted · Lean · No added fat",792,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F005998"],
+  ["F006001","Mutton leg roast","Raw · Untrimmed",811,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F006001"],
+  ["F006002","Mutton leg roast","Roasted · Untrimmed · No added fat",1092,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F006002"],
+  ["F001920","Buffalo riverine cube roll","Raw",650,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F001920"],
+  ["F001921","Buffalo riverine topside","Raw",496,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F001921"],
+  ["F001922","Buffalo swamp cube roll","Raw",507,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F001922"],
+  ["F001923","Buffalo swamp topside","Raw",448,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F001923"],
+  ["F002205","Camel cube roll","Raw",630,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F002205"],
+  ["F002206","Camel rump","Raw",475,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F002206"],
+  ["F009789","Camel steak","Raw",514,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F009789"],
+  ["F009829","Camel steak","Fried · No added fat",790,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F009829"],
+  ["F004233","Goat forequarter","Raw · Lean",432,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F004233"],
+  ["F004232","Goat forequarter","Baked · Lean · No added fat",676,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F004232"],
+  ["F004235","Goat leg","Raw · Lean",456,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F004235"],
+  ["F004234","Goat leg","Baked · Lean · No added fat",695,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F004234"],
+  ["F004237","Goat loin","Raw · Lean",432,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F004237"],
+  ["F004236","Goat loin","Baked · Lean · No added fat",612,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F004236"],
+  ["F004240","Goat (all cuts)","Raw · Lean",440,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F004240"],
+  ["F004238","Goat (all cuts)","Baked · Lean · No added fat",661,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F004238"],
+  ["F004239","Goat (all cuts)","Casseroled · Lean · No added fat",871,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F004239"],
+  ["F004243","Goat (all cuts)","Raw · Untrimmed",566,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F004243"],
+  ["F004241","Goat (all cuts)","Baked · Untrimmed · No added fat",847,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F004241"],
+  ["F004242","Goat (all cuts)","Casseroled · Untrimmed · No added fat",1011,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F004242"],
+  ["F007601","Rabbit (whole)","Raw",472,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F007601"],
+  ["F007602","Rabbit","Casseroled · No added fat",712,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F007602"],
+  ["F009465","Venison leg medallion","Raw · Lean",457,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F009465"],
+  ["F009464","Venison leg medallion","Cooked · Lean · No added fat",557,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F009464"],
+  ["F009467","Premium venison mince","Raw",465,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F009467"],
+  ["F009466","Premium venison mince","Cooked · No added fat",644,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F009466"],
+  ["F003642","Duck skin and fat","Raw",2352,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F003642"],
+  ["F003641","Duck skin and fat","Baked · No added fat",2016,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F003641"],
+  ["F009805","Duck breast","Raw · Lean",383,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F009805"],
+  ["F009819","Duck breast","Fried · Lean · No added fat",504,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F009819"],
+  ["F003632","Duck","Raw · Lean meat",506,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F003632"],
+  ["F003631","Duck","Baked · Lean meat · No added fat",511,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F003631"],
+  ["F003634","Duck","Raw · Skin on",1585,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F003634"],
+  ["F003633","Duck","Baked · Skin on · No added fat",1750,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F003633"],
+  ["F007570","Quail","Raw · Skin on",722,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F007570"],
+  ["F007569","Quail","Baked · Skin on · No added fat",826,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F007569"],
+  ["F003776","Emu fan fillet","Raw",486,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F003776"],
+  ["F003779","Emu steak","Raw",490,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F003779"],
+  ["F003778","Emu steak","Fried · No added fat",644,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F003778"],
+  ["F004787","Kangaroo loin fillet","Raw",397,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F004787"],
+  ["F004786","Kangaroo loin fillet","Grilled · No added fat",556,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F004786"],
+  ["F004790","Kangaroo rump","Raw",373,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F004790"],
+  ["F004789","Kangaroo rump","Baked · No added fat",669,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F004789"],
+  ["F009791","Kangaroo steak","Raw",426,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F009791"],
+  ["F009815","Kangaroo steak","Fried · No added fat",655,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F009815"],
+  ["F004793","Kangaroo tail","Raw",381,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F004793"],
+  ["F004792","Kangaroo tail","Cooked · No added fat",464,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F004792"],
+  ["F006282","Ostrich fan fillet","Raw",424,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F006282"],
+  ["F006283","Ostrich moon steak","Raw",455,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F006283"],
+  ["F006698","Pigeon (squab)","Raw",1219,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F006698"],
+  ["F010381","Pigeon (squab)","Cooked",1681,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F010381"],
+  ["F003299","Crocodile back leg","Raw",455,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F003299"],
+  ["F003301","Crocodile tail fillet","Raw",442,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F003301"],
+  ["F009793","Crocodile steak","Raw",406,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F009793"],
+  ["F009817","Crocodile steak","Fried · No added fat",677,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F009817"],
+  ["F004246","Goose","Raw · Meat only",616,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/ausnut/food-nutrients"],
+  ["F004245","Goose","Cooked · Meat only",849,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/ausnut/food-nutrients"],
+  ["F010558","Wallaby","Cooked · Meat only",568,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/ausnut/food-nutrients"],
+  ["F010272","Kangaroo mince","Cooked",599,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/ausnut/food-nutrients"],
+  ["F009390","Veal leg roast","Raw · Lean",465,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/ausnut/food-nutrients"],
+  ["F009389","Veal leg roast","Cooked · Lean · No added fat",603,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/ausnut/food-nutrients"],
+  ["F009407","Veal liver","Raw",567,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/ausnut/food-nutrients"],
+  ["F009406","Veal liver","Cooked",786,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/ausnut/food-nutrients"],
+  ["F010935","Beef cheeks","Cooked",939,"https://www.foodstandards.gov.au/science-data/food-nutrient-databases/ausnut/food-nutrients"],
+  ["goat-rack-raw","Goat rack","Raw · Untrimmed",596,"https://www.mla.com.au/contentassets/734e32655ce54ce4956890e86b1c2a0d/b.goa.0037_final_report.pdf#page=23"],
+  ["goat-rack-trimmed","Goat rack","Raw · Fat cap removed",568,"https://www.mla.com.au/contentassets/734e32655ce54ce4956890e86b1c2a0d/b.goa.0037_final_report.pdf#page=23"],
+  ["goat-rack-roasted","Goat rack","Roasted · Untrimmed",749,"https://www.mla.com.au/contentassets/734e32655ce54ce4956890e86b1c2a0d/b.goa.0037_final_report.pdf#page=23"],
+  ["goat-rack-roasted-trimmed","Goat rack","Roasted · Partly trimmed",610,"https://www.mla.com.au/contentassets/734e32655ce54ce4956890e86b1c2a0d/b.goa.0037_final_report.pdf#page=23"],
+  ["wallaby-mince","Wallaby mince (Lenah)","Raw",430,"https://www.woolworths.com.au/shop/productdetails/781489"],
+  ["kangaroo-mince","Kangaroo mince (K-ROO)","Raw",430,"https://k-roo.com.au/nutrition/"],
+  ["kangaroo-diced","Diced kangaroo (K-ROO)","Raw",392,"https://k-roo.com.au/nutrition/"],
+  ["duck-skin-on-breast","Duck breast (Luv-a-Duck)","Raw · Skin on",861,"https://www.luvaduck.com.au/products/view/fresh-duck-breasts/"],
+  ["duck-legs","Duck legs (Luv-a-Duck)","Raw · Skin on",1142,"https://www.luvaduck.com.au/products/view/fresh-duck-legs/"],
+  ["beef-cheeks","Beef cheeks (Woolworths)","Raw",707,"https://www.woolworths.com.au/shop/productdetails/221311"],
+  ["chicken-tenderloins","Chicken tenderloins (Woolworths)","Raw",438,"https://www.woolworths.com.au/shop/productdetails/119522/woolworths-chicken-tenderloins"]
+];
+for (const [key, name, preparation, energy, source] of australianMeatCuts) {
+  const aliases = name.startsWith('Venison') ? ' deer' : name.startsWith('Mutton') ? ' sheep' : '';
+  foods['australian-meat-' + key] = {
+    name, preparation: preparation + ' · Edible weight', unit: 'g',
+    rate: energy / 4.184, source, sourceLabel: 'View nutrition reference',
+    labelEnergy: energy + ' kJ per 100 g', terms: preparation + aliases, category: 'australian-meat'
+  };
+}
+
 const catalogs = [
   typeof beefCatalog === 'undefined' ? [] : beefCatalog,
   typeof chickenCatalog === 'undefined' ? [] : chickenCatalog,
@@ -1206,7 +1320,7 @@ function updateSearch() {
     const wholeBird = ({ food }) => /^Turkey, whole, meat (and skin|only),/.test(food.name);
     results.sort((left, right) => Number(wholeBird(right)) - Number(wholeBird(left)));
   }
-  const categoryLimits = { fruit: 75, grains: 50 };
+  const categoryLimits = { fruit: 75, grains: 50, 'australian-meat': 100 };
   const limit = categoryLimits[category] ?? 25;
   for (const { prep, food, display } of results.slice(0, limit)) {
 
