@@ -120,6 +120,7 @@ a{color:var(--red)}
           <button data-category="condiments" type="button" aria-pressed="false" aria-controls="matches">Sauces &amp; Condiments</button>
           <button data-category="frozen-chips" type="button" aria-pressed="false" aria-controls="matches">Frozen Chips</button>
           <button data-category="frozen-chicken" type="button" aria-pressed="false" aria-controls="matches">Frozen Chicken</button>
+          <button data-category="frozen-fish" type="button" aria-pressed="false" aria-controls="matches">Frozen Fish</button>
         </div>
         <p id="search-status" role="status" hidden></p>
         <ul id="matches" class="search-results" aria-label="Matching foods" tabindex="0"></ul>
@@ -642,6 +643,30 @@ for (const [key, name, cut, energy, source] of frozenChickenProducts) {
     name, preparation: 'As sold · Weigh frozen before cooking', unit: 'g',
     rate: energy / 4.184, source, labelEnergy: energy + ' kJ per 100 g',
     terms: 'frozen chicken air fryer ' + cut + brandAlias, category: 'frozen-chicken'
+  };
+}
+
+const frozenFishProducts = [
+  ['birds-eye-fingers', 'Birds Eye Original Crumb Fish Fingers, 375 g', 'fish fingers hoki', 831,
+    'https://birdseye.com.au/product/birds-eye-fish-fingers-made-with-hoki-15-pack/01154'],
+  ['coles-fingers', 'Coles Crumbed Fish Fingers, 400 g', 'fish fingers fish sticks', 862,
+    'https://www.coles.com.au/product/coles-frozen-crumbed-fish-fingers-400g-1435199'],
+  ['birds-eye-crumb', 'Birds Eye Oven Bake Original Crumb Hoki, 425 g', 'crumbed fish fillets', 878,
+    'https://birdseye.com.au/product/birds-eye-oven-bake-6-original-crumb-100-wild-caught-fish-fillets-425g/45038'],
+  ['ij-crumb', 'I&J Original Crumb Hoki, 425 g', 'crumbed fish fillets ij', 926,
+    'https://iandj.com.au/product/ij-original-crumb-425g/13169'],
+  ['woolworths-crumb', 'Woolworths Crumbed Fish Fillets, 425 g', 'crumbed fish fillets woolies', 895,
+    'https://www.woolworths.com.au/Shop/ProductDetails/700541/woolworths-fish-fillets-crumbed'],
+  ['ij-beer', 'I&J Beer Battered Hoki, 425 g', 'battered fish fillets ij', 819,
+    'https://iandj.com.au/product/ij-beer-batter-425g/13171'],
+  ['coles-beer', 'Coles Beer Battered White Fish Fillets, 1 kg', 'battered fish fillets', 848,
+    'https://www.coles.com.au/product/coles-frozen-beer-battered-wild-caught-white-fish-fillets-14-pack-1kg-1331580']
+];
+for (const [key, name, terms, energy, source] of frozenFishProducts) {
+  foods['frozen-fish-' + key] = {
+    name, preparation: 'As sold · Weigh frozen before cooking', unit: 'g',
+    rate: energy / 4.184, source, labelEnergy: energy + ' kJ per 100 g',
+    terms: 'frozen fish air fryer ' + terms, category: 'frozen-fish'
   };
 }
 
