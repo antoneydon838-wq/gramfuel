@@ -541,6 +541,28 @@ for (const [key, name, preparation, energy, energyUnit, source] of cheeseProduct
     category: 'dairy' };
 }
 
+const breadProducts = [
+  ['tip-top-white', 'Tip Top The One White Sandwich Bread, 700 g', 'White', 972,
+    'https://www.woolworths.com.au/shop/productdetails/713816'],
+  ['woolworths-wholemeal', 'Woolworths Wholemeal Soft Sandwich Bread, 700 g', 'Wholemeal', 1000,
+    'https://www.woolworths.com.au/shop/productdetails/581177'],
+  ['woolworths-multigrain', 'Woolworths Multigrain Loaf, 680 g', 'Multigrain', 1050,
+    'https://www.woolworths.com.au/shop/productdetails/9223/woolworths-multigrain-loaf'],
+  ['helgas-protein-white', 'Helga’s High Protein White Bread, 750 g', 'High protein · White', 1010,
+    'https://www.woolworths.com.au/shop/productdetails/884611'],
+  ['helgas-protein-wholemeal', 'Helga’s Wholemeal Plus High Protein Loaf, 700 g', 'High protein · Wholemeal', 880,
+    'https://www.woolworths.com.au/shop/productdetails/6028295'],
+  ['abbotts-protein', 'Abbott’s Bakery High Protein Soy, Chickpea & Quinoa Bread, 700 g', 'High protein', 1060,
+    'https://www.woolworths.com.au/shop/productdetails/6028304/abbott-s-bakery-high-protein-soy-chickpea-quinoa']
+];
+for (const [key, name, preparation, energy, source] of breadProducts) {
+  foods['bread-' + key] = {
+    name, preparation: preparation + ' · Weigh before toasting', unit: 'g', rate: energy / 4.184,
+    source, labelEnergy: energy + ' kJ per 100 g', terms: preparation + ' bread toast slices loaf',
+    category: 'grains'
+  };
+}
+
 const catalogs = [
   typeof beefCatalog === 'undefined' ? [] : beefCatalog,
   typeof chickenCatalog === 'undefined' ? [] : chickenCatalog,
