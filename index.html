@@ -117,6 +117,7 @@ a{color:var(--red)}
           <button data-category="supplements" type="button" aria-pressed="false" aria-controls="matches">Supplements</button>
           <button data-category="spreads" type="button" aria-pressed="false" aria-controls="matches">Spreads</button>
           <button data-category="oils" type="button" aria-pressed="false" aria-controls="matches">Oils &amp; Fats</button>
+          <button data-category="condiments" type="button" aria-pressed="false" aria-controls="matches">Sauces &amp; Condiments</button>
         </div>
         <p id="search-status" role="status" hidden></p>
         <ul id="matches" class="search-results" aria-label="Matching foods" tabindex="0"></ul>
@@ -574,6 +575,27 @@ const cookingOils = {
 };
 for (const [key, food] of Object.entries(cookingOils)) {
   foods[key] = { ...food, preparation: 'Pure oil · Weigh in grams', unit: 'g', category: 'oils' };
+}
+
+const condimentProducts = [
+  ['masterfoods-tomato', 'MasterFoods Tomato Sauce, 500 mL', 'Tomato sauce', 'mL', 470,
+    'https://www.woolworths.com.au/shop/productdetails/99633/masterfoods-tomato-sauce', 'ketchup catsup'],
+  ['masterfoods-tomato-reduced-salt', 'MasterFoods Reduced Salt Tomato Sauce, 500 mL', 'Reduced salt', 'mL', 426,
+    'https://www.woolworths.com.au/shop/productdetails/340179', 'ketchup catsup'],
+  ['masterfoods-bbq', 'MasterFoods Barbecue Sauce, 500 mL', 'Barbecue sauce', 'mL', 962,
+    'https://www.woolworths.com.au/shop/productdetails/99696/masterfoods-barbecue-sauce', 'bbq barbeque'],
+  ['kikkoman-soy', 'Kikkoman Naturally Brewed Soy Sauce, 150 mL', 'Regular soy sauce', 'mL', 377,
+    'https://kikkoman.com.au/product/naturally-brewed-soy-sauce-150ml/', 'soya'],
+  ['praise-mayo', 'Praise Whole Egg Mayonnaise, 670 g', 'Regular mayonnaise', 'g', 2540,
+    'https://www.woolworths.com.au/shop/productdetails/332107/praise-whole-egg-mayonnaise-whole-egg', 'mayo'],
+  ['praise-light-mayo', 'Praise Light Whole Egg Mayonnaise, 380 g', 'Light mayonnaise', 'g', 1270,
+    'https://www.woolworths.com.au/shop/productdetails/710969/praise-whole-egg-mayonnaise-light', 'mayo lite']
+];
+for (const [key, name, preparation, unit, energy, source, terms] of condimentProducts) {
+  foods['condiment-' + key] = {
+    name, preparation, unit, rate: energy / 4.184, source,
+    labelEnergy: energy + ' kJ per 100 ' + unit, terms: terms + ' sauce condiment', category: 'condiments'
+  };
 }
 
 const catalogs = [
