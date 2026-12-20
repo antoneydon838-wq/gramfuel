@@ -485,6 +485,17 @@ for (const [key, name, preparation, energy, energyUnit, source] of peanutButterP
     category: 'spreads' };
 }
 
+const honeyProducts = [
+  ['honey-capilano', 'Capilano Pure Australian Honey, 500 g', 1416,
+    'https://capilanohoney.com/product/pure-honey-500g-jar/', 'jar'],
+  ['honey-woolworths', 'Woolworths Pure Honey, 400 g', 1420,
+    'https://www.woolworths.com.au/shop/productdetails/251356/woolworths-pure-honey', 'woolies']
+];
+for (const [key, name, energy, source, terms] of honeyProducts) {
+  foods[key] = { name, preparation: 'Pure honey', rate: energy / 4.184,
+    source, labelEnergy: energy + ' kJ per 100 g', terms, category: 'spreads' };
+}
+
 const catalogs = [
   typeof beefCatalog === 'undefined' ? [] : beefCatalog,
   typeof chickenCatalog === 'undefined' ? [] : chickenCatalog,
