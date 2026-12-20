@@ -119,6 +119,7 @@ a{color:var(--red)}
           <button data-category="oils" type="button" aria-pressed="false" aria-controls="matches">Oils &amp; Fats</button>
           <button data-category="condiments" type="button" aria-pressed="false" aria-controls="matches">Sauces &amp; Condiments</button>
           <button data-category="frozen-chips" type="button" aria-pressed="false" aria-controls="matches">Frozen Chips</button>
+          <button data-category="frozen-chicken" type="button" aria-pressed="false" aria-controls="matches">Frozen Chicken</button>
         </div>
         <p id="search-status" role="status" hidden></p>
         <ul id="matches" class="search-results" aria-label="Matching foods" tabindex="0"></ul>
@@ -616,6 +617,31 @@ for (const [key, name, energy, source, terms] of frozenChipProducts) {
     name, preparation: 'As sold · Weigh frozen before cooking', unit: 'g',
     rate: energy / 4.184, source, labelEnergy: energy + ' kJ per 100 g',
     terms: terms + ' frozen chips fries air fryer', category: 'frozen-chips'
+  };
+}
+
+const frozenChickenProducts = [
+  ['inghams-nuggets', 'Ingham’s Original Chicken Breast Nuggets, 400 g', 'Nuggets', 1010,
+    'https://inghams.com.au/products/inghams-chicken-breast-nuggets-original-400g/'],
+  ['coles-nuggets', 'Coles Chicken Breast Nuggets, 400 g', 'Nuggets', 931,
+    'https://www.coles.com.au/product/coles-frozen-chicken-breast-nuggets-400g-6324821'],
+  ['steggles-tenders', 'Steggles Southern Style Chicken Breast Tenders, 400 g', 'Tenders', 702,
+    'https://www.steggles.com.au/products/steggles-chicken-breast-tenders-southern-style-400g/'],
+  ['coles-tenders', 'Coles Original Chicken Tenders, 400 g', 'Tenders', 880,
+    'https://www.coles.com.au/product/coles-frozen-original-chicken-tenders-400g-7689167'],
+  ['coles-buttermilk', 'Coles Buttermilk Chicken Tenders, 400 g', 'Tenders', 721,
+    'https://www.coles.com.au/product/coles-frozen-buttermilk-chicken-tenders-400g-3773079'],
+  ['inghams-schnitzel', 'Ingham’s Chicken Breast Schnitzel, 400 g', 'Schnitzel', 898,
+    'https://www.woolworths.com.au/shop/productdetails/85804/ingham-s-chicken-breast-schnitzel'],
+  ['coles-schnitzel', 'Coles Chicken Breast Schnitzel, 400 g', 'Schnitzel', 890,
+    'https://www.coles.com.au/product/coles-frozen-chicken-breast-schnitzel-400g-7648272']
+];
+for (const [key, name, cut, energy, source] of frozenChickenProducts) {
+  const brandAlias = key.startsWith('inghams-') ? ' ingham inghams' : '';
+  foods['frozen-chicken-' + key] = {
+    name, preparation: 'As sold · Weigh frozen before cooking', unit: 'g',
+    rate: energy / 4.184, source, labelEnergy: energy + ' kJ per 100 g',
+    terms: 'frozen chicken air fryer ' + cut + brandAlias, category: 'frozen-chicken'
   };
 }
 
