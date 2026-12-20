@@ -175,7 +175,7 @@ a{color:var(--red)}
     </section>
   </div>
   <footer><details><summary>Nutrition sources</summary><p>Use the preparation that matches the weight you measured. Use the edible weight and match the entry’s trimming details. Weigh eggs without their shells. For plain air-fried potatoes, use the raw entry if weighed before cooking, or the closest baked entry for a cooked weight. Use the packet label for packaged chips. For plain prawns, leave out the shell, head and any tail you do not eat. Add any oil or sauce separately. US cut names can differ from Australian ones. Plain air-fried salmon can use the closest dry-heat entry. Match canned salmon to the weight with or without liquid. The food catalogs come from the <a href="https://fdc.nal.usda.gov/download-datasets/">USDA SR Legacy dataset</a>.
-    USDA FoodData Central references for <a href="https://fdc.nal.usda.gov/food-details/171077/nutrients">raw breast</a>, <a href="https://fdc.nal.usda.gov/food-details/171477/nutrients">roasted breast</a> and <a href="https://fdc.nal.usda.gov/food-details/171478/nutrients">stewed breast (used for simmered)</a>, <a href="https://fdc.nal.usda.gov/food-details/174030/nutrients">raw beef mince</a> and <a href="https://fdc.nal.usda.gov/food-details/171794/nutrients">pan-browned beef mince</a>.</p></details></footer>
+    USDA FoodData Central references for <a href="https://fdc.nal.usda.gov/food-details/171077/nutrients">raw breast</a>, <a href="https://fdc.nal.usda.gov/food-details/171477/nutrients">roasted breast</a> and <a href="https://fdc.nal.usda.gov/food-details/171478/nutrients">stewed breast (used for simmered)</a>, <a href="https://fdc.nal.usda.gov/food-details/174030/nutrients">raw beef mince</a> and <a href="https://fdc.nal.usda.gov/food-details/171794/nutrients">pan-browned beef mince</a>.</p><p>Fresh fruit data adapted from Food Standards Australia New Zealand, <a href="https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/data-files">Australian Food Composition Database, Release 3</a>, under the <a href="https://www.foodstandards.gov.au/science-data/monitoringnutrients/afcd/datauserlicenceagreement">FSANZ Data User Licence Agreement</a>. GramFuel selected the entries, shortened names and portion descriptions, and converts kJ to kcal. The extract is based on Australian data, which may not be appropriate for use in other countries.</p><p>There are limitations associated with food composition databases. Food composition data used in the database or databases may represent an average of the nutrient content of a particular sample of foods and ingredients, determined at a particular time. The nutrient composition of foods and ingredients can vary substantially between batches and brands because of a number of factors, including changes in season, processing practices and ingredient source, and methods of calculation.</p></details></footer>
 </main>
 <script src="beef-catalog.js"></script>
 <script src="chicken-catalog.js"></script>
@@ -732,6 +732,83 @@ for (const [key, name, terms, energy, source] of frozenFruitProducts) {
   };
 }
 
+// Fresh-fruit extract adapted from Food Standards Australia New Zealand, Australian Food Composition Database, Release 3.
+// Names and edible portion labels were simplified. Energy includes dietary fibre and is converted from kJ to kcal.
+// This data extract is distributed under the FSANZ Data User Licence Agreement linked in Nutrition sources.
+const australianFreshFruit = [
+  ["F000134","Apricot",166,"Flesh & skin",""],
+  ["F009880","Currant",191,"Whole fruit",""],
+  ["F001267","Blackberry",192,"Whole fruit",""],
+  ["F002522","Cherry",308,"Flesh & skin",""],
+  ["F003249","Cranberry",131,"Whole fruit",""],
+  ["F003328","Cumquat",266,"Whole fruit","kumquat"],
+  ["F003423","Custard apple (African pride)",335,"Flesh",""],
+  ["F003818","Feijoa",176,"Whole fruit",""],
+  ["F003834","Fig",195,"Flesh & skin & seeds",""],
+  ["F004253","Grape (black muscatel (muscat))",349,"Flesh & skin",""],
+  ["F004254","Grape (black sultana)",278,"Flesh & skin",""],
+  ["F004256","Grape (cornichon)",257,"Flesh & skin",""],
+  ["F004260","Grape (green)",277,"Flesh & skin",""],
+  ["F004259","Grape (red globe)",314,"Flesh & skin",""],
+  ["F004261","Grape (waltham cross)",281,"Flesh & skin",""],
+  ["F011002","Grapefruit (pink flesh)",168,"Flesh & juice",""],
+  ["F004262","Grapefruit (yellow flesh)",164,"Flesh & juice",""],
+  ["F004286","Hawaiian guava",144,"Flesh & skin & seeds","guava"],
+  ["F004594","Jackfruit",347,"Flesh",""],
+  ["F004816","Green kiwifruit",230,"Flesh & seeds","kiwi hayward"],
+  ["F004815","Gold kiwifruit",244,"Flesh & seeds","kiwi golden"],
+  ["F005174","Lemon",111,"Flesh & juice",""],
+  ["F005199","Lime",117,"Flesh & juice",""],
+  ["F005198","Native lime",137,"Flesh & juice","australian lime"],
+  ["F005244","Loquat",122,"Flesh",""],
+  ["F005255","Lychee",298,"Flesh",""],
+  ["F005293","Mandarin",197,"Flesh",""],
+  ["F005516","White-skin honeydew",149,"Flesh","honey dew melon"],
+  ["F005517","Yellow-skin honeydew",107,"Flesh","honey dew melon"],
+  ["F005515","Honeydew melon",126,"Flesh","honey dew"],
+  ["F005519","Rockmelon",100,"Flesh","cantaloupe melon"],
+  ["F005520","Watermelon",130,"Flesh","water melon"],
+  ["F005916","Mulberry",139,"Flesh & seeds",""],
+  ["F009882","Nectarine (white)",150,"Flesh & skin",""],
+  ["F006021","Nectarine (yellow)",161,"Flesh & skin",""],
+  ["F006276","Orange (navel)",173,"Flesh & juice",""],
+  ["F006279","Orange (valencia)",175,"Flesh & juice",""],
+  ["F006277","Orange",174,"Flesh & juice",""],
+  ["F006333","Passionfruit",331,"Pulp & seeds",""],
+  ["F006528","Pawpaw",167,"Flesh","papaya"],
+  ["F011001","Red papaya",225,"Flesh","pawpaw"],
+  ["F011000","Yellow papaya",126,"Flesh","pawpaw"],
+  ["F006571","Peach (white)",145,"Flesh & skin",""],
+  ["F006573","Peach (yellow)",161,"Flesh & skin",""],
+  ["F006606","Pear (Packham's triumph)",231,"Flesh & skin",""],
+  ["F006612","Pear (William Bartlett)",228,"Flesh & skin",""],
+  ["F006601","Pear (green skin)",248,"Flesh & skin",""],
+  ["F006585","Pear (brown skin)",234,"Flesh & skin",""],
+  ["F006604","Nashi pear",206,"Flesh & skin","asian pear"],
+  ["F006628","Persimmon",294,"Flesh",""],
+  ["F006702","Pineapple",165,"Flesh",""],
+  ["F006832","Plum",209,"Flesh & skin",""],
+  ["F006828","Davidson’s plum",280,"Flesh only","davidsons plum native"],
+  ["F006842","Pomegranate",329,"Arils only","arils seeds"],
+  ["F007457","Prickly pear",204,"Flesh & seeds",""],
+  ["F007571","Quandong (fruit, flesh)",213,"Flesh",""],
+  ["F007591","Quince",242,"Flesh",""],
+  ["F007612","Rambutan",312,"Flesh",""],
+  ["F007619","Raspberry",201,"Whole fruit",""],
+  ["F009080","Tamarillo",150,"Flesh & seeds",""],
+  ["F009087","Tangelo",172,"Flesh",""],
+  ["F009088","Tangerine or tangor",180,"Flesh","mandarin"],
+  ["F009534","Wax jambu",109,"Flesh & skin & seeds","wax apple rose apple"]
+];
+for (const [id, name, energy, portion, terms] of australianFreshFruit) {
+  foods['afcd-fruit-' + id] = {
+    name, preparation: 'Raw · ' + portion, unit: 'g', rate: energy / 4.184,
+    source: 'https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/data-files',
+    sourceLabel: 'View nutrition reference', labelEnergy: energy + ' kJ per 100 g · FSANZ ' + id,
+    terms: 'fresh fruit ' + terms, category: 'fruit'
+  };
+}
+
 const catalogs = [
   typeof beefCatalog === 'undefined' ? [] : beefCatalog,
   typeof chickenCatalog === 'undefined' ? [] : chickenCatalog,
@@ -1129,7 +1206,8 @@ function updateSearch() {
     const wholeBird = ({ food }) => /^Turkey, whole, meat (and skin|only),/.test(food.name);
     results.sort((left, right) => Number(wholeBird(right)) - Number(wholeBird(left)));
   }
-  const limit = category === 'grains' ? 50 : 25;
+  const categoryLimits = { fruit: 75, grains: 50 };
+  const limit = categoryLimits[category] ?? 25;
   for (const { prep, food, display } of results.slice(0, limit)) {
 
     const item = document.createElement('li');
