@@ -116,6 +116,7 @@ a{color:var(--red)}
           <button data-category="dairy" type="button" aria-pressed="false" aria-controls="matches">Dairy</button>
           <button data-category="supplements" type="button" aria-pressed="false" aria-controls="matches">Supplements</button>
           <button data-category="spreads" type="button" aria-pressed="false" aria-controls="matches">Spreads</button>
+          <button data-category="oils" type="button" aria-pressed="false" aria-controls="matches">Oils &amp; Fats</button>
         </div>
         <p id="search-status" role="status" hidden></p>
         <ul id="matches" class="search-results" aria-label="Matching foods" tabindex="0"></ul>
@@ -561,6 +562,18 @@ for (const [key, name, preparation, energy, source] of breadProducts) {
     source, labelEnergy: energy + ' kJ per 100 g', terms: preparation + ' bread toast slices loaf',
     category: 'grains'
   };
+}
+
+const cookingOils = {
+  'oil-olive': { name: 'Olive oil', rate: 884, id: '171413', terms: 'cooking salad extra virgin evoo' },
+  'oil-canola': { name: 'Canola oil', rate: 884, id: '172336', terms: 'cooking rapeseed frying' },
+  'oil-vegetable': { name: 'Vegetable oil', rate: 3700 / 4.184,
+    source: 'https://www.weightloss.com.au/food-nutrition-tables/food/oil-blend-of-polyunsaturated-vegetable-oils-f006156/',
+    sourceLabel: 'View nutrition reference', labelEnergy: '3700 kJ per 100 g · Australian Food Composition Database F006156',
+    terms: 'cooking blended vegetable oil frying' }
+};
+for (const [key, food] of Object.entries(cookingOils)) {
+  foods[key] = { ...food, preparation: 'Pure oil · Weigh in grams', unit: 'g', category: 'oils' };
 }
 
 const catalogs = [
