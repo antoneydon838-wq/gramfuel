@@ -496,6 +496,32 @@ for (const [key, name, energy, source, terms] of honeyProducts) {
     source, labelEnergy: energy + ' kJ per 100 g', terms, category: 'spreads' };
 }
 
+const dryPastaProducts = [
+  ['pasta-barilla-spaghetti', 'Barilla Spaghetti', 364,
+    'https://www.barilla.com/en-au/products/pasta/classic-blue-box/spaghetti', 'regular plain semolina'],
+  ['pasta-barilla-penne', 'Barilla Penne Rigate', 364,
+    'https://www.barilla.com/en-au/products/pasta/classic-blue-box/penne-rigate', 'regular plain semolina'],
+  ['pasta-vetta-protein-penne', 'Vetta Smart Protein Penne', 343,
+    'https://www.coles.com.au/product/vetta-smart-protein-penne-pasta-375g-1693004', 'high protein'],
+  ['pasta-barilla-protein-penne', 'Barilla Protein+ Penne Rigate', 359,
+    'https://www.barilla.com/en-au/products/pasta/protein-plus/penne-rigate-protein-plus', 'high protein plus'],
+  ['pasta-barilla-protein-spaghetti', 'Barilla Protein+ Spaghetti', 359,
+    'https://www.barilla.com/en-au/products/pasta/protein-plus/spaghetti-protein-plus', 'high protein plus']
+];
+for (const [key, name, rate, source, terms] of dryPastaProducts) {
+  foods[key] = { name, preparation: 'Dry · Before cooking', rate, source,
+    labelEnergy: rate + ' kcal per 100 g', terms: terms + ' pasta dry uncooked', category: 'grains' };
+}
+
+const plainPastaReferences = [
+  ['pasta-plain-cooked', 'Plain wheat pasta', 'Cooked · Drained · No sauce', 158, '169737', 'spaghetti penne regular boiled'],
+  ['pasta-wholemeal-dry', 'Wholemeal pasta', 'Dry · Before cooking', 352, '169738', 'whole wheat wholewheat spaghetti penne dry uncooked'],
+  ['pasta-wholemeal-cooked', 'Wholemeal pasta', 'Cooked · Drained · No sauce', 149, '168910', 'whole wheat wholewheat spaghetti penne boiled']
+];
+for (const [key, name, preparation, rate, id, terms] of plainPastaReferences) {
+  foods[key] = { name, preparation, rate, id, terms, category: 'grains' };
+}
+
 const catalogs = [
   typeof beefCatalog === 'undefined' ? [] : beefCatalog,
   typeof chickenCatalog === 'undefined' ? [] : chickenCatalog,
@@ -893,7 +919,7 @@ function updateSearch() {
     const wholeBird = ({ food }) => /^Turkey, whole, meat (and skin|only),/.test(food.name);
     results.sort((left, right) => Number(wholeBird(right)) - Number(wholeBird(left)));
   }
-  const limit = 25;
+  const limit = category === 'grains' ? 50 : 25;
   for (const { prep, food, display } of results.slice(0, limit)) {
 
     const item = document.createElement('li');
