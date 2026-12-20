@@ -115,6 +115,7 @@ a{color:var(--red)}
           <button data-category="fruit" type="button" aria-pressed="false" aria-controls="matches">Fruit</button>
           <button data-category="dairy" type="button" aria-pressed="false" aria-controls="matches">Dairy</button>
           <button data-category="supplements" type="button" aria-pressed="false" aria-controls="matches">Supplements</button>
+          <button data-category="spreads" type="button" aria-pressed="false" aria-controls="matches">Spreads</button>
         </div>
         <p id="search-status" role="status" hidden></p>
         <ul id="matches" class="search-results" aria-label="Matching foods" tabindex="0"></ul>
@@ -460,6 +461,29 @@ for (const [key, name, energy, source, terms] of dryOatProducts) {
 
 foods['oats-porridge'] = { name: 'Plain oat porridge', preparation: 'Rolled or quick oats · Cooked in water · No added salt',
   rate: 71, id: '173905', terms: 'oats oatmeal oats cooked boiled microwave water rolled quick', category: 'grains' };
+
+const peanutButterProducts = [
+  ["bega-smooth","Bega Smooth Peanut Butter, 500 g","Smooth",2590,"kJ","https://www.woolworths.com.au/shop/productdetails/69286"],
+  ["bega-crunchy","Bega Crunchy Peanut Butter, 500 g","Crunchy",2580,"kJ","https://www.woolworths.com.au/shop/productdetails/69287"],
+  ["mayvers-crunchy","Mayver’s Crunchy Peanut Butter, 375 g","Crunchy",2430,"kJ","https://www.woolworths.com.au/shop/productdetails/781034"],
+  ["mayvers-dark","Mayver’s Dark Roast Smooth Peanut Butter, 375 g","Smooth · Dark roast",2430,"kJ","https://www.woolworths.com.au/shop/productdetails/575837"],
+  ["pics-smooth","Pic’s Smooth Peanut Butter, 380 g","Smooth",2520,"kJ","https://www.woolworths.com.au/shop/productdetails/754776"],
+  ["pics-crunchy","Pic’s Crunchy Peanut Butter, 380 g","Crunchy",2520,"kJ","https://www.woolworths.com.au/shop/productdetails/360257"],
+  ["pics-unsalted","Pic’s No Salt Crunchy Peanut Butter, 380 g","Crunchy · No added salt",2470,"kJ","https://www.woolworths.com.au/shop/productdetails/360260"],
+  ["woolworths-smooth","Woolworths Smooth Peanut Butter, 500 g","Smooth",2560,"kJ","https://www.woolworths.com.au/shop/productdetails/233922"],
+  ["woolworths-crunchy","Woolworths Crunchy Peanut Butter, 500 g","Crunchy",2560,"kJ","https://www.woolworths.com.au/shop/productdetails/233925"],
+  ["coles-smooth","Coles Smooth Peanut Butter, 980 g","Smooth",627,"kcal","https://www.coles.com.au/product/coles-smooth-peanut-butter-980g-3835915"],
+  ["coles-crunchy","Coles Crunchy Peanut Butter, 500 g","Crunchy",627,"kcal","https://www.coles.com.au/product/coles-crunchy-peanut-butter-500g-2113744"],
+  ["sanitarium-smooth","Sanitarium Nutilicious Smooth Peanut Butter, 460 g","Smooth",2540,"kJ","https://www.woolworths.com.au/shop/productdetails/159088"],
+  ["pb2-original","PB2 Original Powdered Peanut Butter, 184 g","Dry powder · Weigh before mixing",1760,"kJ","https://www.woolworths.com.au/shop/productdetails/117715"]
+];
+for (const [key, name, preparation, energy, energyUnit, source] of peanutButterProducts) {
+  foods['peanut-butter-' + key] = { name, preparation, source,
+    rate: energyUnit === 'kJ' ? energy / 4.184 : energy,
+    labelEnergy: energy + ' ' + energyUnit + ' per 100 g',
+    terms: preparation + ' pb spread ' + (key.startsWith('woolworths') ? 'woolies' : ''),
+    category: 'spreads' };
+}
 
 const catalogs = [
   typeof beefCatalog === 'undefined' ? [] : beefCatalog,
