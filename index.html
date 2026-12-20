@@ -121,6 +121,7 @@ a{color:var(--red)}
           <button data-category="frozen-chips" type="button" aria-pressed="false" aria-controls="matches">Frozen Chips</button>
           <button data-category="frozen-chicken" type="button" aria-pressed="false" aria-controls="matches">Frozen Chicken</button>
           <button data-category="frozen-fish" type="button" aria-pressed="false" aria-controls="matches">Frozen Fish</button>
+          <button data-category="frozen-veg" type="button" aria-pressed="false" aria-controls="matches">Frozen Vegetables</button>
         </div>
         <p id="search-status" role="status" hidden></p>
         <ul id="matches" class="search-results" aria-label="Matching foods" tabindex="0"></ul>
@@ -667,6 +668,40 @@ for (const [key, name, terms, energy, source] of frozenFishProducts) {
     name, preparation: 'As sold · Weigh frozen before cooking', unit: 'g',
     rate: energy / 4.184, source, labelEnergy: energy + ' kJ per 100 g',
     terms: 'frozen fish air fryer ' + terms, category: 'frozen-fish'
+  };
+}
+
+const frozenVegetableProducts = [
+  ['birds-eye-peas', 'Birds Eye Australian Garden Peas, 825 g', 'garden peas', 257,
+    'https://www.woolworths.com.au/shop/productdetails/6005985/birds-eye-frozen-australian-garden-peas'],
+  ['woolworths-peas', 'Woolworths Australian Peas, 1 kg', 'garden peas woolies', 247,
+    'https://www.woolworths.com.au/shop/productdetails/754169'],
+  ['coles-peas', 'Coles Garden Peas, 1 kg', 'garden peas', 314,
+    'https://www.coles.com.au/product/coles-frozen-garden-peas-1kg-9054790'],
+  ['birds-eye-broccoli', 'Birds Eye Broccoli Florets, 500 g', 'broccoli florets', 112,
+    'https://birdseye.com.au/product/birds-eye-snap-frozen-broccoli-florets-500g/40187'],
+  ['woolworths-broccoli', 'Woolworths Australian Broccoli Florets, 500 g', 'broccoli florets woolies', 101,
+    'https://www.woolworths.com.au/shop/productdetails/768559'],
+  ['coles-broccoli', 'Coles Broccoli Florets, 500 g', 'broccoli florets', 194,
+    'https://www.coles.com.au/product/coles-frozen-broccoli-florets-500g-5341010'],
+  ['birds-eye-corn', 'Birds Eye Australian Corn Kernels, 825 g', 'sweet corn kernels sweetcorn', 452,
+    'https://www.woolworths.com.au/shop/productdetails/6006006/birds-eye-frozen-australian-corn-kernels'],
+  ['woolworths-corn', 'Woolworths Australian Corn Kernels, 1 kg', 'sweet corn kernels sweetcorn woolies', 390,
+    'https://www.woolworths.com.au/shop/productdetails/768570/woolworths-frozen-australian-corn-kernels'],
+  ['coles-corn', 'Coles Corn Kernels, 1 kg', 'sweet corn kernels sweetcorn', 390,
+    'https://www.coles.com.au/product/coles-frozen-corn-kernels-1kg-203642'],
+  ['birds-eye-mixed', 'Birds Eye Mixed Vegetables, 1 kg', 'mixed veg vegetable mix', 180,
+    'https://birdseye.com.au/product/birds-eye-frozen-mixed-vegetables-1kg/42708'],
+  ['woolworths-mixed', 'Woolworths Essentials Mixed Vegetables, 1 kg', 'mixed veg vegetable mix woolies', 187,
+    'https://www.woolworths.com.au/shop/productdetails/93915'],
+  ['coles-mixed', 'Coles Simply Mixed Vegetables, 1 kg', 'mixed veg vegetable mix', 171,
+    'https://www.coles.com.au/product/coles-simply-mixed-vegetables-snap-frozen-1kg-7489339']
+];
+for (const [key, name, terms, energy, source] of frozenVegetableProducts) {
+  foods['frozen-veg-' + key] = {
+    name, preparation: 'As sold · Weigh frozen before cooking', unit: 'g',
+    rate: energy / 4.184, source, labelEnergy: energy + ' kJ per 100 g',
+    terms: 'frozen vegetables ' + terms, category: 'frozen-veg'
   };
 }
 
