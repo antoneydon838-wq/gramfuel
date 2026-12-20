@@ -522,6 +522,25 @@ for (const [key, name, preparation, rate, id, terms] of plainPastaReferences) {
   foods[key] = { name, preparation, rate, id, terms, category: 'grains' };
 }
 
+const cheeseProducts = [
+  ["woolworths-tasty-block","Woolworths Tasty Cheese Block, 500 g","Cheddar · Block",1650,"kJ","https://www.woolworths.com.au/shop/productdetails/310237"],
+  ["bega-tasty-block","Bega Tasty Cheese Block, 500 g","Cheddar · Block",1720,"kJ","https://www.woolworths.com.au/shop/productdetails/40471/bega-tasty-cheese-block-cheese"],
+  ["bega-tasty-slices","Bega Tasty Cheese Slices, 750 g","Cheddar · Sliced",1720,"kJ","https://www.woolworths.com.au/shop/productdetails/574619/bega-tasty-cheese-slices"],
+  ["perfect-italiano-mozzarella","Perfect Italiano Mozzarella Block, 300 g","Mozzarella · Block",1280,"kJ","https://www.woolworths.com.au/shop/productdetails/97292/perfect-italiano-mozzarella-block"],
+  ["woolworths-mozzarella-shredded","Woolworths Shredded Mozzarella Cheese, 500 g","Mozzarella · Shredded",1100,"kJ","https://www.woolworths.com.au/shop/productdetails/728983/woolworths-mozzarella-shredded-cheese"],
+  ["coles-mozzarella-shredded","Coles Shredded Mozzarella Cheese, 250 g","Mozzarella · Shredded",325,"kcal","https://www.coles.com.au/product/coles-cheese-shredded-mozzarella-250g-9508026"],
+  ["woolworths-light-block","Woolworths Light Tasty Cheese Block, 250 g","Light cheddar · Block",1500,"kJ","https://www.woolworths.com.au/shop/productdetails/526950/woolworths-light-tasty-cheese-block"],
+  ["woolworths-light-slices","Woolworths Light Tasty Cheese Slices, 500 g","Light cheddar · Sliced",1410,"kJ","https://www.woolworths.com.au/shop/productdetails/224942/woolworths-light-tasty-cheese-slices"],
+  ["woolworths-light-shredded","Woolworths Shredded Light Tasty Cheese, 250 g","Light cheddar · Shredded",1410,"kJ","https://www.woolworths.com.au/shop/productdetails/728984/woolworths-light-tasty-cheese-shredded"]
+];
+for (const [key, name, preparation, energy, energyUnit, source] of cheeseProducts) {
+  foods['cheese-' + key] = { name, preparation, source, unit: 'g',
+    rate: energyUnit === 'kJ' ? energy / 4.184 : energy,
+    labelEnergy: energy + ' ' + energyUnit + ' per 100 g',
+    terms: preparation + ' cheese ' + (preparation.includes('Shredded') ? 'grated' : ''),
+    category: 'dairy' };
+}
+
 const catalogs = [
   typeof beefCatalog === 'undefined' ? [] : beefCatalog,
   typeof chickenCatalog === 'undefined' ? [] : chickenCatalog,
