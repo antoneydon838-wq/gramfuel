@@ -125,6 +125,7 @@ a{color:var(--red)}
           <button data-category="frozen-fruit" type="button" aria-pressed="false" aria-controls="matches">Frozen Fruit</button>
           <button data-category="australian-meat" type="button" aria-pressed="false" aria-controls="matches">Meat &amp; Game</button>
           <button data-category="deli-meat" type="button" aria-pressed="false" aria-controls="matches">Deli Meats</button>
+          <button data-category="flatbreads" type="button" aria-pressed="false" aria-controls="matches">Wraps &amp; Flatbreads</button>
         </div>
         <p id="search-status" role="status" hidden></p>
         <ul id="matches" class="search-results" aria-label="Matching foods" tabindex="0"></ul>
@@ -940,6 +941,25 @@ for (const [key, name, energy, source] of deliMeatProducts) {
     name, preparation: 'As sold · Weigh your portion', unit: 'g',
     rate: energy / 4.184, source, labelEnergy: energy + ' kJ per 100 g',
     terms: 'deli meats ' + key.replaceAll('-', ' '), category: 'deli-meat'
+  };
+}
+
+const wrapAndFlatbreadProducts = [
+  ["mission-original","Mission Original Wraps, 8 pack",1230,71,"wrap","https://www.coles.com.au/product/mission-original-wraps-8-pack-567g-6955662","plain white tortilla"],
+  ["helgas-wholemeal","Helga’s Traditional Wholemeal Wraps, 8 pack",1200,63.5,"wrap","https://helgas.com.au/products/helgas-wrap-traditional-wholemeal-p8-508-g","helgas whole wheat tortilla"],
+  ["woolworths-white","Woolworths White Wraps, 8 pack",1210,45,"wrap","https://www.woolworths.com.au/shop/productdetails/634918/woolworths-white-wrap","plain soft tortilla woolies"],
+  ["coles-white","Coles Simply Soft White Wraps, 8 pack",1240,45,"wrap","https://www.coles.com.au/product/coles-soft-white-wraps-8-pack-360g-3731705","plain tortilla"],
+  ["simsons-high-protein","Simson’s Pantry High Protein White Wraps, 6 pack",1200,100,"wrap","https://www.coles.com.au/product/simson%27s-pantry-high-protein-white-wraps-6-pack-600g-1875679","simsons high protein tortilla"],
+  ["mission-pita","Mission Plain Pita Pockets, 4 pack",1040,105,"pita","https://www.woolworths.com.au/Shop/ProductDetails/774123/mission-pita-bread-pockets-plain","pita bread pocket"],
+  ["meb-wholemeal-pita","MEB Wholemeal Pita Pockets, 8 pack",1125,31,"pita","https://www.mebfoods.com.au/products/wholemeal-pocket-pita/","pita bread pocket whole wheat"]
+];
+for (const [key, name, energy, pieceGrams, piece, source, terms] of wrapAndFlatbreadProducts) {
+  const rate = energy / 4.184;
+  const pieceCalories = Math.round(rate * pieceGrams / 100);
+  foods['flatbread-' + key] = {
+    name, preparation: 'About ' + pieceCalories + ' kcal per ' + piece + ' (' + pieceGrams + ' g)',
+    unit: 'g', rate, source, labelEnergy: energy + ' kJ per 100 g',
+    terms: terms + ' wraps flatbread', category: 'flatbreads'
   };
 }
 
