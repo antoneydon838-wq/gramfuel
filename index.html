@@ -124,6 +124,7 @@ a{color:var(--red)}
           <button data-category="frozen-veg" type="button" aria-pressed="false" aria-controls="matches">Frozen Vegetables</button>
           <button data-category="frozen-fruit" type="button" aria-pressed="false" aria-controls="matches">Frozen Fruit</button>
           <button data-category="australian-meat" type="button" aria-pressed="false" aria-controls="matches">Meat &amp; Game</button>
+          <button data-category="deli-meat" type="button" aria-pressed="false" aria-controls="matches">Deli Meats</button>
         </div>
         <p id="search-status" role="status" hidden></p>
         <ul id="matches" class="search-results" aria-label="Matching foods" tabindex="0"></ul>
@@ -920,6 +921,25 @@ for (const [key, name, preparation, energy, source] of australianMeatCuts) {
     name, preparation: preparation + ' · Edible weight', unit: 'g',
     rate: energy / 4.184, source, sourceLabel: 'View nutrition reference',
     labelEnergy: energy + ' kJ per 100 g', terms: preparation + aliases, category: 'australian-meat'
+  };
+}
+
+const deliMeatProducts = [
+  ["woolworths-leg-ham","Woolworths Deli Sliced Leg Ham",445,"https://www.woolworths.com.au/shop/productdetails/129712"],
+  ["riverland-leg-ham","Riverland Sliced Leg Ham, 100 g",488,"https://www.woolworths.com.au/shop/productdetails/6030627"],
+  ["ingham-shaved-turkey","Ingham’s Deli Shaved Turkey Breast",526,"https://www.woolworths.com.au/shop/productdetails/27316/ingham-s-turkey-breast-shaved-from-the-deli"],
+  ["don-shaved-turkey","DON Shaved Turkey, 160 g",385,"https://www.woolworths.com.au/shop/productdetails/290982"],
+  ["woolworths-roast-beef","Woolworths Deli Sliced Roast Beef",542,"https://www.woolworths.com.au/shop/productdetails/6040154"],
+  ["woolworths-rare-beef","Woolworths Deli Sliced Rare Roast Beef",585,"https://www.woolworths.com.au/shop/productdetails/783376"],
+  ["coles-mild-salami","Coles Sliced Mild Salami, 200 g",1420,"https://www.coles.com.au/product/coles-sliced-salami-mild-200g-2807277"],
+  ["coles-prosciutto","Coles Sliced Prosciutto, 100 g",1080,"https://www.coles.com.au/product/coles-sliced-prosciutto-100g-3913101"],
+  ["casalingo-prosciutto","Casalingo Sliced Prosciutto, 100 g",924,"https://www.coles.com.au/product/casalingo-prosciutto-sliced-100g-3694777"]
+];
+for (const [key, name, energy, source] of deliMeatProducts) {
+  foods['deli-meat-' + key] = {
+    name, preparation: 'As sold · Weigh your portion', unit: 'g',
+    rate: energy / 4.184, source, labelEnergy: energy + ' kJ per 100 g',
+    terms: 'deli meats ' + key.replaceAll('-', ' '), category: 'deli-meat'
   };
 }
 
