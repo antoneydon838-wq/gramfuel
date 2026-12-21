@@ -127,6 +127,7 @@ a{color:var(--red)}
           <button data-category="deli-meat" type="button" aria-pressed="false" aria-controls="matches">Deli Meats</button>
           <button data-category="flatbreads" type="button" aria-pressed="false" aria-controls="matches">Wraps &amp; Flatbreads</button>
           <button data-category="cereals" type="button" aria-pressed="false" aria-controls="matches">Breakfast Cereals</button>
+          <button data-category="nuts-seeds" type="button" aria-pressed="false" aria-controls="matches">Nuts &amp; Seeds</button>
         </div>
         <p id="search-status" role="status" hidden></p>
         <ul id="matches" class="search-results" aria-label="Matching foods" tabindex="0"></ul>
@@ -979,6 +980,28 @@ for (const [key, name, energy, source, terms] of breakfastCerealProducts) {
     name, preparation: 'Dry · Weigh before adding milk or yoghurt', unit: 'g',
     rate: energy / 4.184, source, labelEnergy: energy + ' kJ per 100 g',
     terms: 'breakfast cereal dry ' + terms, category: 'cereals'
+  };
+}
+
+const nutAndSeedProducts = [
+  ["almonds-natural","Woolworths Natural Almonds, 450 g","Natural",2380,"https://www.woolworths.com.au/shop/productdetails/726541/woolworths-almonds-natural","almond woolies"],
+  ["almonds-dry","Woolworths Dry Roasted Almonds, 200 g","Dry roasted",2490,"https://www.woolworths.com.au/shop/productdetails/727597/woolworths-almonds-dry-roasted","almond woolies"],
+  ["almonds-coles","Coles Dry Roasted Almonds, 400 g","Dry roasted",2600,"https://www.coles.com.au/product/coles-dry-roasted-almonds-400g-2123395","almond"],
+  ["cashews-natural","Woolworths Natural Cashews, 450 g","Natural",2550,"https://www.woolworths.com.au/shop/productdetails/758700","cashew woolies"],
+  ["cashews-roasted","Woolworths Roasted Cashews, 400 g","Roasted with sunflower oil",2500,"https://www.woolworths.com.au/shop/productdetails/804454/woolworths-cashews-roasted","cashew woolies"],
+  ["walnuts","Woolworths Walnut Kernels, 500 g","Plain kernels",2910,"https://www.woolworths.com.au/shop/productdetails/749540/woolworths-walnuts-kernel","walnut woolies"],
+  ["pistachios-plain","Macro Pistachio Kernels, 250 g","Plain · Weigh without shells",2550,"https://www.woolworths.com.au/shop/productdetails/334872","pistachio"],
+  ["pistachios-roasted","Woolworths Salted Pistachios, 250 g","Roasted and salted · Weigh without shells",2500,"https://www.woolworths.com.au/shop/productdetails/229172","pistachio woolies"],
+  ["chia-black","Macro Black Chia Seeds, 350 g","Dry seeds",1830,"https://www.woolworths.com.au/shop/productdetails/651474/macro-black-chia-seeds","chia"],
+  ["chia-white","Wellness Road White Chia Seeds, 300 g","Dry seeds",1660,"https://www.coles.com.au/product/wellness-road-white-chia-seeds-300g-1436282","chia coles"],
+  ["pepitas","Coles Pepitas, 300 g","Pumpkin seed kernels",2250,"https://www.coles.com.au/product/coles-pepitas-300g-6839399","pumpkin seeds"],
+  ["pepitas-loose","Woolworths Raw Pepitas, loose","Pumpkin seed kernels",2424,"https://www.woolworths.com.au/shop/productdetails/767260/woolworths-pepitas-raw","pumpkin seeds woolies"]
+];
+for (const [key, name, preparation, energy, source, terms] of nutAndSeedProducts) {
+  foods['nut-seed-' + key] = {
+    name, preparation, unit: 'g', rate: energy / 4.184,
+    source, labelEnergy: energy + ' kJ per 100 g',
+    terms: preparation + ' ' + terms, category: 'nuts-seeds'
   };
 }
 
