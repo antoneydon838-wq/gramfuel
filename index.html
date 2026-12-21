@@ -126,6 +126,7 @@ a{color:var(--red)}
           <button data-category="australian-meat" type="button" aria-pressed="false" aria-controls="matches">Meat &amp; Game</button>
           <button data-category="deli-meat" type="button" aria-pressed="false" aria-controls="matches">Deli Meats</button>
           <button data-category="flatbreads" type="button" aria-pressed="false" aria-controls="matches">Wraps &amp; Flatbreads</button>
+          <button data-category="cereals" type="button" aria-pressed="false" aria-controls="matches">Breakfast Cereals</button>
         </div>
         <p id="search-status" role="status" hidden></p>
         <ul id="matches" class="search-results" aria-label="Matching foods" tabindex="0"></ul>
@@ -466,7 +467,7 @@ const dryOatProducts = [
 ];
 for (const [key, name, energy, source, terms] of dryOatProducts) {
   foods[key] = { name, preparation: 'Dry · Before cooking', rate: energy / 4.184,
-    source, labelEnergy: energy + ' kJ per 100 g', terms: terms + ' dry uncooked oatmeal oat', category: 'grains' };
+    source, labelEnergy: energy + ' kJ per 100 g', terms: terms + ' dry uncooked oatmeal oat breakfast cereal', category: 'grains', alsoInCereals: true };
 }
 
 foods['oats-porridge'] = { name: 'Plain oat porridge', preparation: 'Rolled or quick oats · Cooked in water · No added salt',
@@ -963,6 +964,24 @@ for (const [key, name, energy, pieceGrams, piece, source, terms] of wrapAndFlatb
   };
 }
 
+const breakfastCerealProducts = [
+  ["weet-bix","Sanitarium Weet-Bix Original, 575 g",1480,"https://weetbix.com.au/products/weet-bix/Original-575g","weetbix wheat biscuits"],
+  ["coles-oats","Coles Simply Rolled Oats, 1.8 kg",1590,"https://www.coles.com.au/product/coles-simply-rolled-oats-1.8kg-4972693","oatmeal porridge"],
+  ["kelloggs-corn-flakes","Kellogg’s Corn Flakes, 380 g",1620,"https://www.coles.com.au/product/kellogg%27s-corn-flakes-breakfast-cereal-380g-8494505","kelloggs cornflakes"],
+  ["coles-corn-flakes","Coles Simply Corn Flakes, 440 g",1610,"https://www.coles.com.au/product/coles-simply-corn-flakes-440g-6751469","cornflakes"],
+  ["carmans-muesli","Carman’s Original Fruit Free Muesli, 1.5 kg",1880,"https://www.coles.com.au/product/carman%27s-muesli-original-fruit-free-1.5kg-8559382","carmans"],
+  ["woolworths-muesli","Woolworths Essentials Traditional Muesli, 900 g",1610,"https://www.woolworths.com.au/shop/productdetails/343660/woolworths-essentials-traditional-muesli","woolies"],
+  ["freedom-granola","Freedom Honey Nut Granola, 400 g",1870,"https://www.woolworths.com.au/shop/productdetails/420783",""],
+  ["macro-granola","Macro Grain Free Honey Almond Granola, 300 g",2320,"https://www.woolworths.com.au/shop/productdetails/488243","woolworths woolies"]
+];
+for (const [key, name, energy, source, terms] of breakfastCerealProducts) {
+  foods['cereal-' + key] = {
+    name, preparation: 'Dry · Weigh before adding milk or yoghurt', unit: 'g',
+    rate: energy / 4.184, source, labelEnergy: energy + ' kJ per 100 g',
+    terms: 'breakfast cereal dry ' + terms, category: 'cereals'
+  };
+}
+
 const catalogs = [
   typeof beefCatalog === 'undefined' ? [] : beefCatalog,
   typeof chickenCatalog === 'undefined' ? [] : chickenCatalog,
@@ -1351,7 +1370,8 @@ function updateSearch() {
   const words = query ? query.split(/\s+/) : [];
   const plainPotato = words.some(word => /^potatoes?$/.test(word)) && !words.includes('sweet') && !words.includes('kumara');
   const results = searchableFoods.filter(({ food, searchable }) =>
-    (category === 'all' || (food.category || foodCategory(food.name)) === category)
+    (category === 'all' || (food.category || foodCategory(food.name)) === category
+      || (category === 'cereals' && food.alsoInCereals))
     && words.every(word => searchable.split(/\s+/).some(token => token.startsWith(word)))
     && (!/\b(skin on|with skin)\b/.test(query) || /\b(meat and skin|skin on|with skin)\b/.test(searchable))
     && (!plainPotato || !food.name.startsWith('Sweet potato,'))
