@@ -23,9 +23,6 @@ fieldset{border:0;padding:0;margin:0 0 20px}
 legend,label[for]{font-weight:700}
 input[type=number],input[type=search]{display:block;width:100%;margin-top:8px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--ink);color:inherit;font:inherit}
 input[type=number]{font-size:1.2rem}
-.food-categories{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
-.food-categories button{padding:7px 12px;border:1px solid var(--line);background:var(--ink);color:inherit;font-size:.9rem}
-.food-categories button[aria-pressed=true]{border-color:var(--red);color:var(--red)}
 .search-results {
   max-height: clamp(11rem, 38vh, 18rem);
   overflow-y: auto;
@@ -118,34 +115,6 @@ a{color:var(--red)}
       <form id="calculator">
         <label for="search">Search food</label>
         <input id="search" type="search" placeholder="Type a food name" autocomplete="off" aria-controls="matches">
-        <div class="food-categories" role="group" aria-label="Food category">
-          <button data-category="all" type="button" aria-pressed="true" aria-controls="matches">All foods</button>
-          <button data-category="eggs" type="button" aria-pressed="false" aria-controls="matches">Eggs</button>
-          <button data-category="vegetables" type="button" aria-pressed="false" aria-controls="matches">Vegetables</button>
-          <button data-category="grains" type="button" aria-pressed="false" aria-controls="matches">Grains</button>
-          <button data-category="legumes" type="button" aria-pressed="false" aria-controls="matches">Legumes</button>
-          <button data-category="canned-beans" type="button" aria-pressed="false" aria-controls="matches">Canned Beans</button>
-          <button data-category="tofu-tempeh" type="button" aria-pressed="false" aria-controls="matches">Tofu &amp; Tempeh</button>
-          <button data-category="fruit" type="button" aria-pressed="false" aria-controls="matches">Fruit</button>
-          <button data-category="dairy" type="button" aria-pressed="false" aria-controls="matches">Dairy</button>
-          <button data-category="supplements" type="button" aria-pressed="false" aria-controls="matches">Supplements</button>
-          <button data-category="spreads" type="button" aria-pressed="false" aria-controls="matches">Spreads</button>
-          <button data-category="oils" type="button" aria-pressed="false" aria-controls="matches">Oils &amp; Fats</button>
-          <button data-category="condiments" type="button" aria-pressed="false" aria-controls="matches">Sauces &amp; Condiments</button>
-          <button data-category="frozen-chips" type="button" aria-pressed="false" aria-controls="matches">Frozen Chips</button>
-          <button data-category="frozen-chicken" type="button" aria-pressed="false" aria-controls="matches">Frozen Chicken</button>
-          <button data-category="frozen-fish" type="button" aria-pressed="false" aria-controls="matches">Frozen Fish</button>
-          <button data-category="frozen-ready-meals" type="button" aria-pressed="false" aria-controls="matches">Frozen Ready Meals</button>
-          <button data-category="frozen-pizza" type="button" aria-pressed="false" aria-controls="matches">Frozen Pizza</button>
-          <button data-category="pies-sausage-rolls" type="button" aria-pressed="false" aria-controls="matches">Pies &amp; Sausage Rolls</button>
-          <button data-category="frozen-veg" type="button" aria-pressed="false" aria-controls="matches">Frozen Vegetables</button>
-          <button data-category="frozen-fruit" type="button" aria-pressed="false" aria-controls="matches">Frozen Fruit</button>
-          <button data-category="australian-meat" type="button" aria-pressed="false" aria-controls="matches">Meat &amp; Game</button>
-          <button data-category="deli-meat" type="button" aria-pressed="false" aria-controls="matches">Deli Meats</button>
-          <button data-category="flatbreads" type="button" aria-pressed="false" aria-controls="matches">Wraps &amp; Flatbreads</button>
-          <button data-category="cereals" type="button" aria-pressed="false" aria-controls="matches">Breakfast Cereals</button>
-          <button data-category="nuts-seeds" type="button" aria-pressed="false" aria-controls="matches">Nuts &amp; Seeds</button>
-        </div>
         <p id="search-status" role="status" hidden></p>
         <ul id="matches" class="search-results" aria-label="Matching foods" tabindex="0"></ul>
         <div id="selected-food" hidden>
@@ -1891,8 +1860,6 @@ const format = new Intl.NumberFormat('en-AU', { maximumFractionDigits: 2 });
 const form = document.querySelector('#calculator');
 const search = document.querySelector('#search');
 const matches = document.querySelector('#matches');
-const categoryButtons = document.querySelectorAll('[data-category]');
-let category = 'all';
 const searchStatus = document.querySelector('#search-status');
 const selectedFood = document.querySelector('#selected-food');
 const selectedName = document.querySelector('#selected-name');
@@ -2171,14 +2138,12 @@ function updateSearch() {
   const query = /\bbass\b/.test(typed) ? typed.replace(/\bstripped\b/g, 'striped') : typed;
   searchStatus.hidden = true;
   updateEstimate();
-  if (!query && category === 'all') return;
+  if (!query) return;
 
-  const words = query ? query.split(/\s+/) : [];
+  const words = query.split(/\s+/);
   const plainPotato = words.some(word => /^potatoes?$/.test(word)) && !words.includes('sweet') && !words.includes('kumara');
   const results = searchableFoods.filter(({ food, searchable }) =>
-    (category === 'all' || (food.category || foodCategory(food.name)) === category
-      || (category === 'cereals' && food.alsoInCereals))
-    && words.every(word => searchable.split(/\s+/).some(token => token.startsWith(word)))
+    words.every(word => searchable.split(/\s+/).some(token => token.startsWith(word)))
     && (!/\b(skin on|with skin)\b/.test(query) || /\b(meat and skin|skin on|with skin)\b/.test(searchable))
     && (!plainPotato || !food.name.startsWith('Sweet potato,'))
   );
@@ -2186,8 +2151,7 @@ function updateSearch() {
     const wholeBird = ({ food }) => /^Turkey, whole, meat (and skin|only),/.test(food.name);
     results.sort((left, right) => Number(wholeBird(right)) - Number(wholeBird(left)));
   }
-  const categoryLimits = { fruit: 200, grains: 50, 'australian-meat': 100, vegetables: 400, supplements: 150 };
-  const limit = categoryLimits[category] ?? 25;
+  const limit = 25;
   for (const { prep, food, display } of results.slice(0, limit)) {
 
     const item = document.createElement('li');
@@ -2242,15 +2206,6 @@ function updateSearch() {
 }
 
 search.addEventListener('input', updateSearch);
-for (const button of categoryButtons) {
-  button.addEventListener('click', () => {
-    category = button.dataset.category;
-    for (const tab of categoryButtons) tab.setAttribute('aria-pressed', String(tab === button));
-    search.value = '';
-    updateSearch();
-  });
-}
-
 search.addEventListener('keydown', event => {
   if (event.key === 'Enter') {
     event.preventDefault();
