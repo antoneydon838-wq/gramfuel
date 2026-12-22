@@ -113,6 +113,7 @@ a{color:var(--red)}
           <button data-category="grains" type="button" aria-pressed="false" aria-controls="matches">Grains</button>
           <button data-category="legumes" type="button" aria-pressed="false" aria-controls="matches">Legumes</button>
           <button data-category="canned-beans" type="button" aria-pressed="false" aria-controls="matches">Canned Beans</button>
+          <button data-category="tofu-tempeh" type="button" aria-pressed="false" aria-controls="matches">Tofu &amp; Tempeh</button>
           <button data-category="fruit" type="button" aria-pressed="false" aria-controls="matches">Fruit</button>
           <button data-category="dairy" type="button" aria-pressed="false" aria-controls="matches">Dairy</button>
           <button data-category="supplements" type="button" aria-pressed="false" aria-controls="matches">Supplements</button>
@@ -1020,6 +1021,20 @@ for (const [key, name, energy, source, includesSauce] of cannedBeanProducts) {
     unit: 'g', rate: energy / 4.184, source, labelEnergy: energy + ' kJ per 100 g',
     terms: includesSauce ? 'canned tinned baked beans beanz tomato sauce' : 'canned tinned drained',
     category: 'canned-beans'
+  };
+}
+
+const tofuAndTempehProducts = [
+  ["macro-silken","Macro Silken Tofu, 300 g","Silken · Weigh tofu before cooking",204,"https://www.woolworths.com.au/shop/productdetails/695083","soft"],
+  ["evergreen-firm","Evergreen Firm Tofu, 900 g","Firm · Weigh tofu before cooking",258,"https://www.woolworths.com.au/shop/productdetails/595587/evergreen-firm-tofu",""],
+  ["macro-firm","Macro Firm Tofu, 450 g","Firm · Weigh tofu before cooking",541,"https://www.woolworths.com.au/shop/productdetails/23038/macro-firm-tofu",""],
+  ["macro-hard","Macro Firm Hard Tofu","Hard · Weigh tofu before cooking",527,"https://www.woolworths.com.au/shop/productdetails/695087","extra firm"],
+  ["macro-tempeh","Macro Plain Tempeh, 300 g","Plain · Weigh before cooking",469,"https://www.woolworths.com.au/shop/productdetails/88186/macro-plain-tempeh","tempe"]
+];
+for (const [key, name, preparation, energy, source, terms] of tofuAndTempehProducts) {
+  foods['tofu-tempeh-' + key] = {
+    name, preparation, unit: 'g', rate: energy / 4.184, source,
+    labelEnergy: energy + ' kJ per 100 g', terms: 'as sold ' + terms, category: 'tofu-tempeh'
   };
 }
 
