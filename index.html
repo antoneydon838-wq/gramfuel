@@ -125,6 +125,7 @@ a{color:var(--red)}
           <button data-category="frozen-fish" type="button" aria-pressed="false" aria-controls="matches">Frozen Fish</button>
           <button data-category="frozen-ready-meals" type="button" aria-pressed="false" aria-controls="matches">Frozen Ready Meals</button>
           <button data-category="frozen-pizza" type="button" aria-pressed="false" aria-controls="matches">Frozen Pizza</button>
+          <button data-category="pies-sausage-rolls" type="button" aria-pressed="false" aria-controls="matches">Pies &amp; Sausage Rolls</button>
           <button data-category="frozen-veg" type="button" aria-pressed="false" aria-controls="matches">Frozen Vegetables</button>
           <button data-category="frozen-fruit" type="button" aria-pressed="false" aria-controls="matches">Frozen Fruit</button>
           <button data-category="australian-meat" type="button" aria-pressed="false" aria-controls="matches">Meat &amp; Game</button>
@@ -1073,6 +1074,26 @@ for (const [key, name, pizzaGrams, energy, labelledWholeCalories, source, terms]
   foods['frozen-pizza-' + key] = {
     name, preparation: portions + ' · Weigh before baking', unit: 'g', rate, source,
     labelEnergy: energy + ' kJ per 100 g', terms: 'frozen pizza ' + terms, category: 'frozen-pizza'
+  };
+}
+
+const pieAndSausageRollProducts = [
+  ["fourntwenty-angus","Four’N Twenty Angus Aussie Beef Pies, 4 pack",175,995,1740,"pie","https://www.woolworths.com.au/shop/productdetails/86945/four-n-twenty-angus-aussie-beef-pies","woolworths woolies iga four n twenty meat"],
+  ["herbert-mushroom","Herbert Adams Chunky Beef & Button Mushroom Pies, 2 pack",200,1070,2150,"pie","https://www.coles.com.au/product/herbert-adams-frozen-gourmet-chunky-sous-vide-beef-and-button-mushroom-pies-2-pack-400g-1888310","coles foodworks steak"],
+  ["fourntwenty-party-pies","Four’N Twenty Party Pies, 12 pack",50,1010,510,"pie","https://fourntwenty.com.au/products/12-party-pies","four n twenty mini beef meat"],
+  ["fourntwenty-party-rolls","Four’N Twenty Party Sausage Rolls, 12 pack",42,1130,470,"roll","https://fourntwenty.com.au/products/party-sausage-rolls","four n twenty mini"],
+  ["fourntwenty-king-roll","Four’N Twenty King Size Sausage Roll, 180 g",180,1220,2200,"roll","https://www.igashop.com.au/product/155643","iga four n twenty"],
+  ["aldi-meat-pies","ALDI Elmsbury Meat Pies, 6 pack",150,975,1460,"pie","https://www.aldi.com.au/product/elmsbury-meat-pies-6-pack-900g-000000000000366728","beef"],
+  ["aldi-party-pies","ALDI Elmsbury Party Pies, 24 pack",46,1110,511,"pie","https://www.aldi.com.au/product/elmsbury-party-pies-24-pack-1-12kg-000000000000365172","mini beef meat"],
+  ["aldi-party-rolls","ALDI Elmsbury Party Sausage Rolls, 24 pack",38,1150,437,"roll","https://www.aldi.com.au/product/elmsbury-party-sausage-rolls-24-pack-900g-000000000000365211","mini"]
+];
+for (const [key, name, pieceGrams, energy, pieceEnergy, piece, source, terms] of pieAndSausageRollProducts) {
+  foods['pie-roll-' + key] = {
+    name, preparation: 'About ' + Math.round(pieceEnergy / 4.184) + ' kcal per ' + piece
+      + ' (' + pieceGrams + ' g) · Weigh before heating',
+    unit: 'g', rate: energy / 4.184, source,
+    labelEnergy: energy + ' kJ per 100 g · ' + pieceEnergy + ' kJ per ' + piece,
+    terms: 'frozen ' + terms, category: 'pies-sausage-rolls'
   };
 }
 
