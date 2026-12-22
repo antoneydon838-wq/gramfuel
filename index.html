@@ -62,6 +62,19 @@ ul{list-style:none;padding:0;margin:10px 0 0}
 li{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:12px 0}
 li small{display:block;color:var(--muted);margin-top:4px}
 .remove{padding:8px;background:#35292b;color:#fff}
+.log-portion{display:flex;align-items:flex-start;gap:10px;min-width:0;overflow-wrap:anywhere}
+.log-portion input{margin-top:4px;accent-color:var(--red)}
+.save-meal{margin-top:18px}
+.save-meal input{display:block;width:100%;margin:8px 0;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--ink);color:inherit;font:inherit}
+.save-meal small{display:block;color:var(--muted);margin-bottom:10px}
+.saved-meals{border-top:1px solid var(--line);margin-top:20px}
+.saved-meal{border:1px solid var(--line);border-radius:12px;margin-top:10px;padding:12px}
+.saved-meal summary{cursor:pointer;font-weight:750;overflow-wrap:anywhere}
+.saved-meal label{display:block;margin-top:12px;font-size:.9rem}
+.saved-meal input[type=number]{font-size:1rem}
+.meal-actions{display:flex;gap:8px;margin-top:12px}
+.meal-actions .primary{width:auto;flex:1}
+#meal-status:empty{display:none}
 footer{font-size:.85rem}
 a{color:var(--red)}
 @media(max-width:660px){.grid{grid-template-columns:1fr}h1{margin-top:32px}}
@@ -182,6 +195,18 @@ a{color:var(--red)}
       <div class="total"><span>Total logged</span><strong id="total" aria-live="polite">0 kcal</strong></div>
       <p id="empty">Added portions will appear here.</p>
       <ul id="entries"></ul>
+      <form id="save-meal" class="save-meal" hidden>
+        <label for="meal-name">Meal name</label>
+        <input id="meal-name" type="text" maxlength="80" placeholder="e.g. Chicken rice bowl" required>
+        <small>Tick the portions you want to save above.</small>
+        <button class="primary" id="save-meal-button" type="submit">Save selected portions</button>
+      </form>
+      <section class="saved-meals" aria-labelledby="saved-meals-title">
+        <h3 id="saved-meals-title" tabindex="-1">Saved meals</h3>
+        <p id="saved-meals-empty">Your saved portions and meals will appear here.</p>
+        <div id="saved-meals-list"></div>
+        <p id="meal-status" role="status"></p>
+      </section>
     </section>
   </div>
   <footer><details><summary>Nutrition sources</summary><p>Use the preparation that matches the weight you measured. Use the edible weight and match the entry’s trimming details. Weigh eggs without their shells. For plain air-fried potatoes, use the raw entry if weighed before cooking, or the closest baked entry for a cooked weight. Use the packet label for packaged chips. For plain prawns, leave out the shell, head and any tail you do not eat. Add any oil or sauce separately. US cut names can differ from Australian ones. Plain air-fried salmon can use the closest dry-heat entry. Match canned salmon to the weight with or without liquid. The food catalogs come from the <a href="https://fdc.nal.usda.gov/download-datasets/">USDA SR Legacy dataset</a>.
@@ -1897,23 +1922,46 @@ const labelFatResult = document.querySelector('#label-fat-result');
 const labelWeight = document.querySelector('#label-weight');
 const labelResult = document.querySelector('#label-result');
 const labelAdd = document.querySelector('#label-add');
+const saveMealForm = document.querySelector('#save-meal');
+const mealName = document.querySelector('#meal-name');
+const saveMealButton = document.querySelector('#save-meal-button');
+const savedMealsList = document.querySelector('#saved-meals-list');
+const savedMealsEmpty = document.querySelector('#saved-meals-empty');
+const mealStatus = document.querySelector('#meal-status');
+const mealStorageKey = 'gramfuel-saved-meals-v1';
+const excludedPortions = new WeakSet();
 let log = [];
+let meals = [];
 let selectedPrep = null;
 
 try {
   const saved = JSON.parse(localStorage.getItem(storageKey));
   if (Array.isArray(saved)) {
-    log = saved.filter(entry => entry && Number.isFinite(entry.weight) && entry.weight > 0
-      && (Object.hasOwn(foods, entry.prep) || (entry.prep === 'label'
-        && typeof entry.name === 'string' && Number.isFinite(entry.rate) && entry.rate >= 0))
-      && Number.isFinite(calories(entry)));
+    log = saved.filter(validLogEntry);
   }
 } catch {
   showStorageNotice();
 }
 
+try {
+  const saved = JSON.parse(localStorage.getItem(mealStorageKey));
+  if (Array.isArray(saved)) {
+    meals = saved.filter(meal => meal && typeof meal.name === 'string' && meal.name.trim()
+      && Array.isArray(meal.portions) && meal.portions.length && meal.portions.every(validLogEntry));
+  }
+} catch {
+  showStorageNotice();
+}
+
+function validLogEntry(entry) {
+  return entry && Number.isFinite(entry.weight) && entry.weight > 0
+    && (Object.hasOwn(foods, entry.prep) || (entry.prep === 'label'
+      && typeof entry.name === 'string' && Number.isFinite(entry.rate) && entry.rate >= 0))
+    && Number.isFinite(calories(entry));
+}
+
 function showStorageNotice() {
-  notice.textContent = 'This browser could not access the saved log. Changes may only last until you close the page.';
+  notice.textContent = 'This browser could not access saved data. Changes may only last until you close the page.';
   notice.hidden = false;
 }
 
@@ -1973,9 +2021,112 @@ function saveLog() {
   }
 }
 
+function portionName(entry) {
+  const food = foods[entry.prep];
+  const name = food?.name ?? entry.name;
+  return food?.preparation ? name + ' · ' + food.preparation : name;
+}
+
+function updateMealSelection() {
+  saveMealForm.hidden = log.length === 0;
+  saveMealButton.disabled = !log.some(entry => !excludedPortions.has(entry));
+}
+
+function saveMeals() {
+  try {
+    localStorage.setItem(mealStorageKey, JSON.stringify(meals));
+  } catch {
+    showStorageNotice();
+  }
+}
+
+saveMealForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const name = mealName.value.trim();
+  if (!name) {
+    mealName.value = '';
+    mealName.reportValidity();
+    return;
+  }
+  const portions = log.filter(entry => !excludedPortions.has(entry)).map(entry => ({ ...entry }));
+  if (!portions.length) return;
+  meals.unshift({ name, portions });
+  saveMeals();
+  renderSavedMeals();
+  mealName.value = '';
+  mealStatus.textContent = 'Saved ' + name + '.';
+  savedMealsList.querySelector('summary').focus();
+});
+
+function renderSavedMeals() {
+  savedMealsList.replaceChildren();
+  savedMealsEmpty.hidden = meals.length > 0;
+  for (const meal of meals) {
+    const card = document.createElement('details');
+    card.className = 'saved-meal';
+    const summary = document.createElement('summary');
+    const savedCalories = meal.portions.reduce((sum, entry) => sum + calories(entry), 0);
+    summary.textContent = meal.name + ' · ' + format.format(Math.round(savedCalories)) + ' kcal';
+    const mealForm = document.createElement('form');
+    const weights = meal.portions.map(entry => {
+      const label = document.createElement('label');
+      label.textContent = portionName(entry) + ' (' + (foods[entry.prep]?.unit || 'g') + ')';
+      const input = document.createElement('input');
+      input.type = 'number';
+      input.step = 'any';
+      input.min = '0';
+      input.inputMode = 'decimal';
+      input.required = true;
+      input.value = entry.weight;
+      label.append(input);
+      mealForm.append(label);
+      return input;
+    });
+    const actions = document.createElement('div');
+    actions.className = 'meal-actions';
+    const logMeal = document.createElement('button');
+    logMeal.type = 'submit';
+    logMeal.className = 'primary';
+    logMeal.textContent = 'Add meal to log';
+    const removeMeal = document.createElement('button');
+    removeMeal.type = 'button';
+    removeMeal.className = 'remove';
+    removeMeal.textContent = 'Remove meal';
+    removeMeal.setAttribute('aria-label', 'Remove saved meal ' + meal.name);
+    actions.append(logMeal, removeMeal);
+    mealForm.append(actions);
+    card.append(summary, mealForm);
+    savedMealsList.append(card);
+
+    for (const input of weights) {
+      input.addEventListener('input', () => {
+        input.setCustomValidity(input.valueAsNumber === 0 ? 'Enter a portion greater than zero.' : '');
+      });
+    }
+    mealForm.addEventListener('submit', event => {
+      event.preventDefault();
+      const portions = meal.portions.map((entry, index) => ({ ...entry, weight: weights[index].valueAsNumber }));
+      if (!portions.every(validLogEntry)) {
+        mealStatus.textContent = 'Enter a valid weight for each portion.';
+        return;
+      }
+      addPortions(portions);
+      mealStatus.textContent = 'Added ' + meal.name + ' to your food log.';
+    });
+    removeMeal.addEventListener('click', () => {
+      meals.splice(meals.indexOf(meal), 1);
+      saveMeals();
+      renderSavedMeals();
+      mealStatus.textContent = 'Removed saved meal ' + meal.name + '.';
+      (savedMealsList.querySelector('summary') || document.querySelector('#saved-meals-title')).focus();
+    });
+  }
+}
+
 function renderLog() {
   entries.replaceChildren();
   empty.hidden = log.length > 0;
+  updateMealSelection();
   const sum = log.reduce((value, entry) => value + calories(entry), 0);
   total.textContent = format.format(Math.round(sum)) + ' kcal';
 
@@ -1984,7 +2135,19 @@ function renderLog() {
     const name = foods[prep]?.name ?? entry.name;
     const row = document.createElement('li');
     const info = document.createElement('div');
-    info.textContent = foods[prep]?.preparation ? name + ' · ' + foods[prep].preparation : name;
+    info.textContent = portionName(entry);
+    const selection = document.createElement('div');
+    selection.className = 'log-portion';
+    const tick = document.createElement('input');
+    tick.type = 'checkbox';
+    tick.checked = !excludedPortions.has(entry);
+    tick.setAttribute('aria-label', 'Include ' + portionName(entry) + ', ' + format.format(weight) + ' ' + (foods[prep]?.unit || 'g') + ' in saved meal');
+    tick.addEventListener('change', () => {
+      if (tick.checked) excludedPortions.delete(entry);
+      else excludedPortions.add(entry);
+      updateMealSelection();
+    });
+    selection.append(tick, info);
     const details = document.createElement('small');
     const unit = foods[prep]?.unit || 'g';
     details.textContent = format.format(weight) + ' ' + unit + ' · ' + format.format(Math.round(calories(entry))) + ' kcal';
@@ -2002,7 +2165,7 @@ function renderLog() {
       renderLog();
       (entries.querySelectorAll('button')[index] || entries.querySelector('button') || grams).focus();
     });
-    row.append(info, remove);
+    row.append(selection, remove);
     entries.append(row);
   });
 }
@@ -2127,7 +2290,11 @@ labelForm.addEventListener('submit', event => {
 });
 
 function addPortion(entry) {
-  log.unshift(entry);
+  addPortions([entry]);
+}
+
+function addPortions(portions) {
+  log = portions.concat(log);
   saveLog();
   renderLog();
 }
@@ -2135,5 +2302,6 @@ function addPortion(entry) {
 updateEstimate();
 updateLabelEstimate();
 renderLog();
+renderSavedMeals();
 </script>
 </html>
