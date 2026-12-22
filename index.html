@@ -112,6 +112,7 @@ a{color:var(--red)}
           <button data-category="vegetables" type="button" aria-pressed="false" aria-controls="matches">Vegetables</button>
           <button data-category="grains" type="button" aria-pressed="false" aria-controls="matches">Grains</button>
           <button data-category="legumes" type="button" aria-pressed="false" aria-controls="matches">Legumes</button>
+          <button data-category="canned-beans" type="button" aria-pressed="false" aria-controls="matches">Canned Beans</button>
           <button data-category="fruit" type="button" aria-pressed="false" aria-controls="matches">Fruit</button>
           <button data-category="dairy" type="button" aria-pressed="false" aria-controls="matches">Dairy</button>
           <button data-category="supplements" type="button" aria-pressed="false" aria-controls="matches">Supplements</button>
@@ -1002,6 +1003,23 @@ for (const [key, name, preparation, energy, source, terms] of nutAndSeedProducts
     name, preparation, unit: 'g', rate: energy / 4.184,
     source, labelEnergy: energy + ' kJ per 100 g',
     terms: preparation + ' ' + terms, category: 'nuts-seeds'
+  };
+}
+
+const cannedBeanProducts = [
+  ["coles-cannellini","Coles Simply Cannellini Beans, 420 g",414,"https://www.coles.com.au/product/coles-simply-cannellini-beans-420g-4774088"],
+  ["coles-kidney","Coles Organic Red Kidney Beans, 420 g",437,"https://www.coles.com.au/product/coles-organic-red-kidney-beans-420g-9776182"],
+  ["edgell-black","Edgell Black Beans, 400 g",472,"https://edgell.com.au/product/black-beans/10865"],
+  ["edgell-butter","Edgell Butter Beans, 400 g",419,"https://edgell.com.au/product/butter-beans/42997"],
+  ["val-verde-butter","Val Verde Butter Beans, 400 g",390,"https://www.woolworths.com.au/shop/productdetails/158651"],
+  ["heinz-baked","Heinz Baked Beans in Tomato Sauce, 420 g",380,"https://www.woolworths.com.au/Shop/ProductDetails/34038/heinz-baked-beans-tomato-sauce",true]
+];
+for (const [key, name, energy, source, includesSauce] of cannedBeanProducts) {
+  foods['canned-beans-' + key] = {
+    name, preparation: includesSauce ? 'Canned · Weigh beans with sauce' : 'Canned · Weigh after draining',
+    unit: 'g', rate: energy / 4.184, source, labelEnergy: energy + ' kJ per 100 g',
+    terms: includesSauce ? 'canned tinned baked beans beanz tomato sauce' : 'canned tinned drained',
+    category: 'canned-beans'
   };
 }
 
