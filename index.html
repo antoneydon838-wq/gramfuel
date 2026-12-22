@@ -123,6 +123,7 @@ a{color:var(--red)}
           <button data-category="frozen-chips" type="button" aria-pressed="false" aria-controls="matches">Frozen Chips</button>
           <button data-category="frozen-chicken" type="button" aria-pressed="false" aria-controls="matches">Frozen Chicken</button>
           <button data-category="frozen-fish" type="button" aria-pressed="false" aria-controls="matches">Frozen Fish</button>
+          <button data-category="frozen-ready-meals" type="button" aria-pressed="false" aria-controls="matches">Frozen Ready Meals</button>
           <button data-category="frozen-veg" type="button" aria-pressed="false" aria-controls="matches">Frozen Vegetables</button>
           <button data-category="frozen-fruit" type="button" aria-pressed="false" aria-controls="matches">Frozen Fruit</button>
           <button data-category="australian-meat" type="button" aria-pressed="false" aria-controls="matches">Meat &amp; Game</button>
@@ -1035,6 +1036,23 @@ for (const [key, name, preparation, energy, source, terms] of tofuAndTempehProdu
   foods['tofu-tempeh-' + key] = {
     name, preparation, unit: 'g', rate: energy / 4.184, source,
     labelEnergy: energy + ' kJ per 100 g', terms: 'as sold ' + terms, category: 'tofu-tempeh'
+  };
+}
+
+const frozenReadyMealProducts = [
+  ["ww-butter-chicken","Woolworths Butter Chicken & Rice, 375 g",375,538,2020,"https://www.woolworths.com.au/shop/productdetails/694859","indian curry"],
+  ["strength-bolognese","Strength Meals Co High Protein Spaghetti Bolognese, 350 g",350,477,1670,"https://www.woolworths.com.au/shop/productdetails/571568","spag bol pasta"],
+  ["ww-lasagne","Woolworths Beef Lasagne, 375 g",375,572,2140,"https://www.woolworths.com.au/shop/productdetails/388386/woolworths-frozen-beef-lasagne","lasagna beef pasta"],
+  ["coles-lasagne","Coles Beef Lasagne, 400 g",400,507,2030,"https://www.coles.com.au/product/coles-frozen-beef-lasagne-pasta-400g-5613663","lasagna beef pasta"],
+  ["home-chef-teriyaki","Home Chef Chicken Teriyaki Petite, 300 g",300,532,1590,"https://www.homechef.com.au/product/chicken-teriyaki-petite/","teriyaki chicken rice"]
+];
+for (const [key, name, trayGrams, energy, trayEnergy, source, terms] of frozenReadyMealProducts) {
+  const trayCalories = Math.round(trayEnergy / 4.184);
+  foods['frozen-ready-meal-' + key] = {
+    name, preparation: 'Whole tray: about ' + trayCalories + ' kcal (' + trayGrams + ' g) · Weigh portions before heating',
+    unit: 'g', rate: energy / 4.184, source,
+    labelEnergy: energy + ' kJ per 100 g · ' + trayEnergy + ' kJ per tray',
+    terms: 'frozen ready meal ' + terms, category: 'frozen-ready-meals'
   };
 }
 
