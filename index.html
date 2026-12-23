@@ -338,7 +338,8 @@ footer{margin-top:16px;color:var(--muted)}
           <button class="secondary" id="scan-pack" type="button" disabled>Pack photo</button>
         </div>
       </div>
-      <p id="scan-status" role="status"></p>
+      <p id="scan-status" role="status" tabindex="-1"></p>
+      <p id="scan-calories" aria-live="polite"></p>
       <details id="scan-ocr-details" hidden>
         <summary>Read text from photo</summary>
         <pre id="scan-ocr-text" class="product-ocr-text"></pre>
@@ -348,8 +349,8 @@ footer{margin-top:16px;color:var(--muted)}
       </label>
       <img id="scan-preview" class="product-photo" alt="Selected product photo" hidden>
       <div class="product-nutrients">
-        <label>Label basis
-          <select id="scan-basis"><option value="g">100 g</option><option value="mL">100 mL</option></select>
+        <label>Measurement unit
+          <select id="scan-basis"><option value="g">Grams (g)</option><option value="mL">Millilitres (mL)</option></select>
         </label>
         <label>Energy unit
           <select id="scan-energy-unit"><option value="kj">kJ</option><option value="kcal">kcal</option></select>
@@ -363,30 +364,51 @@ footer{margin-top:16px;color:var(--muted)}
         <label>Serving size (<span id="scan-serving-unit">g</span>)
           <input id="scan-serving-size" type="number" min="0" step="any" inputmode="decimal">
         </label>
-        <label>Protein per 100 (optional)
-          <input id="scan-protein" type="number" min="0" max="100" step="any" inputmode="decimal">
+        <label>Nutrition values entered below
+          <select id="scan-nutrient-basis"><option value="serving">Per serving</option><option value="hundred">Per 100 g or 100 mL</option></select>
         </label>
-        <label>Fat per 100 (optional)
-          <input id="scan-fat" type="number" min="0" max="100" step="any" inputmode="decimal">
+        <label>Protein (g)
+          <input id="scan-protein" type="number" min="0" step="any" inputmode="decimal">
+        </label>
+        <label>Fat (g)
+          <input id="scan-fat" type="number" min="0" step="any" inputmode="decimal">
         </label>
       </div>
       <details id="scan-extra-details">
-        <summary>More nutrition facts per 100 g or 100 mL</summary>
+        <summary>More nutrition facts</summary>
         <div class="product-nutrients">
           <label>Saturated fat (g)
-            <input id="scan-saturated" type="number" min="0" max="100" step="any" inputmode="decimal">
+            <input id="scan-saturated" type="number" min="0" step="any" inputmode="decimal">
           </label>
           <label>Carbohydrate (g)
-            <input id="scan-carbs" type="number" min="0" max="100" step="any" inputmode="decimal">
+            <input id="scan-carbs" type="number" min="0" step="any" inputmode="decimal">
           </label>
           <label>Sugars (g)
-            <input id="scan-sugars" type="number" min="0" max="100" step="any" inputmode="decimal">
+            <input id="scan-sugars" type="number" min="0" step="any" inputmode="decimal">
           </label>
           <label>Dietary fibre (g)
-            <input id="scan-fibre" type="number" min="0" max="100" step="any" inputmode="decimal">
+            <input id="scan-fibre" type="number" min="0" step="any" inputmode="decimal">
           </label>
           <label>Sodium (mg)
             <input id="scan-sodium" type="number" min="0" step="any" inputmode="decimal">
+          </label>
+          <label>Trans fat (g)
+            <input id="scan-trans" type="number" min="0" step="any" inputmode="decimal">
+          </label>
+          <label>Added sugars (g)
+            <input id="scan-added-sugars" type="number" min="0" step="any" inputmode="decimal">
+          </label>
+          <label>Cholesterol (mg)
+            <input id="scan-cholesterol" type="number" min="0" step="any" inputmode="decimal">
+          </label>
+          <label>Potassium (mg)
+            <input id="scan-potassium" type="number" min="0" step="any" inputmode="decimal">
+          </label>
+          <label>Calcium (mg)
+            <input id="scan-calcium" type="number" min="0" step="any" inputmode="decimal">
+          </label>
+          <label>Iron (mg)
+            <input id="scan-iron" type="number" min="0" step="any" inputmode="decimal">
           </label>
         </div>
       </details>
@@ -404,6 +426,7 @@ footer{margin-top:16px;color:var(--muted)}
       <summary><img loading="lazy" alt="" hidden><span></span></summary>
       <p class="product-rates"></p>
       <p class="product-facts" hidden></p>
+      <p class="product-serving-facts" hidden></p>
       <details class="product-label-transcript" hidden>
         <summary>Text read from label</summary>
         <pre class="product-ocr-text"></pre>
@@ -3206,5 +3229,5 @@ renderLog();
 renderSavedMeals();
 renderSavedRecipes();
 </script>
-<script src="product-scanner.js?v=live-camera-5"></script>
+<script src="product-scanner.js?v=live-camera-6"></script>
 </html>

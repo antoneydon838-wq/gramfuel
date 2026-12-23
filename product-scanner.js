@@ -22,12 +22,20 @@
   const servingSize = byId('scan-serving-size');
   const protein = byId('scan-protein');
   const fat = byId('scan-fat');
+  const nutrientBasis = byId('scan-nutrient-basis');
+  const caloriePreview = byId('scan-calories');
   const extraDetails = byId('scan-extra-details');
   const extraNutrients = [
     { key: 'saturated', label: 'saturated fat', unit: 'g', row: /^(?:[-–—•]\s*)?(?:fat\s*[,]?\s*)?saturated\b/i },
     { key: 'carbs', label: 'carbohydrate', unit: 'g', row: /^(?:total\s+|available\s+)?carbohydrates?\b/i },
     { key: 'sugars', label: 'sugars', unit: 'g', row: /^(?:[-–—•]\s*)?(?:total\s+)?sugars?\b/i },
     { key: 'fibre', label: 'fibre', unit: 'g', row: /^(?:dietary\s+|total\s+)?fib(?:re|er)\b/i },
+    { key: 'trans', label: 'trans fat', unit: 'g', row: /^(?:[-–—•]\s*)?trans(?:\s+fat)?\b/i },
+    { key: 'added-sugars', label: 'added sugars', unit: 'g', row: /^(?:[-–—•]\s*)?(?:includes?\s+)?(?:[\d.,]+\s*g\s+)?added\s+sugars\b/i },
+    { key: 'cholesterol', label: 'cholesterol', unit: 'mg', row: /^cholesterol\b/i },
+    { key: 'potassium', label: 'potassium', unit: 'mg', row: /^potassium\b/i },
+    { key: 'calcium', label: 'calcium', unit: 'mg', row: /^calcium\b/i },
+    { key: 'iron', label: 'iron', unit: 'mg', row: /^iron\b/i },
     { key: 'sodium', label: 'sodium', unit: 'mg', row: /^sodium\b/i }
   ];
   const list = byId('saved-products-list');
@@ -182,12 +190,30 @@
     const perHundred = /\bper\s*100\s*(ml|g)\b/i;
     const perServing = /\bper\s*(?:serve|serving)\b/i;
     const header = lines.find(line => perHundred.test(line) && perServing.test(line));
-    const perIndex = header && header.search(perHundred) < header.search(perServing) ? 0 : 1;
-    const unit = lines.map(line => line.match(perHundred)?.[1]?.toLowerCase()).find(Boolean);
-    const size = lines.map(line => line.match(/\bserving\s*size\s*[:–-]?\s*(\d+(?:[.,]\d+)?)\s*(ml|g)\b/i)).find(Boolean);
-    const out = { basis: unit === 'ml' ? 'mL' : unit };
-    if (size && unit === size[2].toLowerCase()) out.servingSize = numeric(size[1]);
-    if (!header) return out;
+    const hundredHeading = lines.findIndex(line => perHundred.test(line));
+    const servingHeading = lines.findIndex(line => perServing.test(line));
+    const hasHundred = hundredHeading >= 0;
+    const hasServing = servingHeading >= 0;
+    const adjacentHeadings = hasHundred && hasServing && Math.abs(hundredHeading - servingHeading) === 1
+      && !/\d\s*(?:kj|kcal|mg)\b/i.test(lines[hundredHeading] + lines[servingHeading]);
+    const dual = Boolean(header || adjacentHeadings);
+    const perIndex = (header ? header.search(perHundred) < header.search(perServing) : hundredHeading < servingHeading) ? 0 : 1;
+    const unit = lines[hundredHeading]?.match(perHundred)?.[1]?.toLowerCase();
+    const size = lines.map(line => line.match(/\bserving\s*size\s*[:–-]?[^\n]{0,35}?(\d+(?:[.,]\d+)?)\s*(ml|g)\b/i)).find(Boolean);
+    const sizeUnit = size?.[2].toLowerCase();
+    const basis = unit || sizeUnit;
+    const singleServing = !hasHundred && (hasServing || Boolean(size));
+    const singleHundred = hasHundred && !hasServing;
+    const out = { basis: basis === 'ml' ? 'mL' : basis, nutrientBasis: singleServing ? 'serving' : 'hundred' };
+    if (size && basis === sizeUnit) out.servingSize = numeric(size[1]);
+    if (!dual && !singleServing && !singleHundred) return out;
+
+    function values(pair) {
+      if (dual && pair.length === 2) return { hundred: pair[perIndex].amount, serving: pair[1 - perIndex].amount };
+      if (pair.length === 1 && singleServing) return { serving: pair[0].amount };
+      if (pair.length === 1 && singleHundred) return { hundred: pair[0].amount };
+      return {};
+    }
 
     function quantities(row, units) {
       const pattern = new RegExp('(<\\s*)?(\\d+(?:[.,]\\d+| \\d{3})?)\\s*(' + units + ')\\b', 'gi');
@@ -202,25 +228,29 @@
       return row ? quantities(row, units) : [];
     }
 
+    const caloriesRow = lines.find(line => /^calories\s*[:]?\s*\d+(?:[.,]\d+)?\s*$/i.test(line));
     const energies = rowValues(/^energy\b/i, 'kj|kcal|cal');
+    if (caloriesRow && singleServing) {
+      energies.push({ unit: 'kcal', amount: numeric(caloriesRow.match(/\d+(?:[.,]\d+)?/)[0]) });
+    }
     for (const key of ['kj', 'kcal']) {
-      const pair = energies.filter(item => item.unit === key);
-      if (pair.length !== 2) continue;
+      const pair = values(energies.filter(item => item.unit === key));
+      if (pair.hundred === undefined && pair.serving === undefined) continue;
       out.energyUnit = key;
-      out.energy = pair[perIndex].amount;
-      out.servingEnergy = pair[1 - perIndex].amount;
+      out.energy = pair.hundred;
+      out.servingEnergy = pair.serving;
       break;
     }
 
-    for (const [key, title] of [['protein', /^protein\b/i], ['fat', /^(?:total\s+fat|fat\s*[,–-]?\s*total)\b/i]]) {
-      const pair = rowValues(title, 'g');
-      if (pair.length === 2 && pair[perIndex].amount <= 100) out[key] = pair[perIndex].amount;
-    }
-    for (const { key, row, unit } of extraNutrients) {
-      const pair = rowValues(row, unit);
-      if (pair.length !== 2) continue;
-      const amount = pair[perIndex].amount;
-      if (amount !== undefined && (unit === 'mg' || amount <= 100)) out[key] = amount;
+    const nutrients = [
+      { key: 'protein', row: /^protein\b/i, unit: 'g' },
+      { key: 'fat', row: /^(?:total\s+fat|fat(?:\s*[,–-]?\s*total)?)\b/i, unit: 'g' },
+      ...extraNutrients
+    ];
+    for (const { key, row, unit } of nutrients) {
+      const pair = values(rowValues(row, unit));
+      const amount = pair[out.nutrientBasis];
+      if (amount !== undefined && (unit === 'mg' || out.nutrientBasis === 'serving' || amount <= 100)) out[key] = amount;
     }
     return out;
   }
@@ -262,10 +292,26 @@
       status.textContent = 'Reading the label on this device…';
       const library = await loadOCR();
       worker = await library.createWorker('eng');
-      const { data } = await worker.recognize(frame);
+      let { data } = await worker.recognize(frame);
+      let result = readNutrition(data.text);
+      const hasEnergy = record => record.energy !== undefined || record.servingEnergy !== undefined;
+      if (!hasEnergy(result) && worker.setParameters) {
+        try {
+          await worker.setParameters({ tessedit_pageseg_mode: '6' });
+          const retry = (await worker.recognize(frame)).data;
+          const alternate = readNutrition(retry.text);
+          if (hasEnergy(alternate) || retry.text.trim().length > data.text.trim().length) {
+            data = retry;
+            result = alternate;
+          }
+        } catch {
+          // Keep the first transcript when the alternate recognition mode fails.
+        }
+      }
       ocrText.textContent = data.text.trim();
       ocrDetails.hidden = !ocrText.textContent;
-      const result = readNutrition(data.text);
+      ocrDetails.open = !hasEnergy(result) && Boolean(ocrText.textContent);
+      nutrientBasis.value = result.nutrientBasis;
       if (result.basis) basis.value = result.basis;
       byId('scan-serving-unit').textContent = basis.value;
       if (result.energyUnit) energyUnit.value = result.energyUnit;
@@ -275,9 +321,13 @@
       }
       for (const { key } of extraNutrients) byId('scan-' + key).value = result[key] ?? '';
       extraDetails.open = extraNutrients.some(({ key }) => result[key] !== undefined);
-      status.textContent = result.energy !== undefined
-        ? 'Check the filled values against the label, then name and save the product.'
-        : 'The energy columns could not be matched confidently. Enter the values from the label below.';
+      updateCalories();
+      status.textContent = hasEnergy(result)
+        ? 'Label read. Check the values, then name and save the product.'
+        : ocrText.textContent
+          ? 'Some text was read, but the energy values could not be matched. Check the text below or retake the photo.'
+          : 'No readable text was found. Fill the preview with the nutrition panel and retake the photo.';
+      status.focus();
     } catch {
       status.textContent = 'The scanner could not read the label. Reopen the camera to try again or enter the values below.';
     } finally {
@@ -306,23 +356,46 @@
     }
   }
 
-  function readProductForm() {
+  function energyValues() {
     const factor = energyUnit.value === 'kj' ? 4.184 : 1;
-    const kcalServing = servingEnergy.valueAsNumber / factor;
     const size = servingSize.valueAsNumber;
-    const rate = energy.value !== '' ? energy.valueAsNumber / factor : kcalServing / size * 100;
+    const per100 = energy.valueAsNumber / factor;
+    const serving = servingEnergy.valueAsNumber / factor;
+    const rate = Number.isFinite(per100) ? per100 : size > 0 ? serving / size * 100 : NaN;
+    const kcalServing = Number.isFinite(serving) ? serving : size > 0 ? per100 * size / 100 : NaN;
+    return { rate, kcalServing, servingSize: size > 0 ? size : null };
+  }
+
+  function updateCalories() {
+    const values = energyValues();
+    const lines = [];
+    if (Number.isFinite(values.kcalServing)) lines.push(format.format(Math.round(values.kcalServing)) + ' kcal per serving');
+    if (Number.isFinite(values.rate)) lines.push(format.format(Math.round(values.rate)) + ' kcal per 100 ' + basis.value);
+    caloriePreview.textContent = lines.join(' · ');
+  }
+
+  form.addEventListener('input', updateCalories);
+  form.addEventListener('change', updateCalories);
+
+  function readProductForm() {
+    const values = energyValues();
+    const perServing = nutrientBasis.value === 'serving';
+    const toPer100 = value => perServing ? values.servingSize ? value * 100 / values.servingSize : NaN : value;
+    const extra = Object.fromEntries(extraNutrients.flatMap(({ key }) => {
+      const value = byId('scan-' + key).valueAsNumber;
+      return Number.isFinite(value) ? [[key, value]] : [];
+    }));
     const product = {
-      name: name.value.trim(), unit: basis.value, rate,
-      kcalServing: Number.isFinite(kcalServing) ? kcalServing : null,
-      servingSize: size > 0 ? size : null,
-      proteinPer100: protein.valueAsNumber, fatPer100: fat.valueAsNumber,
-      extra: Object.fromEntries(extraNutrients.flatMap(({ key }) => {
-        const value = byId('scan-' + key).valueAsNumber;
-        return Number.isFinite(value) ? [[key, value]] : [];
-      })),
+      name: name.value.trim(), unit: basis.value,
+      rate: Number.isFinite(values.rate) ? values.rate : null,
+      kcalServing: Number.isFinite(values.kcalServing) ? values.kcalServing : null,
+      servingSize: values.servingSize,
+      proteinPer100: toPer100(protein.valueAsNumber), fatPer100: toPer100(fat.valueAsNumber),
+      extra: Object.fromEntries(Object.entries(extra).map(([key, value]) => [key, toPer100(value)])),
+      servingFacts: perServing ? { protein: protein.valueAsNumber, fat: fat.valueAsNumber, extra } : null,
       transcript: ocrText.textContent.slice(0, 12000)
     };
-    return product.name && Number.isFinite(rate) && rate >= 0 ? product : null;
+    return product.name && (product.rate !== null || product.kcalServing !== null) ? product : null;
   }
 
   form.addEventListener('submit', async event => {
@@ -330,7 +403,7 @@
     if (saveButton.disabled) return;
     const product = readProductForm();
     if (!product) {
-      status.textContent = 'Enter a product name and energy per 100, or enter both energy per serving and serving size.';
+      status.textContent = 'Enter a product name and the energy per serving or per 100.';
       return;
     }
     const file = packImage || labelImage;
@@ -340,6 +413,7 @@
       product.photo = await thumbnail(file);
       await productRequest('readwrite', store => store.add(product));
       form.reset();
+      updateCalories();
       labelImage = packImage = null;
       ocrDetails.hidden = true;
       ocrText.textContent = '';
@@ -358,14 +432,15 @@
     }
   });
 
-  function nutritionFacts(product, amount) {
+  function nutritionFacts(product, amount, serving = false) {
+    const facts = serving ? product.servingFacts : null;
     const fields = [
-      { label: 'protein', unit: 'g', value: product.proteinPer100 },
-      { label: 'fat', unit: 'g', value: product.fatPer100 },
-      ...extraNutrients.map(({ key, label, unit }) => ({ label, unit, value: product.extra?.[key] }))
+      { label: 'protein', unit: 'g', value: facts ? facts.protein : product.proteinPer100 },
+      { label: 'fat', unit: 'g', value: facts ? facts.fat : product.fatPer100 },
+      ...extraNutrients.map(({ key, label, unit }) => ({ label, unit, value: facts ? facts.extra?.[key] : product.extra?.[key] }))
     ];
     return fields.filter(({ value }) => Number.isFinite(value))
-      .map(({ label, unit, value }) => format.format(value * (amount / 100)) + ' ' + unit + ' ' + label);
+      .map(({ label, unit, value }) => format.format(value * (facts ? 1 : amount / 100)) + ' ' + unit + ' ' + label);
   }
 
   async function renderProducts() {
@@ -382,7 +457,8 @@
       }
       summary.querySelector('span').textContent = product.name;
       const declaredServing = product.kcalServing ?? (product.servingSize ? product.rate * product.servingSize / 100 : null);
-      const lines = [format.format(Math.round(product.rate)) + ' kcal per 100 ' + product.unit];
+      const lines = [];
+      if (Number.isFinite(product.rate)) lines.push(format.format(Math.round(product.rate)) + ' kcal per 100 ' + product.unit);
       if (declaredServing !== null) {
         const size = product.servingSize ? ' (' + format.format(product.servingSize) + ' ' + product.unit + ')' : '';
         lines.push(format.format(Math.round(declaredServing)) + ' kcal per serving' + size);
@@ -392,6 +468,11 @@
       const perHundred = nutritionFacts(product, 100);
       facts.hidden = !perHundred.length;
       if (perHundred.length) facts.textContent = 'Per 100 ' + product.unit + ' · ' + perHundred.join(' · ');
+      const servingFacts = product.servingFacts || product.servingSize
+        ? nutritionFacts(product, product.servingSize, true) : [];
+      const servingFactsRow = card.querySelector('.product-serving-facts');
+      servingFactsRow.hidden = !servingFacts.length;
+      if (servingFacts.length) servingFactsRow.textContent = 'Per serving · ' + servingFacts.join(' · ');
       const transcript = card.querySelector('.product-label-transcript');
       if (product.transcript) {
         transcript.hidden = false;
@@ -402,11 +483,15 @@
       const estimate = portion.querySelector('.product-estimate');
       const logButton = portion.querySelector('.primary');
       const remove = portion.querySelector('.remove');
+      if (!Number.isFinite(product.rate)) {
+        amount.disabled = true;
+        estimate.textContent = 'This label gives calories per serving. A serving weight or volume is needed to log by weight or volume.';
+      }
       portion.querySelector('.product-weight-label').textContent = product.unit === 'mL' ? 'Volume (mL)' : 'Weight (g)';
       function preview() {
         const entry = { prep: 'label', name: product.name, weight: amount.valueAsNumber,
           rate: product.rate, unit: product.unit, proteinPer100: product.proteinPer100, fatPer100: product.fatPer100 };
-        const valid = validLogEntry(entry);
+        const valid = Number.isFinite(product.rate) && validLogEntry(entry);
         estimate.textContent = valid ? [calorieTotal([entry]), ...nutritionFacts(product, entry.weight)].join(' · ') : '';
         logButton.disabled = !valid;
         return valid ? entry : null;
