@@ -166,6 +166,11 @@ footer{margin-top:16px;color:var(--muted)}
 .scan-camera-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
 #scan-barcode{grid-column:1/-1}
 @media(max-width:390px){.barcode-entry{grid-template-columns:1fr}}
+.scan-viewfinder{position:relative}
+.scan-guide{display:none;position:absolute;inset:31% 8%;border:2px solid #fff;border-radius:10px;box-shadow:0 0 0 999px #0003;pointer-events:none}
+.scan-viewfinder{overflow:hidden;border-radius:9px}
+.scan-viewfinder[data-reading="barcode"] .scan-guide{display:block}
+.scan-camera-status{margin:0;font-size:.9rem;color:var(--muted)}
 </style>
 <main>
   <header>
@@ -344,7 +349,11 @@ footer{margin-top:16px;color:var(--muted)}
         <div class="scan-camera-toolbar">
           <button id="scan-camera-close" type="button">Close camera</button>
         </div>
-        <video id="scan-video" autoplay muted playsinline aria-label="Live camera view"></video>
+        <div class="scan-viewfinder" id="scan-viewfinder">
+          <video id="scan-video" autoplay muted playsinline aria-label="Live camera view"></video>
+          <span class="scan-guide" aria-hidden="true"></span>
+        </div>
+        <p id="scan-camera-status" class="scan-camera-status" role="status"></p>
         <div class="scan-camera-controls">
           <button class="primary" id="scan-barcode" type="button" disabled>Scan barcode</button>
           <button class="secondary" id="scan-read" type="button" disabled>Take label photo</button>
@@ -3255,5 +3264,5 @@ renderLog();
 renderSavedMeals();
 renderSavedRecipes();
 </script>
-<script src="product-scanner.js?v=barcode-1"></script>
+<script src="product-scanner.js?v=barcode-2"></script>
 </html>
