@@ -80,7 +80,7 @@
     const available = capability === true || Array.isArray(capability) && capability.includes(true);
     torch.disabled = busy || torchPending || (!track ? !camera.hidden : !available);
     if (track && !available) {
-      torchStatus.textContent = 'Flash is unavailable for this camera in this browser.';
+      torchStatus.textContent = 'This browser cannot control the flashlight for this camera. Try Chrome or Safari directly, or light the label separately.';
     }
   }
 
@@ -94,14 +94,27 @@
     torchPending = true;
     syncTorch();
     try {
-      await track.applyConstraints({ advanced: [{ torch: enabled }] });
+      // An advanced constraint can be ignored. Try a required constraint first.
+      try {
+        await track.applyConstraints({ torch: { exact: enabled } });
+      } catch {
+        if (session !== cameraSession) return;
+      }
+      if (session !== cameraSession) return;
+      if (track.getSettings?.().torch !== enabled) {
+        await track.applyConstraints({ advanced: [{ torch: enabled }] });
+      }
       if (session !== cameraSession) return;
       const actual = track.getSettings?.().torch;
-      if (typeof actual === 'boolean' && actual !== enabled) throw new Error('Flash setting was not applied');
-      torch.setAttribute('aria-pressed', String(enabled));
-      torchStatus.textContent = enabled ? 'Flash on' : 'Flash off';
+      if (actual !== enabled) {
+        torch.setAttribute('aria-pressed', String(actual === true));
+        torchStatus.textContent = 'Could not confirm the flashlight. If there is no light, try Chrome or Safari directly, or light the label separately.';
+        return;
+      }
+      torch.setAttribute('aria-pressed', String(actual));
+      torchStatus.textContent = actual ? 'Flashlight on' : 'Flashlight off';
     } catch {
-      if (session === cameraSession) torchStatus.textContent = 'Could not change the flash. Try again.';
+      if (session === cameraSession) torchStatus.textContent = 'The browser could not switch the flashlight. Try lighting the label separately.';
     } finally {
       if (session === cameraSession) {
         torchPending = false;
