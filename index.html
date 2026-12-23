@@ -4,6 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#101010">
 <title>GramFuel | Calorie Tracker</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&amp;family=Inter:wght@400;600;700;800&amp;display=swap">
 <style>
 :root{color-scheme:dark;--red:#ff656e;--ink:#101010;--muted:#bdb6b7;--line:#403436}
 *{box-sizing:border-box}
@@ -13,8 +14,6 @@ main{max-width:1040px;margin:auto;padding:clamp(22px,5vw,64px)}
 .brand-name{white-space:nowrap;font-size:clamp(.82rem,4.2vw,1.05rem)}
 .brand-name strong{color:#ff535d;font-weight:inherit}
 .mark{display:block;width:44px;height:44px;flex:none;border-radius:8px;object-fit:cover;background:#131113}
-h1{font-size:clamp(2.7rem,8vw,5rem);line-height:.98;letter-spacing:-.07em;margin:44px 0 14px}
-h1 span{color:var(--red)}
 p{color:var(--muted);line-height:1.55}
 .grid{display:grid;grid-template-columns:1.15fr 1fr;gap:18px;margin-top:28px;align-items:start}
 .panel{min-width:0;padding:clamp(18px,4vw,28px);background:#1d191a;border:1px solid var(--line);border-radius:20px}
@@ -73,7 +72,7 @@ li small{display:block;color:var(--muted);margin-top:4px}
 #meal-status:empty{display:none}
 footer{font-size:.85rem}
 a{color:var(--red)}
-@media(max-width:660px){.grid{grid-template-columns:1fr}h1{margin-top:32px}}
+@media(max-width:660px){.grid{grid-template-columns:1fr}}
 .label-calculator{border-top:1px solid var(--line);margin-top:20px;padding-top:16px}
 .label-calculator summary{cursor:pointer;font-weight:700;color:var(--red)}
 .label-calculator label{display:block;margin-top:12px}
@@ -90,14 +89,39 @@ a{color:var(--red)}
 .weigh-guide ol{max-width:60ch;padding-inline-start:1.4rem;line-height:1.5}
 .weigh-guide li{margin:6px 0}
 .weigh-guide p{max-width:60ch}
+
+:root{--ink:#101011;--red:#ff5965;--line:#363235;--muted:#c0b9bd;--display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif}
+body{background:var(--ink);font-family:Inter,system-ui,sans-serif}
+main{padding:clamp(16px,4vw,44px)}
+.brand-row{justify-content:space-between;gap:10px}
+.brand{margin:0;background:none;border:0;padding:0;font-family:var(--display)}
+.brand-name{font-size:1.8rem;letter-spacing:.045em}
+.weigh-guide{margin:0 0 14px}
+.weigh-guide summary{border-color:var(--line);color:var(--muted);font-size:.875rem}
+.weigh-guide li{display:list-item;border:0;padding:2px 0}
+.total{background:linear-gradient(112deg,#1b191c,#25181b);border:1px solid var(--line);border-inline-start:4px solid var(--red);border-radius:14px;padding:clamp(16px,4vw,26px);display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px 18px}
+.total h2{margin:0;color:var(--muted);font:700 1.05rem var(--display);letter-spacing:.1em;text-transform:uppercase}
+.total strong{font:800 clamp(3rem,10vw,4.5rem)/.95 var(--display);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.total a{font-size:.875rem;font-weight:700;padding:8px 0;text-underline-offset:4px}
+.grid{margin-top:16px;gap:16px}
+.panel{background:#1b191c;border-radius:14px}
+.panel h2,.panel h3{font-family:var(--display);font-size:1.55rem;letter-spacing:.04em;text-transform:uppercase}
+output{font-family:var(--display);font-variant-numeric:tabular-nums}
+.search-results button{background:#201e21}
+#entries li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:6px 12px}
+.log-portion{font-weight:700}
+.log-portion small{font-weight:400}
+.log-actions{text-align:right}
+.log-energy{display:block;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.log-actions .remove{margin-top:4px;background:transparent;color:var(--muted);font-size:.8rem;padding:5px 0 5px 8px}
+footer{margin-top:16px;color:var(--muted)}
 </style>
 <main>
   <header>
     <div class="brand-row">
-      <div class="brand"><img class="mark" src="gf-logo.webp" width="44" height="44" alt=""> <span class="brand-name">Gram<strong>Fuel</strong></span></div>
+      <h1 class="brand"><img class="mark" src="gf-logo.webp" width="44" height="44" alt=""> <span class="brand-name">Gram<strong>Fuel</strong></span></h1>
       <img class="food-scale" src="food-scale.webp" alt="" width="96" height="62">
     </div>
-    <h1>Calorie <span>tracker</span></h1>
     <details class="weigh-guide">
       <summary>How to weigh food</summary>
       <ol>
@@ -109,12 +133,19 @@ a{color:var(--red)}
       <p>For example, 100 g of peeled banana shows 89 kcal. If a milk entry asks for mL, measure the volume in a jug.</p>
     </details>
   </header>
+  <section class="total" aria-labelledby="total-title">
+    <div>
+      <h2 id="total-title">Total logged</h2>
+      <strong id="total" aria-live="polite">0 kcal</strong>
+    </div>
+    <a href="#saved-meals-title">Saved meals</a>
+  </section>
   <div class="grid">
     <section class="panel" aria-labelledby="portion">
       <h2 id="portion">Calculate a portion</h2>
       <form id="calculator">
         <label for="search">Search food</label>
-        <input id="search" type="search" placeholder="Type a food name" autocomplete="off" aria-controls="matches">
+        <input id="search" type="search" placeholder="e.g. chicken breast" autocomplete="off" aria-controls="matches">
         <p id="search-status" role="status" hidden></p>
         <ul id="matches" class="search-results" aria-label="Matching foods" tabindex="0"></ul>
         <div id="selected-food" hidden>
@@ -160,7 +191,6 @@ a{color:var(--red)}
     </section>
     <section class="panel" aria-labelledby="log-title">
       <h2 id="log-title">Food log</h2>
-      <div class="total"><span>Total logged</span><strong id="total" aria-live="polite">0 kcal</strong></div>
       <p id="empty">Added portions will appear here.</p>
       <ul id="entries"></ul>
       <form id="save-meal" class="save-meal" hidden>
@@ -2108,7 +2138,7 @@ function renderLog() {
     selection.append(tick, info);
     const details = document.createElement('small');
     const unit = foods[prep]?.unit || 'g';
-    details.textContent = format.format(weight) + ' ' + unit + ' · ' + format.format(Math.round(calories(entry))) + ' kcal';
+    details.textContent = format.format(weight) + ' ' + unit;
     const fat = portionFat(entry);
     if (fat) details.textContent += ' · ' + fat;
     info.append(details);
@@ -2123,7 +2153,13 @@ function renderLog() {
       renderLog();
       (entries.querySelectorAll('button')[index] || entries.querySelector('button') || grams).focus();
     });
-    row.append(selection, remove);
+    const actions = document.createElement('div');
+    actions.className = 'log-actions';
+    const energy = document.createElement('strong');
+    energy.className = 'log-energy';
+    energy.textContent = format.format(Math.round(calories(entry))) + ' kcal';
+    actions.append(energy, remove);
+    row.append(selection, actions);
     entries.append(row);
   });
 }
