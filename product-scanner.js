@@ -78,13 +78,15 @@
     const track = stream?.getVideoTracks()[0];
     const capability = track?.getCapabilities?.().torch;
     const available = capability === true || Array.isArray(capability) && capability.includes(true);
-    torch.disabled = !available || torchPending;
+    torch.disabled = busy || torchPending || (!track ? !camera.hidden : !available);
     if (track && !available) {
       torchStatus.textContent = 'Flash is unavailable for this camera in this browser.';
     }
   }
 
-  torch.addEventListener('click', async () => {
+  torch.addEventListener('click', () => stream ? toggleTorch() : startCamera(true));
+
+  async function toggleTorch() {
     const track = stream?.getVideoTracks()[0];
     if (!track || torch.disabled) return;
     const session = cameraSession;
@@ -106,7 +108,7 @@
         syncTorch();
       }
     }
-  });
+  }
 
   function stopCamera() {
     ++cameraSession;
@@ -114,7 +116,7 @@
     stream = null;
     video.srcObject = null;
     torchPending = false;
-    torch.disabled = true;
+    torch.disabled = busy;
     torch.setAttribute('aria-pressed', 'false');
     torchStatus.textContent = '';
     camera.hidden = true;
@@ -122,7 +124,9 @@
     cameraReady();
   }
 
-  openCamera.addEventListener('click', async () => {
+  openCamera.addEventListener('click', () => startCamera(false));
+
+  async function startCamera(withTorch) {
     if (busy || openCamera.disabled) return;
     if (!navigator.mediaDevices?.getUserMedia) {
       status.textContent = 'This browser cannot open the camera. You can enter the label values below.';
@@ -131,6 +135,7 @@
     const session = ++cameraSession;
     camera.hidden = false;
     openCamera.disabled = true;
+    syncTorch();
     status.textContent = 'Allow camera access to start scanning.';
     try {
       const next = await navigator.mediaDevices.getUserMedia({
@@ -155,6 +160,7 @@
       if (session !== cameraSession) return;
       status.textContent = 'Line up the nutrition panel, then tap Scan label. To save a picture of the packet, tap Pack photo.';
       cameraReady();
+      if (withTorch) await toggleTorch();
     } catch (error) {
       if (session !== cameraSession) return;
       stopCamera();
@@ -162,7 +168,7 @@
         ? 'Camera access was blocked. Allow it in your browser settings, then tap Open camera again.'
         : 'The camera could not open. You can try again or enter the label values below.';
     }
-  });
+  }
 
   video.addEventListener('loadeddata', cameraReady);
   video.addEventListener('playing', cameraReady);
@@ -301,6 +307,7 @@
       if (worker) await worker.terminate().catch(() => {});
       busy = saveButton.disabled = false;
       openCamera.disabled = !camera.hidden;
+      syncTorch();
       cameraReady();
     }
   });
@@ -365,6 +372,7 @@
     } finally {
       busy = saveButton.disabled = false;
       openCamera.disabled = false;
+      syncTorch();
     }
   });
 

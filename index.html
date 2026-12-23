@@ -327,12 +327,13 @@ footer{margin-top:16px;color:var(--muted)}
     <summary>Scan a nutrition label</summary>
     <p>Open the camera and point it at the nutrition panel. Keep the serving and per-100 columns in view.</p>
     <form class="product-form" id="scan-product-form">
-      <div>
-        <button class="secondary" id="scan-camera-open" type="button">Open camera</button>
+      <div class="scan-camera-toolbar">
+        <button id="scan-camera-open" type="button">Open camera</button>
+        <button id="scan-torch" type="button" aria-pressed="false" aria-describedby="scan-torch-status">Flashlight</button>
       </div>
+      <p id="scan-torch-status" class="scan-camera-hint" role="status"></p>
       <div class="scan-camera" id="scan-camera" hidden>
         <div class="scan-camera-toolbar">
-          <button id="scan-torch" type="button" aria-pressed="false" aria-describedby="scan-torch-status" disabled>Flash</button>
           <button id="scan-camera-close" type="button">Close camera</button>
         </div>
         <video id="scan-video" autoplay muted playsinline aria-label="Live camera view"></video>
@@ -340,7 +341,6 @@ footer{margin-top:16px;color:var(--muted)}
           <button class="primary" id="scan-read" type="button" disabled>Scan label</button>
           <button class="secondary" id="scan-pack" type="button" disabled>Pack photo</button>
         </div>
-        <p id="scan-torch-status" class="scan-camera-hint" role="status"></p>
       </div>
       <p id="scan-status" role="status"></p>
       <details id="scan-ocr-details" hidden>
@@ -3185,5 +3185,5 @@ renderLog();
 renderSavedMeals();
 renderSavedRecipes();
 </script>
-<script src="product-scanner.js?v=live-camera-2"></script>
+<script src="product-scanner.js?v=live-camera-3"></script>
 </html>
