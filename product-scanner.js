@@ -11,6 +11,8 @@
   const closeCamera = byId('scan-camera-close');
   const read = byId('scan-read');
   const takePack = byId('scan-pack');
+  const torch = byId('scan-torch');
+  const torchStatus = byId('scan-torch-status');
   const status = byId('scan-status');
   const ocrDetails = byId('scan-ocr-details');
   const ocrText = byId('scan-ocr-text');
@@ -34,6 +36,7 @@
   let stream;
   let cameraSession = 0;
   let busy = false;
+  let torchPending = false;
   let ocrLibrary;
   const database = new Promise((resolve, reject) => {
     if (!('indexedDB' in window)) return reject(new Error('Browser storage unavailable'));
@@ -71,11 +74,49 @@
     read.disabled = takePack.disabled = !ready || busy;
   }
 
+  function syncTorch() {
+    const track = stream?.getVideoTracks()[0];
+    const capability = track?.getCapabilities?.().torch;
+    const available = capability === true || Array.isArray(capability) && capability.includes(true);
+    torch.disabled = !available || torchPending;
+    if (track && !available) {
+      torchStatus.textContent = 'Flash is unavailable for this camera in this browser.';
+    }
+  }
+
+  torch.addEventListener('click', async () => {
+    const track = stream?.getVideoTracks()[0];
+    if (!track || torch.disabled) return;
+    const session = cameraSession;
+    const enabled = torch.getAttribute('aria-pressed') !== 'true';
+    torchPending = true;
+    syncTorch();
+    try {
+      await track.applyConstraints({ advanced: [{ torch: enabled }] });
+      if (session !== cameraSession) return;
+      const actual = track.getSettings?.().torch;
+      if (typeof actual === 'boolean' && actual !== enabled) throw new Error('Flash setting was not applied');
+      torch.setAttribute('aria-pressed', String(enabled));
+      torchStatus.textContent = enabled ? 'Flash on' : 'Flash off';
+    } catch {
+      if (session === cameraSession) torchStatus.textContent = 'Could not change the flash. Try again.';
+    } finally {
+      if (session === cameraSession) {
+        torchPending = false;
+        syncTorch();
+      }
+    }
+  });
+
   function stopCamera() {
     ++cameraSession;
     stream?.getTracks().forEach(track => track.stop());
     stream = null;
     video.srcObject = null;
+    torchPending = false;
+    torch.disabled = true;
+    torch.setAttribute('aria-pressed', 'false');
+    torchStatus.textContent = '';
     camera.hidden = true;
     openCamera.disabled = busy;
     cameraReady();
@@ -109,9 +150,10 @@
         });
       }
       video.srcObject = stream;
+      syncTorch();
       await video.play();
       if (session !== cameraSession) return;
-      status.textContent = 'Line up the nutrition panel, then tap Scan label. To save a picture of the packet, tap Take pack photo.';
+      status.textContent = 'Line up the nutrition panel, then tap Scan label. To save a picture of the packet, tap Pack photo.';
       cameraReady();
     } catch (error) {
       if (session !== cameraSession) return;

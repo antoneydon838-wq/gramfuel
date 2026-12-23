@@ -140,11 +140,21 @@ footer{margin-top:16px;color:var(--muted)}
 .product-card summary{display:flex;align-items:center;gap:12px}
 .product-card img,.product-photo{width:76px;height:76px;object-fit:cover;border-radius:8px;background:var(--ink)}
 .product-card summary span{min-width:0;overflow-wrap:anywhere}
-.scan-camera{display:grid;gap:10px}
+#scan-camera-open,.scan-camera-controls button,.scan-camera-toolbar button{min-height:44px;padding:9px 14px;font-weight:750}
+#scan-camera-open{background:var(--red);color:var(--ink);border-radius:10px}
+#scan-camera-open:disabled{opacity:.55;cursor:default}
+.scan-camera{display:grid;gap:10px;padding:10px;background:var(--ink);border:1px solid var(--line);border-radius:14px}
 .scan-camera[hidden]{display:none}
-.scan-camera video{display:block;width:100%;max-height:65vh;background:#101011;border:1px solid var(--line);border-radius:10px;object-fit:contain}
-.scan-camera-controls{display:flex;flex-wrap:wrap;gap:8px}
-.scan-camera-controls .primary{width:auto;margin:0}
+.scan-camera video{display:block;width:100%;max-height:62vh;background:#101011;border:1px solid var(--line);border-radius:9px;object-fit:contain}
+.scan-camera-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.scan-camera-toolbar button{background:#282429;color:inherit;border:1px solid var(--line);border-radius:9px}
+.scan-camera-toolbar button[aria-pressed="true"]{background:#ffe092;color:#231810;border-color:#ffe092}
+.scan-camera-toolbar button:disabled{opacity:.55;cursor:default}
+.scan-camera-controls{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:8px}
+.scan-camera-controls .primary{width:100%;margin:0}
+.scan-camera-controls .secondary{border:1px solid var(--line)}
+.scan-camera-hint{margin:0;font-size:.84rem}
+.scan-camera-hint:empty{display:none}
 .product-ocr-text{white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
 <main>
@@ -321,12 +331,16 @@ footer{margin-top:16px;color:var(--muted)}
         <button class="secondary" id="scan-camera-open" type="button">Open camera</button>
       </div>
       <div class="scan-camera" id="scan-camera" hidden>
+        <div class="scan-camera-toolbar">
+          <button id="scan-torch" type="button" aria-pressed="false" aria-describedby="scan-torch-status" disabled>Flash</button>
+          <button id="scan-camera-close" type="button">Close camera</button>
+        </div>
         <video id="scan-video" autoplay muted playsinline aria-label="Live camera view"></video>
         <div class="scan-camera-controls">
           <button class="primary" id="scan-read" type="button" disabled>Scan label</button>
-          <button class="secondary" id="scan-pack" type="button" disabled>Take pack photo</button>
-          <button class="secondary" id="scan-camera-close" type="button">Close camera</button>
+          <button class="secondary" id="scan-pack" type="button" disabled>Pack photo</button>
         </div>
+        <p id="scan-torch-status" class="scan-camera-hint" role="status"></p>
       </div>
       <p id="scan-status" role="status"></p>
       <details id="scan-ocr-details" hidden>
@@ -3171,5 +3185,5 @@ renderLog();
 renderSavedMeals();
 renderSavedRecipes();
 </script>
-<script src="product-scanner.js?v=live-camera-1"></script>
+<script src="product-scanner.js?v=live-camera-2"></script>
 </html>
