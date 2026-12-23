@@ -130,6 +130,17 @@ footer{margin-top:16px;color:var(--muted)}
 #recent-buttons{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .ingredient-button{margin-top:8px}
 .ingredient-button:disabled,.secondary:disabled{opacity:.48;cursor:default}
+
+.product-form{display:grid;gap:12px}
+.product-form label,.product-portion label{display:block}
+.product-form input,.product-form select{max-width:100%;margin-top:6px}
+.product-form input[type=text],.product-form select,.product-portion select{display:block;width:100%;padding:10px;background:var(--ink);color:inherit;border:1px solid var(--line);border-radius:8px;font:inherit}
+.product-form input[type=file]{display:block;color:var(--muted);font:inherit}
+.product-nutrients{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.product-card summary{display:flex;align-items:center;gap:12px}
+.product-card img,.product-photo{width:76px;height:76px;object-fit:cover;border-radius:8px;background:var(--ink)}
+.product-card summary span{min-width:0;overflow-wrap:anywhere}
+.product-ocr-text{white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
 <main>
   <header>
@@ -157,6 +168,7 @@ footer{margin-top:16px;color:var(--muted)}
     <nav class="dashboard-links" aria-label="Tracking">
       <a href="#history">History</a>
       <a href="#recipe">Recipes</a>
+      <a id="scan-product-link" href="#scan-product">Scan product</a>
       <a href="#saved-recipes-title">Saved recipes</a>
       <a href="#saved-meals-title">Saved meals</a>
     </nav>
@@ -295,6 +307,75 @@ footer{margin-top:16px;color:var(--muted)}
       <p id="goal-status" role="status"></p>
     </form>
   </details>
+
+  <details class="panel dashboard-panel" id="scan-product">
+    <summary>Scan a nutrition label</summary>
+    <p>Photograph the nutrition panel straight on. Check the values against the packet before saving.</p>
+    <form class="product-form" id="scan-product-form">
+      <label>Nutrition label photo
+        <input id="scan-label-photo" type="file" accept="image/*" capture="environment">
+      </label>
+      <button class="secondary" id="scan-read" type="button" disabled>Read label</button>
+      <p id="scan-status" role="status"></p>
+      <details id="scan-ocr-details" hidden>
+        <summary>Read text from photo</summary>
+        <pre id="scan-ocr-text" class="product-ocr-text"></pre>
+      </details>
+      <label>Product name
+        <input id="scan-name" type="text" maxlength="120" required placeholder="e.g. Woolworths Greek yoghurt">
+      </label>
+      <label>Front-of-pack photo (optional)
+        <input id="scan-pack-photo" type="file" accept="image/*" capture="environment">
+      </label>
+      <img id="scan-preview" class="product-photo" alt="Selected product photo" hidden>
+      <div class="product-nutrients">
+        <label>Label basis
+          <select id="scan-basis"><option value="g">100 g</option><option value="mL">100 mL</option></select>
+        </label>
+        <label>Energy unit
+          <select id="scan-energy-unit"><option value="kj">kJ</option><option value="kcal">kcal</option></select>
+        </label>
+        <label>Energy per 100
+          <input id="scan-energy" type="number" min="0" step="any" inputmode="decimal">
+        </label>
+        <label>Energy per serving
+          <input id="scan-serving-energy" type="number" min="0" step="any" inputmode="decimal">
+        </label>
+        <label>Serving size (<span id="scan-serving-unit">g</span>)
+          <input id="scan-serving-size" type="number" min="0" step="any" inputmode="decimal">
+        </label>
+        <label>Protein per 100 (optional)
+          <input id="scan-protein" type="number" min="0" max="100" step="any" inputmode="decimal">
+        </label>
+        <label>Fat per 100 (optional)
+          <input id="scan-fat" type="number" min="0" max="100" step="any" inputmode="decimal">
+        </label>
+      </div>
+      <button class="primary" type="submit">Save product</button>
+    </form>
+  </details>
+  <section class="panel dashboard-panel" aria-labelledby="saved-products-title">
+    <h2 id="saved-products-title" tabindex="-1">Saved products</h2>
+    <p id="saved-products-empty">Save a label to reuse it later on this browser.</p>
+    <div id="saved-products-list"></div>
+    <p id="saved-products-status" role="status"></p>
+  </section>
+  <template id="saved-product-card">
+    <details class="saved-meal product-card">
+      <summary><img loading="lazy" alt="" hidden><span></span></summary>
+      <p class="product-rates"></p>
+      <form class="product-portion">
+        <label><span class="product-weight-label"></span>
+          <input type="number" min="0" step="any" inputmode="decimal" required>
+        </label>
+        <p class="product-estimate" role="status"></p>
+        <div class="meal-actions">
+          <button class="primary" disabled>Log portion</button>
+          <button class="remove" type="button">Remove product</button>
+        </div>
+      </form>
+    </details>
+  </template>
   <footer><details><summary>Nutrition sources</summary><p>Use the preparation that matches the weight you measured. Use the edible weight and match the entry’s trimming details. Weigh eggs without their shells. For plain air-fried potatoes, use the raw entry if weighed before cooking, or the closest baked entry for a cooked weight. Use the packet label for packaged chips. For plain prawns, leave out the shell, head and any tail you do not eat. Add any oil or sauce separately. US cut names can differ from Australian ones. Plain air-fried salmon can use the closest dry-heat entry. Match canned salmon to the weight with or without liquid. The food catalogs come from the <a href="https://fdc.nal.usda.gov/download-datasets/">USDA SR Legacy dataset</a>.
     USDA FoodData Central references for <a href="https://fdc.nal.usda.gov/food-details/171077/nutrients">raw breast</a>, <a href="https://fdc.nal.usda.gov/food-details/171477/nutrients">roasted breast</a> and <a href="https://fdc.nal.usda.gov/food-details/171478/nutrients">stewed breast (used for simmered)</a>, <a href="https://fdc.nal.usda.gov/food-details/174030/nutrients">raw beef mince</a> and <a href="https://fdc.nal.usda.gov/food-details/171794/nutrients">pan-browned beef mince</a>.</p><p>Fresh fruit, vegetable and meat data adapted from Food Standards Australia New Zealand, <a href="https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/data-files">Australian Food Composition Database, Release 3</a> and <a href="https://www.foodstandards.gov.au/science-data/food-nutrient-databases/ausnut/food-nutrients">AUSNUT 2023</a>, under the <a href="https://www.foodstandards.gov.au/science-data/monitoringnutrients/afcd/datauserlicenceagreement">FSANZ Data User Licence Agreement</a>. GramFuel selected the entries, shortened names and portion descriptions, and converts kJ to kcal. The extract is based on Australian data, which may not be appropriate for use in other countries.</p><p>There are limitations associated with food composition databases. Food composition data used in the database or databases may represent an average of the nutrient content of a particular sample of foods and ingredients, determined at a particular time. The nutrient composition of foods and ingredients can vary substantially between batches and brands because of a number of factors, including changes in season, processing practices and ingredient source, and methods of calculation.</p></details></footer>
 </main>
@@ -2551,7 +2632,7 @@ function renderSavedMeals() {
     const mealForm = document.createElement('form');
     const weights = meal.portions.map(entry => {
       const label = document.createElement('label');
-      label.textContent = portionName(entry) + ' (' + (foods[entry.prep]?.unit || 'g') + ')';
+      label.textContent = portionName(entry) + ' (' + (foods[entry.prep]?.unit || entry.unit || 'g') + ')';
       const input = document.createElement('input');
       input.type = 'number';
       input.step = 'any';
@@ -2624,7 +2705,7 @@ function renderLog() {
     const tick = document.createElement('input');
     tick.type = 'checkbox';
     tick.checked = !excludedPortions.has(entry);
-    tick.setAttribute('aria-label', 'Include ' + portionName(entry) + ', ' + format.format(weight) + ' ' + (foods[prep]?.unit || 'g') + ' in saved meal');
+    tick.setAttribute('aria-label', 'Include ' + portionName(entry) + ', ' + format.format(weight) + ' ' + (foods[prep]?.unit || entry.unit || 'g') + ' in saved meal');
     tick.addEventListener('change', () => {
       if (tick.checked) excludedPortions.delete(entry);
       else excludedPortions.add(entry);
@@ -2632,7 +2713,7 @@ function renderLog() {
     });
     selection.append(tick, info);
     const details = document.createElement('small');
-    const unit = foods[prep]?.unit || 'g';
+    const unit = foods[prep]?.unit || entry.unit || 'g';
     details.textContent = format.format(weight) + ' ' + unit + ' · ' + portionProtein(entry);
     const fat = portionFat(entry);
     if (fat) details.textContent += ' · ' + fat;
@@ -2849,7 +2930,7 @@ function renderHistory() {
     const detail = document.createElement('small');
     const energy = document.createElement('strong');
     name.textContent = portionName(entry);
-    detail.textContent = format.format(entry.weight) + ' ' + (foods[entry.prep]?.unit || 'g') + ' · ' + portionProtein(entry);
+    detail.textContent = format.format(entry.weight) + ' ' + (foods[entry.prep]?.unit || entry.unit || 'g') + ' · ' + portionProtein(entry);
     energy.textContent = calorieTotal([entry]);
     name.append(detail);
     row.append(name, energy);
@@ -2927,7 +3008,7 @@ function renderRecipe() {
     const row = document.createElement('li');
     const text = document.createElement('span');
     const remove = document.createElement('button');
-    text.textContent = portionName(entry) + ' · ' + format.format(entry.weight) + ' ' + (foods[entry.prep]?.unit || 'g');
+    text.textContent = portionName(entry) + ' · ' + format.format(entry.weight) + ' ' + (foods[entry.prep]?.unit || entry.unit || 'g');
     remove.type = 'button';
     remove.className = 'remove';
     remove.textContent = 'Remove';
@@ -3081,4 +3162,5 @@ renderLog();
 renderSavedMeals();
 renderSavedRecipes();
 </script>
+<script src="product-scanner.js"></script>
 </html>
