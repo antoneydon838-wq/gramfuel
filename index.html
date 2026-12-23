@@ -140,6 +140,11 @@ footer{margin-top:16px;color:var(--muted)}
 .product-card summary{display:flex;align-items:center;gap:12px}
 .product-card img,.product-photo{width:76px;height:76px;object-fit:cover;border-radius:8px;background:var(--ink)}
 .product-card summary span{min-width:0;overflow-wrap:anywhere}
+.scan-camera{display:grid;gap:10px}
+.scan-camera[hidden]{display:none}
+.scan-camera video{display:block;width:100%;max-height:65vh;background:#101011;border:1px solid var(--line);border-radius:10px;object-fit:contain}
+.scan-camera-controls{display:flex;flex-wrap:wrap;gap:8px}
+.scan-camera-controls .primary{width:auto;margin:0}
 .product-ocr-text{white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
 <main>
@@ -310,12 +315,19 @@ footer{margin-top:16px;color:var(--muted)}
 
   <details class="panel dashboard-panel" id="scan-product">
     <summary>Scan a nutrition label</summary>
-    <p>Photograph the nutrition panel straight on. Check the values against the packet before saving.</p>
+    <p>Open the camera and point it at the nutrition panel. Keep the serving and per-100 columns in view.</p>
     <form class="product-form" id="scan-product-form">
-      <label>Nutrition label photo
-        <input id="scan-label-photo" type="file" accept="image/*" capture="environment">
-      </label>
-      <button class="secondary" id="scan-read" type="button" disabled>Read label</button>
+      <div>
+        <button class="secondary" id="scan-camera-open" type="button">Open camera</button>
+      </div>
+      <div class="scan-camera" id="scan-camera" hidden>
+        <video id="scan-video" autoplay muted playsinline aria-label="Live camera view"></video>
+        <div class="scan-camera-controls">
+          <button class="primary" id="scan-read" type="button" disabled>Scan label</button>
+          <button class="secondary" id="scan-pack" type="button" disabled>Take pack photo</button>
+          <button class="secondary" id="scan-camera-close" type="button">Close camera</button>
+        </div>
+      </div>
       <p id="scan-status" role="status"></p>
       <details id="scan-ocr-details" hidden>
         <summary>Read text from photo</summary>
@@ -323,9 +335,6 @@ footer{margin-top:16px;color:var(--muted)}
       </details>
       <label>Product name
         <input id="scan-name" type="text" maxlength="120" required placeholder="e.g. Woolworths Greek yoghurt">
-      </label>
-      <label>Front-of-pack photo (optional)
-        <input id="scan-pack-photo" type="file" accept="image/*" capture="environment">
       </label>
       <img id="scan-preview" class="product-photo" alt="Selected product photo" hidden>
       <div class="product-nutrients">
@@ -3162,5 +3171,5 @@ renderLog();
 renderSavedMeals();
 renderSavedRecipes();
 </script>
-<script src="product-scanner.js"></script>
+<script src="product-scanner.js?v=live-camera-1"></script>
 </html>

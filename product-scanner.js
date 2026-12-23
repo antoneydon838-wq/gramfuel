@@ -4,10 +4,13 @@
   const byId = id => document.getElementById(id);
   const panel = byId('scan-product');
   const form = byId('scan-product-form');
-  const labelPhoto = byId('scan-label-photo');
-  const packPhoto = byId('scan-pack-photo');
   const photoPreview = byId('scan-preview');
+  const camera = byId('scan-camera');
+  const video = byId('scan-video');
+  const openCamera = byId('scan-camera-open');
+  const closeCamera = byId('scan-camera-close');
   const read = byId('scan-read');
+  const takePack = byId('scan-pack');
   const status = byId('scan-status');
   const ocrDetails = byId('scan-ocr-details');
   const ocrText = byId('scan-ocr-text');
@@ -26,6 +29,11 @@
   const saveButton = form.querySelector('button[type="submit"]');
 
   let previewURL;
+  let labelImage;
+  let packImage;
+  let stream;
+  let cameraSession = 0;
+  let busy = false;
   let ocrLibrary;
   const database = new Promise((resolve, reject) => {
     if (!('indexedDB' in window)) return reject(new Error('Browser storage unavailable'));
@@ -51,20 +59,101 @@
 
   function updatePhotoPreview() {
     if (previewURL) URL.revokeObjectURL(previewURL);
-    const file = packPhoto.files[0] || labelPhoto.files[0];
+    const file = packImage || labelImage;
     previewURL = file ? URL.createObjectURL(file) : null;
     photoPreview.hidden = !previewURL;
     if (previewURL) photoPreview.src = previewURL;
     else photoPreview.removeAttribute('src');
   }
 
-  labelPhoto.addEventListener('change', () => {
-    read.disabled = !labelPhoto.files.length;
-    ocrDetails.hidden = true;
-    status.textContent = '';
-    updatePhotoPreview();
+  function cameraReady() {
+    const ready = Boolean(stream && video.readyState >= 2 && video.videoWidth);
+    read.disabled = takePack.disabled = !ready || busy;
+  }
+
+  function stopCamera() {
+    ++cameraSession;
+    stream?.getTracks().forEach(track => track.stop());
+    stream = null;
+    video.srcObject = null;
+    camera.hidden = true;
+    openCamera.disabled = busy;
+    cameraReady();
+  }
+
+  openCamera.addEventListener('click', async () => {
+    if (busy || openCamera.disabled) return;
+    if (!navigator.mediaDevices?.getUserMedia) {
+      status.textContent = 'This browser cannot open the camera. You can enter the label values below.';
+      return;
+    }
+    const session = ++cameraSession;
+    camera.hidden = false;
+    openCamera.disabled = true;
+    status.textContent = 'Allow camera access to start scanning.';
+    try {
+      const next = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+      });
+      if (session !== cameraSession) {
+        next.getTracks().forEach(track => track.stop());
+        return;
+      }
+      stream = next;
+      for (const track of stream.getVideoTracks()) {
+        track.addEventListener('ended', () => {
+          if (session !== cameraSession) return;
+          stopCamera();
+          status.textContent = 'The camera stopped. Reopen it to scan again.';
+        });
+      }
+      video.srcObject = stream;
+      await video.play();
+      if (session !== cameraSession) return;
+      status.textContent = 'Line up the nutrition panel, then tap Scan label. To save a picture of the packet, tap Take pack photo.';
+      cameraReady();
+    } catch (error) {
+      if (session !== cameraSession) return;
+      stopCamera();
+      status.textContent = error.name === 'NotAllowedError'
+        ? 'Camera access was blocked. Allow it in your browser settings, then tap Open camera again.'
+        : 'The camera could not open. You can try again or enter the label values below.';
+    }
   });
-  packPhoto.addEventListener('change', updatePhotoPreview);
+
+  video.addEventListener('loadeddata', cameraReady);
+  video.addEventListener('playing', cameraReady);
+  closeCamera.addEventListener('click', () => {
+    stopCamera();
+    status.textContent = 'Camera closed.';
+    openCamera.focus();
+  });
+  panel.addEventListener('toggle', () => { if (!panel.open) stopCamera(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && !camera.hidden) stopCamera(); });
+  window.addEventListener('pagehide', stopCamera);
+
+  function captureFrame() {
+    if (!stream || video.readyState < 2 || !video.videoWidth || !video.videoHeight) return Promise.resolve(null);
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext('2d').drawImage(video, 0, 0);
+    return new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.94));
+  }
+
+  takePack.addEventListener('click', async () => {
+    const session = cameraSession;
+    const image = await captureFrame();
+    if (session !== cameraSession || busy) return;
+    if (!image) {
+      status.textContent = 'The frame could not be captured. Try again.';
+      return;
+    }
+    packImage = image;
+    updatePhotoPreview();
+    status.textContent = 'Pack photo captured. Point at the nutrition panel and tap Scan label.';
+  });
 
   function numeric(text) {
     const value = Number(text.replace(',', '.'));
@@ -131,15 +220,26 @@
   }
 
   read.addEventListener('click', async () => {
-    const file = labelPhoto.files[0];
-    if (!file) return;
-    read.disabled = labelPhoto.disabled = saveButton.disabled = true;
-    status.textContent = 'Reading the label on this device…';
+    if (read.disabled || busy) return;
+    const session = cameraSession;
+    busy = saveButton.disabled = true;
+    cameraReady();
     let worker;
     try {
+      const frame = await captureFrame();
+      if (session !== cameraSession) return;
+      if (!frame) {
+        status.textContent = 'The frame could not be captured. Try again.';
+        return;
+      }
+      labelImage = frame;
+      updatePhotoPreview();
+      stopCamera();
+      ocrDetails.hidden = true;
+      status.textContent = 'Reading the label on this device…';
       const library = await loadOCR();
       worker = await library.createWorker('eng');
-      const { data } = await worker.recognize(file);
+      const { data } = await worker.recognize(frame);
       ocrText.textContent = data.text.trim();
       ocrDetails.hidden = !ocrText.textContent;
       const result = readNutrition(data.text);
@@ -154,10 +254,12 @@
         ? 'Check the filled values against the label, then name and save the product.'
         : 'The energy columns could not be matched confidently. Enter the values from the label below.';
     } catch {
-      status.textContent = 'The scanner could not read this photo. Try another photo or enter the label values.';
+      status.textContent = 'The scanner could not read the label. Reopen the camera to try again or enter the values below.';
     } finally {
       if (worker) await worker.terminate().catch(() => {});
-      read.disabled = labelPhoto.disabled = saveButton.disabled = false;
+      busy = saveButton.disabled = false;
+      openCamera.disabled = !camera.hidden;
+      cameraReady();
     }
   });
 
@@ -201,12 +303,14 @@
       status.textContent = 'Enter a product name and energy per 100, or enter both energy per serving and serving size.';
       return;
     }
-    const file = packPhoto.files[0] || labelPhoto.files[0];
-    saveButton.disabled = read.disabled = true;
+    const file = packImage || labelImage;
+    busy = saveButton.disabled = true;
+    stopCamera();
     try {
       product.photo = await thumbnail(file);
       await productRequest('readwrite', store => store.add(product));
       form.reset();
+      labelImage = packImage = null;
       ocrDetails.hidden = true;
       status.textContent = '';
       byId('scan-serving-unit').textContent = basis.value;
@@ -215,10 +319,10 @@
       savedStatus.textContent = 'Saved ' + product.name + '.';
       list.querySelector('summary')?.focus();
     } catch {
-      status.textContent = 'Could not save this product. If the photo format is unsupported, try a JPEG or PNG.';
+      status.textContent = 'Could not save this product. Check that browser storage is available and try again.';
     } finally {
-      saveButton.disabled = false;
-      read.disabled = !labelPhoto.files.length;
+      busy = saveButton.disabled = false;
+      openCamera.disabled = false;
     }
   });
 
