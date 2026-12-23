@@ -145,16 +145,14 @@ footer{margin-top:16px;color:var(--muted)}
 #scan-camera-open:disabled{opacity:.55;cursor:default}
 .scan-camera{display:grid;gap:10px;padding:10px;background:var(--ink);border:1px solid var(--line);border-radius:14px}
 .scan-camera[hidden]{display:none}
-.scan-camera video{display:block;width:100%;max-height:62vh;background:#101011;border:1px solid var(--line);border-radius:9px;object-fit:contain}
+.scan-camera video{display:block;width:100%;height:68vh;height:68svh;max-height:760px;background:#101011;border-radius:9px;object-fit:cover}
+@media(max-width:660px){.scan-camera{margin-inline:-12px;padding:6px}.scan-camera video{height:68vh;height:68svh}.scan-camera-controls{grid-template-columns:minmax(0,1fr) auto}}
 .scan-camera-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .scan-camera-toolbar button{background:#282429;color:inherit;border:1px solid var(--line);border-radius:9px}
-.scan-camera-toolbar button[aria-pressed="true"]{background:#ffe092;color:#231810;border-color:#ffe092}
 .scan-camera-toolbar button:disabled{opacity:.55;cursor:default}
 .scan-camera-controls{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:8px}
 .scan-camera-controls .primary{width:100%;margin:0}
 .scan-camera-controls .secondary{border:1px solid var(--line)}
-.scan-camera-hint{margin:0;font-size:.84rem}
-.scan-camera-hint:empty{display:none}
 .product-ocr-text{white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
 <main>
@@ -325,20 +323,18 @@ footer{margin-top:16px;color:var(--muted)}
 
   <details class="panel dashboard-panel" id="scan-product">
     <summary>Scan a nutrition label</summary>
-    <p>Open the camera and point it at the nutrition panel. Keep the serving and per-100 columns in view.</p>
+    <p>Fit the full nutrition panel in the preview, then tap Take label photo. GramFuel reads the photo automatically.</p>
     <form class="product-form" id="scan-product-form">
       <div class="scan-camera-toolbar">
         <button id="scan-camera-open" type="button">Open camera</button>
-        <button id="scan-torch" type="button" aria-pressed="false" aria-describedby="scan-torch-status">Flashlight</button>
       </div>
-      <p id="scan-torch-status" class="scan-camera-hint" role="status"></p>
       <div class="scan-camera" id="scan-camera" hidden>
         <div class="scan-camera-toolbar">
           <button id="scan-camera-close" type="button">Close camera</button>
         </div>
         <video id="scan-video" autoplay muted playsinline aria-label="Live camera view"></video>
         <div class="scan-camera-controls">
-          <button class="primary" id="scan-read" type="button" disabled>Scan label</button>
+          <button class="primary" id="scan-read" type="button" disabled>Take label photo</button>
           <button class="secondary" id="scan-pack" type="button" disabled>Pack photo</button>
         </div>
       </div>
@@ -374,6 +370,26 @@ footer{margin-top:16px;color:var(--muted)}
           <input id="scan-fat" type="number" min="0" max="100" step="any" inputmode="decimal">
         </label>
       </div>
+      <details id="scan-extra-details">
+        <summary>More nutrition facts per 100 g or 100 mL</summary>
+        <div class="product-nutrients">
+          <label>Saturated fat (g)
+            <input id="scan-saturated" type="number" min="0" max="100" step="any" inputmode="decimal">
+          </label>
+          <label>Carbohydrate (g)
+            <input id="scan-carbs" type="number" min="0" max="100" step="any" inputmode="decimal">
+          </label>
+          <label>Sugars (g)
+            <input id="scan-sugars" type="number" min="0" max="100" step="any" inputmode="decimal">
+          </label>
+          <label>Dietary fibre (g)
+            <input id="scan-fibre" type="number" min="0" max="100" step="any" inputmode="decimal">
+          </label>
+          <label>Sodium (mg)
+            <input id="scan-sodium" type="number" min="0" step="any" inputmode="decimal">
+          </label>
+        </div>
+      </details>
       <button class="primary" type="submit">Save product</button>
     </form>
   </details>
@@ -387,6 +403,11 @@ footer{margin-top:16px;color:var(--muted)}
     <details class="saved-meal product-card">
       <summary><img loading="lazy" alt="" hidden><span></span></summary>
       <p class="product-rates"></p>
+      <p class="product-facts" hidden></p>
+      <details class="product-label-transcript" hidden>
+        <summary>Text read from label</summary>
+        <pre class="product-ocr-text"></pre>
+      </details>
       <form class="product-portion">
         <label><span class="product-weight-label"></span>
           <input type="number" min="0" step="any" inputmode="decimal" required>
@@ -3185,5 +3206,5 @@ renderLog();
 renderSavedMeals();
 renderSavedRecipes();
 </script>
-<script src="product-scanner.js?v=live-camera-4"></script>
+<script src="product-scanner.js?v=live-camera-5"></script>
 </html>

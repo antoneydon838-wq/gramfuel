@@ -11,8 +11,6 @@
   const closeCamera = byId('scan-camera-close');
   const read = byId('scan-read');
   const takePack = byId('scan-pack');
-  const torch = byId('scan-torch');
-  const torchStatus = byId('scan-torch-status');
   const status = byId('scan-status');
   const ocrDetails = byId('scan-ocr-details');
   const ocrText = byId('scan-ocr-text');
@@ -24,6 +22,14 @@
   const servingSize = byId('scan-serving-size');
   const protein = byId('scan-protein');
   const fat = byId('scan-fat');
+  const extraDetails = byId('scan-extra-details');
+  const extraNutrients = [
+    { key: 'saturated', label: 'saturated fat', unit: 'g', row: /^(?:[-–—•]\s*)?(?:fat\s*[,]?\s*)?saturated\b/i },
+    { key: 'carbs', label: 'carbohydrate', unit: 'g', row: /^(?:total\s+|available\s+)?carbohydrates?\b/i },
+    { key: 'sugars', label: 'sugars', unit: 'g', row: /^(?:[-–—•]\s*)?(?:total\s+)?sugars?\b/i },
+    { key: 'fibre', label: 'fibre', unit: 'g', row: /^(?:dietary\s+|total\s+)?fib(?:re|er)\b/i },
+    { key: 'sodium', label: 'sodium', unit: 'mg', row: /^sodium\b/i }
+  ];
   const list = byId('saved-products-list');
   const empty = byId('saved-products-empty');
   const savedStatus = byId('saved-products-status');
@@ -36,7 +42,6 @@
   let stream;
   let cameraSession = 0;
   let busy = false;
-  let torchPending = false;
   let ocrLibrary;
   const database = new Promise((resolve, reject) => {
     if (!('indexedDB' in window)) return reject(new Error('Browser storage unavailable'));
@@ -74,72 +79,19 @@
     read.disabled = takePack.disabled = !ready || busy;
   }
 
-  function syncTorch() {
-    const track = stream?.getVideoTracks()[0];
-    const capability = track?.getCapabilities?.().torch;
-    const available = capability === true || Array.isArray(capability) && capability.includes(true);
-    torch.disabled = busy || torchPending || (!track ? !camera.hidden : !available);
-    if (track && !available) {
-      torchStatus.textContent = 'This browser cannot control the flashlight for this camera. Try Chrome or Safari directly, or light the label separately.';
-    }
-  }
-
-  torch.addEventListener('click', () => stream ? toggleTorch() : startCamera(true));
-
-  async function toggleTorch() {
-    const track = stream?.getVideoTracks()[0];
-    if (!track || torch.disabled) return;
-    const session = cameraSession;
-    const enabled = torch.getAttribute('aria-pressed') !== 'true';
-    torchPending = true;
-    syncTorch();
-    try {
-      // An advanced constraint can be ignored. Try a required constraint first.
-      try {
-        await track.applyConstraints({ torch: { exact: enabled } });
-      } catch {
-        if (session !== cameraSession) return;
-      }
-      if (session !== cameraSession) return;
-      if (track.getSettings?.().torch !== enabled) {
-        await track.applyConstraints({ advanced: [{ torch: enabled }] });
-      }
-      if (session !== cameraSession) return;
-      const actual = track.getSettings?.().torch;
-      if (actual !== enabled) {
-        torch.setAttribute('aria-pressed', String(actual === true));
-        torchStatus.textContent = 'Could not confirm the flashlight. If there is no light, try Chrome or Safari directly, or light the label separately.';
-        return;
-      }
-      torch.setAttribute('aria-pressed', String(actual));
-      torchStatus.textContent = actual ? 'Flashlight on' : 'Flashlight off';
-    } catch {
-      if (session === cameraSession) torchStatus.textContent = 'The browser could not switch the flashlight. Try lighting the label separately.';
-    } finally {
-      if (session === cameraSession) {
-        torchPending = false;
-        syncTorch();
-      }
-    }
-  }
-
   function stopCamera() {
     ++cameraSession;
     stream?.getTracks().forEach(track => track.stop());
     stream = null;
     video.srcObject = null;
-    torchPending = false;
-    torch.disabled = busy;
-    torch.setAttribute('aria-pressed', 'false');
-    torchStatus.textContent = '';
     camera.hidden = true;
     openCamera.disabled = busy;
     cameraReady();
   }
 
-  openCamera.addEventListener('click', () => startCamera(false));
+  openCamera.addEventListener('click', startCamera);
 
-  async function startCamera(withTorch) {
+  async function startCamera() {
     if (busy || openCamera.disabled) return;
     if (!navigator.mediaDevices?.getUserMedia) {
       status.textContent = 'This browser cannot open the camera. You can enter the label values below.';
@@ -148,7 +100,6 @@
     const session = ++cameraSession;
     camera.hidden = false;
     openCamera.disabled = true;
-    syncTorch();
     status.textContent = 'Allow camera access to start scanning.';
     try {
       const next = await navigator.mediaDevices.getUserMedia({
@@ -168,12 +119,10 @@
         });
       }
       video.srcObject = stream;
-      syncTorch();
       await video.play();
       if (session !== cameraSession) return;
-      status.textContent = 'Line up the nutrition panel, then tap Scan label. To save a picture of the packet, tap Pack photo.';
+      status.textContent = 'Fit the nutrition panel in the preview, then tap Take label photo. To save a picture of the packet, tap Pack photo.';
       cameraReady();
-      if (withTorch) await toggleTorch();
     } catch (error) {
       if (session !== cameraSession) return;
       stopCamera();
@@ -197,9 +146,15 @@
   function captureFrame() {
     if (!stream || video.readyState < 2 || !video.videoWidth || !video.videoHeight) return Promise.resolve(null);
     const canvas = document.createElement('canvas');
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    canvas.getContext('2d').drawImage(video, 0, 0);
+    // Match the center crop shown by object-fit: cover in the live preview.
+    const width = video.videoWidth;
+    const height = video.videoHeight;
+    const ratio = video.clientWidth && video.clientHeight ? video.clientWidth / video.clientHeight : width / height;
+    canvas.width = Math.min(width, Math.round(height * ratio));
+    canvas.height = Math.min(height, Math.round(width / ratio));
+    canvas.getContext('2d').drawImage(video,
+      (width - canvas.width) / 2, (height - canvas.height) / 2, canvas.width, canvas.height,
+      0, 0, canvas.width, canvas.height);
     return new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.94));
   }
 
@@ -213,7 +168,7 @@
     }
     packImage = image;
     updatePhotoPreview();
-    status.textContent = 'Pack photo captured. Point at the nutrition panel and tap Scan label.';
+    status.textContent = 'Pack photo captured. Point at the nutrition panel and tap Take label photo.';
   });
 
   function numeric(text) {
@@ -237,7 +192,7 @@
     function quantities(row, units) {
       const pattern = new RegExp('(<\\s*)?(\\d+(?:[.,]\\d+| \\d{3})?)\\s*(' + units + ')\\b', 'gi');
       return Array.from(row.matchAll(pattern), match => ({
-        amount: match[1] ? undefined : numeric(/^(?:kj|kcal|cal)$/i.test(match[3]) ? match[2].replace(/(?<=\d)[, ](?=\d{3}$)/, '') : match[2]),
+        amount: match[1] ? undefined : numeric(/^(?:kj|kcal|cal|mg)$/i.test(match[3]) ? match[2].replace(/(?<=\d)[, ](?=\d{3}$)/, '') : match[2]),
         unit: /^(?:cal|kcal)$/i.test(match[3]) ? 'kcal' : match[3].toLowerCase()
       }));
     }
@@ -260,6 +215,12 @@
     for (const [key, title] of [['protein', /^protein\b/i], ['fat', /^(?:total\s+fat|fat\s*[,–-]?\s*total)\b/i]]) {
       const pair = rowValues(title, 'g');
       if (pair.length === 2 && pair[perIndex].amount <= 100) out[key] = pair[perIndex].amount;
+    }
+    for (const { key, row, unit } of extraNutrients) {
+      const pair = rowValues(row, unit);
+      if (pair.length !== 2) continue;
+      const amount = pair[perIndex].amount;
+      if (amount !== undefined && (unit === 'mg' || amount <= 100)) out[key] = amount;
     }
     return out;
   }
@@ -297,6 +258,7 @@
       updatePhotoPreview();
       stopCamera();
       ocrDetails.hidden = true;
+      ocrText.textContent = '';
       status.textContent = 'Reading the label on this device…';
       const library = await loadOCR();
       worker = await library.createWorker('eng');
@@ -311,6 +273,8 @@
         [servingSize, result.servingSize], [protein, result.protein], [fat, result.fat]]) {
         field.value = value ?? '';
       }
+      for (const { key } of extraNutrients) byId('scan-' + key).value = result[key] ?? '';
+      extraDetails.open = extraNutrients.some(({ key }) => result[key] !== undefined);
       status.textContent = result.energy !== undefined
         ? 'Check the filled values against the label, then name and save the product.'
         : 'The energy columns could not be matched confidently. Enter the values from the label below.';
@@ -320,7 +284,6 @@
       if (worker) await worker.terminate().catch(() => {});
       busy = saveButton.disabled = false;
       openCamera.disabled = !camera.hidden;
-      syncTorch();
       cameraReady();
     }
   });
@@ -352,7 +315,12 @@
       name: name.value.trim(), unit: basis.value, rate,
       kcalServing: Number.isFinite(kcalServing) ? kcalServing : null,
       servingSize: size > 0 ? size : null,
-      proteinPer100: protein.valueAsNumber, fatPer100: fat.valueAsNumber
+      proteinPer100: protein.valueAsNumber, fatPer100: fat.valueAsNumber,
+      extra: Object.fromEntries(extraNutrients.flatMap(({ key }) => {
+        const value = byId('scan-' + key).valueAsNumber;
+        return Number.isFinite(value) ? [[key, value]] : [];
+      })),
+      transcript: ocrText.textContent.slice(0, 12000)
     };
     return product.name && Number.isFinite(rate) && rate >= 0 ? product : null;
   }
@@ -374,6 +342,8 @@
       form.reset();
       labelImage = packImage = null;
       ocrDetails.hidden = true;
+      ocrText.textContent = '';
+      extraDetails.open = false;
       status.textContent = '';
       byId('scan-serving-unit').textContent = basis.value;
       updatePhotoPreview();
@@ -385,9 +355,18 @@
     } finally {
       busy = saveButton.disabled = false;
       openCamera.disabled = false;
-      syncTorch();
     }
   });
+
+  function nutritionFacts(product, amount) {
+    const fields = [
+      { label: 'protein', unit: 'g', value: product.proteinPer100 },
+      { label: 'fat', unit: 'g', value: product.fatPer100 },
+      ...extraNutrients.map(({ key, label, unit }) => ({ label, unit, value: product.extra?.[key] }))
+    ];
+    return fields.filter(({ value }) => Number.isFinite(value))
+      .map(({ label, unit, value }) => format.format(value * (amount / 100)) + ' ' + unit + ' ' + label);
+  }
 
   async function renderProducts() {
     const products = await productRequest('readonly', store => store.getAll());
@@ -409,6 +388,15 @@
         lines.push(format.format(Math.round(declaredServing)) + ' kcal per serving' + size);
       }
       card.querySelector('.product-rates').textContent = lines.join(' · ');
+      const facts = card.querySelector('.product-facts');
+      const perHundred = nutritionFacts(product, 100);
+      facts.hidden = !perHundred.length;
+      if (perHundred.length) facts.textContent = 'Per 100 ' + product.unit + ' · ' + perHundred.join(' · ');
+      const transcript = card.querySelector('.product-label-transcript');
+      if (product.transcript) {
+        transcript.hidden = false;
+        transcript.querySelector('pre').textContent = product.transcript;
+      }
       const portion = card.querySelector('form');
       const amount = portion.querySelector('input');
       const estimate = portion.querySelector('.product-estimate');
@@ -419,7 +407,7 @@
         const entry = { prep: 'label', name: product.name, weight: amount.valueAsNumber,
           rate: product.rate, unit: product.unit, proteinPer100: product.proteinPer100, fatPer100: product.fatPer100 };
         const valid = validLogEntry(entry);
-        estimate.textContent = valid ? calorieTotal([entry]) + ' · ' + portionProtein(entry) : '';
+        estimate.textContent = valid ? [calorieTotal([entry]), ...nutritionFacts(product, entry.weight)].join(' · ') : '';
         logButton.disabled = !valid;
         return valid ? entry : null;
       }
