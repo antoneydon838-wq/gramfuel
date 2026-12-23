@@ -157,6 +157,7 @@ footer{margin-top:16px;color:var(--muted)}
     <nav class="dashboard-links" aria-label="Tracking">
       <a href="#history">History</a>
       <a href="#recipe">Recipes</a>
+      <a href="#saved-recipes-title">Saved recipes</a>
       <a href="#saved-meals-title">Saved meals</a>
     </nav>
   </section>
@@ -248,9 +249,33 @@ footer{margin-top:16px;color:var(--muted)}
       <label for="serving-weight">Serving weight (g)</label>
       <input id="serving-weight" type="number" min="0" step="any" inputmode="decimal" required>
       <p id="recipe-estimate" role="status"></p>
-      <button class="primary" id="recipe-add" disabled>Add recipe serving to log</button>
+      <div class="meal-actions">
+        <button class="primary" id="recipe-add" disabled>Add recipe serving to log</button>
+        <button class="secondary" id="recipe-save" type="button" disabled>Save batch</button>
+      </div>
     </form>
   </details>
+  <section class="panel dashboard-panel" aria-labelledby="saved-recipes-title">
+    <h2 id="saved-recipes-title" tabindex="-1">Saved recipes</h2>
+    <p id="saved-recipes-empty">Save a batch to log servings later.</p>
+    <div id="saved-recipes-list"></div>
+    <p id="saved-recipe-status" role="status"></p>
+  </section>
+  <template id="saved-recipe-card">
+    <details class="saved-meal">
+      <summary></summary>
+      <form>
+        <label>Serving weight (g)
+          <input type="number" min="0" step="any" inputmode="decimal" required>
+        </label>
+        <p class="saved-recipe-estimate" role="status"></p>
+        <div class="meal-actions">
+          <button class="primary" disabled>Log serving</button>
+          <button class="remove" type="button">Remove recipe</button>
+        </div>
+      </form>
+    </details>
+  </template>
   <details class="panel dashboard-panel" id="history">
     <summary>Food log history</summary>
     <label for="history-date">Log date</label>
@@ -2871,6 +2896,22 @@ const recipeList = document.querySelector('#recipe-ingredients');
 const recipeStatus = document.querySelector('#recipe-status');
 const recipeEstimate = document.querySelector('#recipe-estimate');
 const recipeAdd = document.querySelector('#recipe-add');
+const recipeSave = document.querySelector('#recipe-save');
+const savedRecipesKey = 'gramfuel-saved-recipes-v1';
+const savedRecipesList = document.querySelector('#saved-recipes-list');
+const savedRecipesEmpty = document.querySelector('#saved-recipes-empty');
+const savedRecipeStatus = document.querySelector('#saved-recipe-status');
+const savedRecipeTemplate = document.querySelector('#saved-recipe-card');
+let savedRecipes = [];
+
+try {
+  const stored = JSON.parse(localStorage.getItem(savedRecipesKey));
+  if (Array.isArray(stored)) {
+    savedRecipes = stored.filter(batch => batch?.prep === 'recipe' && validLogEntry(batch));
+  }
+} catch {
+  showStorageNotice();
+}
 
 function addRecipeIngredient(entry) {
   if (!validLogEntry(entry)) return;
@@ -2902,31 +2943,121 @@ function renderRecipe() {
   updateRecipe();
 }
 
-function updateRecipe() {
+function getRecipeBatch() {
   const batch = batchWeight.valueAsNumber;
-  const weight = servingWeight.valueAsNumber;
-  recipeAdd.disabled = true;
-  recipeEstimate.textContent = '';
-  if (!recipeIngredients.length || !(batch > 0) || !(weight > 0)) return null;
-  if (weight > batch) {
-    recipeEstimate.textContent = 'The serving must weigh less than or the same as the finished batch.';
-    return null;
-  }
+  if (!recipeIngredients.length || !(batch > 0)) return null;
   const rate = recipeIngredients.reduce((sum, entry) => sum + calories(entry), 0) / batch * 100;
   const protein = recipeIngredients.map(proteinAmount);
-  const entry = { prep: 'recipe', name: recipeName.value.trim() || 'Cooked-batch recipe', rate, weight };
+  const entry = { prep: 'recipe', name: recipeName.value.trim() || 'Cooked-batch recipe', rate, weight: batch };
   if (protein.some(amount => amount !== null)) {
     entry.proteinPer100 = protein.reduce((sum, amount) => sum + (amount ?? 0), 0) / batch * 100;
     entry.partialProtein = protein.includes(null);
   }
-  if (!validLogEntry(entry) || rate > 900 || entry.proteinPer100 > 100) {
+  return entry;
+}
+
+function servingFromBatch(batch, weight) {
+  if (!(weight > 0) || weight > batch.weight) return null;
+  const serving = { ...batch, weight };
+  return validLogEntry(serving) ? serving : null;
+}
+
+function updateRecipe() {
+  const batch = getRecipeBatch();
+  const valid = validLogEntry(batch) && batch.rate <= 900 && !(batch.proteinPer100 > 100);
+  recipeSave.disabled = !valid;
+  recipeAdd.disabled = true;
+  recipeEstimate.textContent = '';
+  if (!batch) return null;
+  if (!valid) {
     recipeEstimate.textContent = 'Check the finished batch weight and ingredient amounts.';
     return null;
   }
-  recipeEstimate.textContent = calorieTotal([entry]) + ' · ' + portionProtein(entry);
-  recipeAdd.disabled = false;
+  const weight = servingWeight.valueAsNumber;
+  if (weight > batch.weight) {
+    recipeEstimate.textContent = 'The serving must weigh less than or the same as the finished batch.';
+    return null;
+  }
+  const entry = servingFromBatch(batch, weight);
+  if (entry) {
+    recipeEstimate.textContent = calorieTotal([entry]) + ' · ' + portionProtein(entry);
+    recipeAdd.disabled = false;
+  }
   return entry;
 }
+
+function storeRecipes(next) {
+  try {
+    localStorage.setItem(savedRecipesKey, JSON.stringify(next));
+    savedRecipes = next;
+    return true;
+  } catch {
+    savedRecipeStatus.textContent = 'This browser could not save your changes.';
+    return false;
+  }
+}
+
+function renderSavedRecipes() {
+  savedRecipesList.replaceChildren();
+  savedRecipesEmpty.hidden = savedRecipes.length > 0;
+  for (const batch of savedRecipes) {
+    const card = savedRecipeTemplate.content.firstElementChild.cloneNode(true);
+    const summary = card.querySelector('summary');
+    const form = card.querySelector('form');
+    const weight = form.querySelector('input');
+    const estimate = form.querySelector('.saved-recipe-estimate');
+    const submit = form.querySelector('.primary');
+    const remove = form.querySelector('.remove');
+    summary.textContent = batch.name + ' · ' + format.format(batch.weight) + ' g batch';
+    weight.max = batch.weight;
+    remove.setAttribute('aria-label', 'Remove recipe ' + batch.name);
+    const update = () => {
+      const serving = servingFromBatch(batch, weight.valueAsNumber);
+      submit.disabled = !serving;
+      estimate.textContent = serving ? calorieTotal([serving]) + ' · ' + portionProtein(serving)
+        : weight.validity.rangeOverflow ? 'Enter a serving no larger than the finished batch.' : '';
+      return serving;
+    };
+    weight.addEventListener('input', update);
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const serving = update();
+      if (!serving) return;
+      addPortion(serving);
+      savedRecipeStatus.textContent = 'Added ' + batch.name + ' to today’s log.';
+      weight.value = '';
+      update();
+      weight.focus();
+    });
+    remove.addEventListener('click', () => {
+      if (!storeRecipes(savedRecipes.filter(recipe => recipe !== batch))) return;
+      renderSavedRecipes();
+      savedRecipeStatus.textContent = 'Removed ' + batch.name + ' from saved recipes.';
+      (savedRecipesList.querySelector('summary') || document.querySelector('#saved-recipes-title')).focus();
+    });
+    savedRecipesList.append(card);
+  }
+}
+
+recipeSave.addEventListener('click', () => {
+  updateRecipe();
+  if (recipeSave.disabled) return;
+  const batch = getRecipeBatch();
+  const duplicate = savedRecipes.find(recipe => recipe.name === batch.name && recipe.weight === batch.weight
+    && recipe.rate === batch.rate && recipe.proteinPer100 === batch.proteinPer100
+    && recipe.partialProtein === batch.partialProtein);
+  if (duplicate) {
+    recipeStatus.textContent = 'This batch is already in Saved recipes.';
+    return;
+  }
+  if (!storeRecipes([batch, ...savedRecipes])) {
+    recipeStatus.textContent = 'This browser could not save your recipe.';
+    return;
+  }
+  renderSavedRecipes();
+  savedRecipeStatus.textContent = 'Saved ' + batch.name + '.';
+  savedRecipesList.querySelector('summary').focus();
+});
 
 addIngredient.addEventListener('click', () => {
   if (!addIngredient.disabled) addRecipeIngredient({ prep: selectedPrep, weight: grams.valueAsNumber });
@@ -2948,5 +3079,6 @@ updateEstimate();
 updateLabelEstimate();
 renderLog();
 renderSavedMeals();
+renderSavedRecipes();
 </script>
 </html>
