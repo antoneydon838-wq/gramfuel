@@ -116,6 +116,20 @@ output{font-family:var(--display);font-variant-numeric:tabular-nums}
 .log-actions .remove{margin-top:4px;background:transparent;color:var(--muted);font-size:.8rem;padding:5px 0 5px 8px}
 footer{margin-top:16px;color:var(--muted)}
 #portion-protein,#label-protein-result{font-weight:700;color:inherit}
+
+.dashboard-links{display:flex;flex-wrap:wrap;gap:0 16px}
+#daily-protein{margin:6px 0 0}
+.dashboard-panel{margin-top:16px}
+.dashboard-panel summary{cursor:pointer;font-weight:700}
+.dashboard-panel input{max-width:28rem}
+.dashboard-panel label{display:block;margin-top:12px}
+.dashboard-panel .primary{margin-top:12px;width:auto}
+#history-list li{align-items:flex-start}
+#recent-foods{margin:12px 0}
+#recent-foods button,.ingredient-button,.secondary{padding:8px 12px;background:#2c2528;color:inherit}
+#recent-buttons{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.ingredient-button{margin-top:8px}
+.ingredient-button:disabled,.secondary:disabled{opacity:.48;cursor:default}
 </style>
 <main>
   <header>
@@ -136,10 +150,15 @@ footer{margin-top:16px;color:var(--muted)}
   </header>
   <section class="total" aria-labelledby="total-title">
     <div>
-      <h2 id="total-title">Total logged</h2>
+      <h2 id="total-title">Today’s calories</h2>
       <strong id="total" aria-live="polite">0 kcal</strong>
+      <p id="daily-protein" aria-live="polite">0 g protein</p>
     </div>
-    <a href="#saved-meals-title">Saved meals</a>
+    <nav class="dashboard-links" aria-label="Tracking">
+      <a href="#history">History</a>
+      <a href="#recipe">Recipes</a>
+      <a href="#saved-meals-title">Saved meals</a>
+    </nav>
   </section>
   <div class="grid">
     <section class="panel" aria-labelledby="portion">
@@ -147,6 +166,10 @@ footer{margin-top:16px;color:var(--muted)}
       <form id="calculator">
         <label for="search">Search food</label>
         <input id="search" type="search" placeholder="e.g. chicken breast" autocomplete="off" aria-controls="matches">
+        <div id="recent-foods" hidden>
+          <small>Recent foods</small>
+          <div id="recent-buttons"></div>
+        </div>
         <p id="search-status" role="status" hidden></p>
         <ul id="matches" class="search-results" aria-label="Matching foods" tabindex="0"></ul>
         <div id="selected-food" hidden>
@@ -164,6 +187,7 @@ footer{margin-top:16px;color:var(--muted)}
           <a id="food-source" hidden>View USDA entry</a>
         </div>
         <button class="primary" id="add" disabled>Add to log</button>
+        <button class="ingredient-button" id="add-ingredient" type="button" disabled>Add to recipe</button>
       </form>
       <details class="label-calculator">
         <summary>Use my nutrition label</summary>
@@ -190,6 +214,7 @@ footer{margin-top:16px;color:var(--muted)}
             <span id="label-fat-result" aria-live="polite"></span>
           </div>
           <button class="primary" id="label-add" disabled>Add label portion to log</button>
+          <button class="ingredient-button" id="label-ingredient" type="button" disabled>Add label portion to recipe</button>
         </form>
       </details>
       <p id="notice" role="status" hidden></p>
@@ -210,6 +235,41 @@ footer{margin-top:16px;color:var(--muted)}
       </section>
     </section>
   </div>
+  <details class="panel dashboard-panel" id="recipe">
+    <summary>Cooked-batch recipe calculator</summary>
+    <p>Use <strong>Add to recipe</strong> for each ingredient, including any oil or sauce you keep. Weigh the finished batch without the container, then enter the weight of your serving.</p>
+    <p id="recipe-status" role="status"></p>
+    <ul id="recipe-ingredients" aria-label="Recipe ingredients"></ul>
+    <form id="recipe-form">
+      <label for="recipe-name">Recipe name (optional)</label>
+      <input id="recipe-name" type="search" maxlength="100" placeholder="e.g. Chicken and rice">
+      <label for="batch-weight">Finished batch weight (g)</label>
+      <input id="batch-weight" type="number" min="0" step="any" inputmode="decimal" required>
+      <label for="serving-weight">Serving weight (g)</label>
+      <input id="serving-weight" type="number" min="0" step="any" inputmode="decimal" required>
+      <p id="recipe-estimate" role="status"></p>
+      <button class="primary" id="recipe-add" disabled>Add recipe serving to log</button>
+    </form>
+  </details>
+  <details class="panel dashboard-panel" id="history">
+    <summary>Food log history</summary>
+    <label for="history-date">Log date</label>
+    <select id="history-date"></select>
+    <p id="history-summary" role="status"></p>
+    <ul id="history-list"></ul>
+  </details>
+  <details class="panel dashboard-panel">
+    <summary>Daily goals</summary>
+    <p>Leave either goal blank to hide it.</p>
+    <form id="goals-form">
+      <label for="goal-kcal">Calories (kcal)</label>
+      <input id="goal-kcal" type="number" min="1" step="1" inputmode="numeric">
+      <label for="goal-protein">Protein (g)</label>
+      <input id="goal-protein" type="number" min="1" step="1" inputmode="numeric">
+      <button class="primary">Save goals</button>
+      <p id="goal-status" role="status"></p>
+    </form>
+  </details>
   <footer><details><summary>Nutrition sources</summary><p>Use the preparation that matches the weight you measured. Use the edible weight and match the entry’s trimming details. Weigh eggs without their shells. For plain air-fried potatoes, use the raw entry if weighed before cooking, or the closest baked entry for a cooked weight. Use the packet label for packaged chips. For plain prawns, leave out the shell, head and any tail you do not eat. Add any oil or sauce separately. US cut names can differ from Australian ones. Plain air-fried salmon can use the closest dry-heat entry. Match canned salmon to the weight with or without liquid. The food catalogs come from the <a href="https://fdc.nal.usda.gov/download-datasets/">USDA SR Legacy dataset</a>.
     USDA FoodData Central references for <a href="https://fdc.nal.usda.gov/food-details/171077/nutrients">raw breast</a>, <a href="https://fdc.nal.usda.gov/food-details/171477/nutrients">roasted breast</a> and <a href="https://fdc.nal.usda.gov/food-details/171478/nutrients">stewed breast (used for simmered)</a>, <a href="https://fdc.nal.usda.gov/food-details/174030/nutrients">raw beef mince</a> and <a href="https://fdc.nal.usda.gov/food-details/171794/nutrients">pan-browned beef mince</a>.</p><p>Fresh fruit, vegetable and meat data adapted from Food Standards Australia New Zealand, <a href="https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/data-files">Australian Food Composition Database, Release 3</a> and <a href="https://www.foodstandards.gov.au/science-data/food-nutrient-databases/ausnut/food-nutrients">AUSNUT 2023</a>, under the <a href="https://www.foodstandards.gov.au/science-data/monitoringnutrients/afcd/datauserlicenceagreement">FSANZ Data User Licence Agreement</a>. GramFuel selected the entries, shortened names and portion descriptions, and converts kJ to kcal. The extract is based on Australian data, which may not be appropriate for use in other countries.</p><p>There are limitations associated with food composition databases. Food composition data used in the database or databases may represent an average of the nutrient content of a particular sample of foods and ingredients, determined at a particular time. The nutrient composition of foods and ingredients can vary substantially between batches and brands because of a number of factors, including changes in season, processing practices and ingredient source, and methods of calculation.</p></details></footer>
 </main>
@@ -2281,13 +2341,29 @@ const mealStatus = document.querySelector('#meal-status');
 const mealStorageKey = 'gramfuel-saved-meals-v1';
 const excludedPortions = new WeakSet();
 let log = [];
+let allEntries = [];
+let activeDay = localDay();
+let goals = {};
+const recipeIngredients = [];
+const recent = document.querySelector('#recent-foods');
+const recentButtons = document.querySelector('#recent-buttons');
+const addIngredient = document.querySelector('#add-ingredient');
+const labelIngredient = document.querySelector('#label-ingredient');
+const dailyProtein = document.querySelector('#daily-protein');
+const historyDate = document.querySelector('#history-date');
+const historyList = document.querySelector('#history-list');
+const historySummary = document.querySelector('#history-summary');
+const goalsKey = 'gramfuel-goals-v1';
+const goalKcal = document.querySelector('#goal-kcal');
+const goalProtein = document.querySelector('#goal-protein');
 let meals = [];
 let selectedPrep = null;
 
 try {
   const saved = JSON.parse(localStorage.getItem(storageKey));
   if (Array.isArray(saved)) {
-    log = saved.filter(validLogEntry);
+    allEntries = saved.filter(validLogEntry);
+    log = allEntries.filter(entry => entry.day === activeDay);
   }
 } catch {
   showStorageNotice();
@@ -2303,9 +2379,22 @@ try {
   showStorageNotice();
 }
 
+function localDay(date = new Date()) {
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+    .map(value => String(value).padStart(2, '0')).join('-');
+}
+
+function refreshDay() {
+  const day = localDay();
+  if (day === activeDay) return;
+  activeDay = day;
+  log = allEntries.filter(entry => entry.day === activeDay);
+  renderLog();
+}
+
 function validLogEntry(entry) {
   return entry && Number.isFinite(entry.weight) && entry.weight > 0
-    && (Object.hasOwn(foods, entry.prep) || (entry.prep === 'label'
+    && (Object.hasOwn(foods, entry.prep) || (['label', 'recipe'].includes(entry.prep)
       && typeof entry.name === 'string' && Number.isFinite(entry.rate) && entry.rate >= 0))
     && Number.isFinite(calories(entry));
 }
@@ -2330,10 +2419,20 @@ function labelEntry() {
     && Number.isFinite(calories(entry)) ? entry : null;
 }
 
-function portionProtein({ prep, weight, proteinPer100 }) {
+function proteinAmount({ prep, weight, proteinPer100 }) {
   const per100 = Object.hasOwn(foods, prep) ? catalogProtein(foods[prep]) : proteinPer100;
   const amount = (weight / 100) * per100;
-  if (!Number.isFinite(amount) || per100 < 0 || per100 > 100) return 'Protein unavailable';
+  return Number.isFinite(amount) && per100 >= 0 && per100 <= 100 ? amount : null;
+}
+
+function portionProtein(entry) {
+  const amount = proteinAmount(entry);
+  if (amount === null) return 'Protein unavailable';
+  const prefix = entry.partialProtein ? 'At least ' : '';
+  return prefix + proteinText(amount);
+}
+
+function proteinText(amount) {
   if (amount > 0 && amount < 0.01) return '<0.01 g protein';
   return format.format(amount) + ' g protein';
 }
@@ -2348,7 +2447,7 @@ function updateLabelEstimate() {
   labelResult.textContent = entry ? format.format(Math.round(calories(entry))) + ' kcal' : '—';
   labelFatResult.textContent = entry ? portionFat(entry) : '';
   labelProteinResult.textContent = entry ? portionProtein(entry) : '';
-  labelAdd.disabled = !entry;
+  labelAdd.disabled = labelIngredient.disabled = !entry;
 }
 
 function updateEstimate() {
@@ -2357,7 +2456,7 @@ function updateEstimate() {
     rate.textContent = '';
     portionProteinResult.textContent = '';
     foodSource.hidden = true;
-    add.disabled = true;
+    add.disabled = addIngredient.disabled = true;
     return;
   }
   const prep = selectedPrep;
@@ -2372,12 +2471,12 @@ function updateEstimate() {
   foodSource.hidden = false;
   const unit = food.unit || 'g';
   rate.textContent = format.format(food.rate) + ' kcal per 100 ' + unit + ' · ' + (food.rate / 100).toFixed(2) + ' kcal/' + unit;
-  add.disabled = !valid;
+  add.disabled = addIngredient.disabled = !valid;
 }
 
 function saveLog() {
   try {
-    localStorage.setItem(storageKey, JSON.stringify(log));
+    localStorage.setItem(storageKey, JSON.stringify(allEntries));
   } catch {
     showStorageNotice();
   }
@@ -2444,7 +2543,7 @@ function renderSavedMeals() {
     const logMeal = document.createElement('button');
     logMeal.type = 'submit';
     logMeal.className = 'primary';
-    logMeal.textContent = 'Add meal to log';
+    logMeal.textContent = 'Log again';
     const removeMeal = document.createElement('button');
     removeMeal.type = 'button';
     removeMeal.className = 'remove';
@@ -2484,8 +2583,10 @@ function renderLog() {
   entries.replaceChildren();
   empty.hidden = log.length > 0;
   updateMealSelection();
-  const sum = log.reduce((value, entry) => value + calories(entry), 0);
-  total.textContent = format.format(Math.round(sum)) + ' kcal';
+  total.textContent = calorieTotal(log) + (goals.kcal ? ' / ' + format.format(goals.kcal) + ' kcal goal' : '');
+  dailyProtein.textContent = proteinTotal(log) + (goals.protein ? ' / ' + format.format(goals.protein) + ' g goal' : '');
+  renderHistoryDates();
+  renderRecent();
 
   log.forEach((entry, index) => {
     const { prep, weight } = entry;
@@ -2517,6 +2618,7 @@ function renderLog() {
     remove.textContent = 'Remove';
     remove.setAttribute('aria-label', 'Remove ' + format.format(weight) + ' ' + unit + ' of ' + name.toLowerCase());
     remove.addEventListener('click', () => {
+      allEntries.splice(allEntries.indexOf(entry), 1);
       log.splice(index, 1);
       saveLog();
       renderLog();
@@ -2533,6 +2635,50 @@ function renderLog() {
   });
 }
 
+function selectFood({ prep, food, display }) {
+  selectedPrep = prep;
+  recent.hidden = true;
+  search.value = display.title;
+  selectedName.textContent = display.title;
+  selectedDescription.textContent = display.details;
+  selectedSource.querySelector('summary').textContent = food.sourceLabel === 'View nutrition reference' ? 'Nutrition reference details' : food.source ? 'Nutrition label details' : 'Full USDA description';
+  selectedOriginal.textContent = [food.name, food.preparation, food.labelEnergy].filter(Boolean).join(' · ');
+  selectedSource.open = false;
+  selectedFood.hidden = false;
+  searchStatus.hidden = true;
+  matches.replaceChildren();
+  const unit = food.unit || 'g';
+  if (unit !== portionUnit) grams.value = '';
+  portionUnit = unit;
+  portionLabel.textContent = unit === 'mL' ? 'Volume in mL' : 'Weight in grams';
+  grams.disabled = false;
+  updateEstimate();
+  grams.focus();
+}
+
+function renderRecent() {
+  recentButtons.replaceChildren();
+  recent.hidden = Boolean(search.value.trim());
+  if (recent.hidden) return;
+  const used = new Set();
+  for (const { prep } of allEntries) {
+    if (!Object.hasOwn(foods, prep) || used.has(prep)) continue;
+    const match = searchableFoods.find(food => food.prep === prep);
+    if (!match) continue;
+    used.add(prep);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = [match.display.title, match.display.details].filter(Boolean).join(' · ');
+    button.addEventListener('click', () => {
+      grams.value = '';
+      selectFood(match);
+    });
+    recentButtons.append(button);
+    if (used.size === 3) break;
+  }
+  recent.hidden = !used.size;
+}
+
 function updateSearch() {
   selectedPrep = null;
   selectedFood.hidden = true;
@@ -2543,6 +2689,7 @@ function updateSearch() {
   const query = /\bbass\b/.test(typed) ? typed.replace(/\bstripped\b/g, 'striped') : typed;
   searchStatus.hidden = true;
   updateEstimate();
+  renderRecent();
   if (!query) return;
 
   const words = query.split(/\s+/);
@@ -2578,25 +2725,7 @@ function updateSearch() {
       choice.append(detail);
     }
     choice.title = food.name;
-    choice.addEventListener('click', () => {
-      selectedPrep = prep;
-      search.value = display.title;
-      selectedName.textContent = display.title;
-      selectedDescription.textContent = display.details;
-      selectedSource.querySelector('summary').textContent = food.sourceLabel === 'View nutrition reference' ? 'Nutrition reference details' : food.source ? 'Nutrition label details' : 'Full USDA description';
-      selectedOriginal.textContent = [food.name, food.preparation, food.labelEnergy].filter(Boolean).join(' · ');
-      selectedSource.open = false;
-      selectedFood.hidden = false;
-      searchStatus.hidden = true;
-      matches.replaceChildren();
-      const unit = food.unit || 'g';
-      if (unit !== portionUnit) grams.value = '';
-      portionUnit = unit;
-      portionLabel.textContent = unit === 'mL' ? 'Volume in mL' : 'Weight in grams';
-      grams.disabled = false;
-      updateEstimate();
-      grams.focus();
-    });
+    choice.addEventListener('click', () => selectFood({ prep, food, display }));
     item.append(choice);
     matches.append(item);
   }
@@ -2645,10 +2774,175 @@ function addPortion(entry) {
 }
 
 function addPortions(portions) {
-  log = portions.concat(log);
+  refreshDay();
+  const dated = portions.map(entry => ({ ...entry, day: activeDay }));
+  allEntries = dated.concat(allEntries);
+  log = dated.concat(log);
   saveLog();
   renderLog();
 }
+
+function calorieTotal(portions) {
+  return format.format(Math.round(portions.reduce((sum, entry) => sum + calories(entry), 0))) + ' kcal';
+}
+
+function proteinTotal(portions) {
+  const amounts = portions.map(proteinAmount);
+  const known = amounts.some(amount => amount !== null);
+  if (portions.length && !known) return 'Protein unavailable';
+  const total = amounts.reduce((sum, amount) => sum + (amount ?? 0), 0);
+  const partial = amounts.includes(null) || portions.some(entry => entry.partialProtein);
+  return partial ? 'Known protein · ' + proteinText(total) : proteinText(total);
+}
+
+function renderHistoryDates() {
+  const previous = historyDate.value;
+  const dates = [...new Set(allEntries.map(entry => entry.day || 'undated'))]
+    .filter(day => day !== activeDay).sort().reverse();
+  historyDate.replaceChildren();
+  for (const day of dates) {
+    const label = day === 'undated' ? 'Earlier entries without a date'
+      : new Date(day + 'T12:00:00').toLocaleDateString('en-AU', { dateStyle: 'medium' });
+    historyDate.add(new Option(label, day));
+  }
+  if (dates.includes(previous)) historyDate.value = previous;
+  historyDate.disabled = !dates.length;
+  renderHistory();
+}
+
+function renderHistory() {
+  historyList.replaceChildren();
+  if (!historyDate.value) {
+    historySummary.textContent = 'Past days will appear here.';
+    return;
+  }
+  const portions = allEntries.filter(entry => (entry.day || 'undated') === historyDate.value);
+  historySummary.textContent = calorieTotal(portions) + ' · ' + proteinTotal(portions);
+  for (const entry of portions) {
+    const row = document.createElement('li');
+    const name = document.createElement('span');
+    const detail = document.createElement('small');
+    const energy = document.createElement('strong');
+    name.textContent = portionName(entry);
+    detail.textContent = format.format(entry.weight) + ' ' + (foods[entry.prep]?.unit || 'g') + ' · ' + portionProtein(entry);
+    energy.textContent = calorieTotal([entry]);
+    name.append(detail);
+    row.append(name, energy);
+    historyList.append(row);
+  }
+}
+
+historyDate.addEventListener('change', renderHistory);
+for (const link of document.querySelectorAll('.dashboard-links a[href="#history"], .dashboard-links a[href="#recipe"]')) {
+  link.addEventListener('click', () => { document.querySelector(link.hash).open = true; });
+}
+document.addEventListener('visibilitychange', refreshDay);
+setInterval(refreshDay, 30000);
+
+try {
+  const stored = JSON.parse(localStorage.getItem(goalsKey));
+  if (Number.isSafeInteger(stored?.kcal) && stored.kcal > 0) goals.kcal = stored.kcal;
+  if (Number.isSafeInteger(stored?.protein) && stored.protein > 0) goals.protein = stored.protein;
+  goalKcal.value = goals.kcal ?? '';
+  goalProtein.value = goals.protein ?? '';
+} catch {
+  showStorageNotice();
+}
+
+document.querySelector('#goals-form').addEventListener('submit', event => {
+  event.preventDefault();
+  goals = { kcal: goalKcal.valueAsNumber || null, protein: goalProtein.valueAsNumber || null };
+  const status = document.querySelector('#goal-status');
+  try {
+    localStorage.setItem(goalsKey, JSON.stringify(goals));
+    status.textContent = 'Goals saved.';
+  } catch {
+    status.textContent = 'Goals are available until you close this page.';
+  }
+  renderLog();
+});
+
+const recipe = document.querySelector('#recipe');
+const recipeForm = document.querySelector('#recipe-form');
+const recipeName = document.querySelector('#recipe-name');
+const batchWeight = document.querySelector('#batch-weight');
+const servingWeight = document.querySelector('#serving-weight');
+const recipeList = document.querySelector('#recipe-ingredients');
+const recipeStatus = document.querySelector('#recipe-status');
+const recipeEstimate = document.querySelector('#recipe-estimate');
+const recipeAdd = document.querySelector('#recipe-add');
+
+function addRecipeIngredient(entry) {
+  if (!validLogEntry(entry)) return;
+  recipeIngredients.push(entry);
+  recipe.open = true;
+  renderRecipe();
+  recipeStatus.textContent = 'Added ' + portionName(entry) + '. ' + recipeIngredients.length + ' ingredients in recipe.';
+}
+
+function renderRecipe() {
+  recipeList.replaceChildren();
+  recipeIngredients.forEach((entry, index) => {
+    const row = document.createElement('li');
+    const text = document.createElement('span');
+    const remove = document.createElement('button');
+    text.textContent = portionName(entry) + ' · ' + format.format(entry.weight) + ' ' + (foods[entry.prep]?.unit || 'g');
+    remove.type = 'button';
+    remove.className = 'remove';
+    remove.textContent = 'Remove';
+    remove.setAttribute('aria-label', 'Remove ingredient ' + portionName(entry));
+    remove.addEventListener('click', () => {
+      recipeIngredients.splice(index, 1);
+      renderRecipe();
+      (recipeList.querySelectorAll('button')[index] || batchWeight).focus();
+    });
+    row.append(text, remove);
+    recipeList.append(row);
+  });
+  updateRecipe();
+}
+
+function updateRecipe() {
+  const batch = batchWeight.valueAsNumber;
+  const weight = servingWeight.valueAsNumber;
+  recipeAdd.disabled = true;
+  recipeEstimate.textContent = '';
+  if (!recipeIngredients.length || !(batch > 0) || !(weight > 0)) return null;
+  if (weight > batch) {
+    recipeEstimate.textContent = 'The serving must weigh less than or the same as the finished batch.';
+    return null;
+  }
+  const rate = recipeIngredients.reduce((sum, entry) => sum + calories(entry), 0) / batch * 100;
+  const protein = recipeIngredients.map(proteinAmount);
+  const entry = { prep: 'recipe', name: recipeName.value.trim() || 'Cooked-batch recipe', rate, weight };
+  if (protein.some(amount => amount !== null)) {
+    entry.proteinPer100 = protein.reduce((sum, amount) => sum + (amount ?? 0), 0) / batch * 100;
+    entry.partialProtein = protein.includes(null);
+  }
+  if (!validLogEntry(entry) || rate > 900 || entry.proteinPer100 > 100) {
+    recipeEstimate.textContent = 'Check the finished batch weight and ingredient amounts.';
+    return null;
+  }
+  recipeEstimate.textContent = calorieTotal([entry]) + ' · ' + portionProtein(entry);
+  recipeAdd.disabled = false;
+  return entry;
+}
+
+addIngredient.addEventListener('click', () => {
+  if (!addIngredient.disabled) addRecipeIngredient({ prep: selectedPrep, weight: grams.valueAsNumber });
+});
+labelIngredient.addEventListener('click', () => addRecipeIngredient(labelEntry()));
+recipeForm.addEventListener('input', updateRecipe);
+recipeForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const entry = updateRecipe();
+  if (!entry) return;
+  addPortion(entry);
+  recipeStatus.textContent = 'Added ' + portionName(entry) + ' to today’s log.';
+  servingWeight.value = '';
+  updateRecipe();
+  servingWeight.focus();
+});
 
 updateEstimate();
 updateLabelEstimate();
