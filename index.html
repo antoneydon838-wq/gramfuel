@@ -154,6 +154,18 @@ footer{margin-top:16px;color:var(--muted)}
 .scan-camera-controls .primary{width:100%;margin:0}
 .scan-camera-controls .secondary{border:1px solid var(--line)}
 .product-ocr-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.barcode-entry{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
+.barcode-entry button{min-height:42px}
+.scan-report{padding:14px;background:#211c20;border:1px solid var(--line);border-inline-start:3px solid var(--red);border-radius:10px}
+.scan-report h3{margin:0}
+.scan-report p{margin:8px 0}
+.scan-report ul{margin:0}
+.scan-report li{padding:5px 0}
+#scan-calories{font-weight:800;color:var(--red)}
+#scan-calories:empty,#scan-report-facts:empty{display:none}
+.scan-camera-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+#scan-barcode{grid-column:1/-1}
+@media(max-width:390px){.barcode-entry{grid-template-columns:1fr}}
 </style>
 <main>
   <header>
@@ -322,8 +334,8 @@ footer{margin-top:16px;color:var(--muted)}
   </details>
 
   <details class="panel dashboard-panel" id="scan-product">
-    <summary>Scan a nutrition label</summary>
-    <p>Fit the full nutrition panel in the preview, then tap Take label photo. GramFuel reads the photo automatically.</p>
+    <summary>Scan a food barcode or nutrition label</summary>
+    <p>Point the camera at a food barcode to look up the product, or take a photo of its nutrition label.</p>
     <form class="product-form" id="scan-product-form">
       <div class="scan-camera-toolbar">
         <button id="scan-camera-open" type="button">Open camera</button>
@@ -334,12 +346,25 @@ footer{margin-top:16px;color:var(--muted)}
         </div>
         <video id="scan-video" autoplay muted playsinline aria-label="Live camera view"></video>
         <div class="scan-camera-controls">
-          <button class="primary" id="scan-read" type="button" disabled>Take label photo</button>
+          <button class="primary" id="scan-barcode" type="button" disabled>Scan barcode</button>
+          <button class="secondary" id="scan-read" type="button" disabled>Take label photo</button>
           <button class="secondary" id="scan-pack" type="button" disabled>Pack photo</button>
         </div>
       </div>
+      <div class="barcode-entry">
+        <label>Barcode number
+          <input id="scan-barcode-number" type="text" inputmode="numeric" maxlength="18" autocomplete="off" placeholder="Digits under the barcode">
+        </label>
+        <button class="secondary" id="scan-barcode-lookup" type="button">Look up barcode</button>
+      </div>
       <p id="scan-status" role="status" tabindex="-1"></p>
-      <p id="scan-calories" aria-live="polite"></p>
+      <section class="scan-report" id="scan-report" aria-labelledby="scan-report-title" hidden>
+        <h3 id="scan-report-title">Scan assistant</h3>
+        <p id="scan-report-caption" aria-live="polite"></p>
+        <p id="scan-calories"></p>
+        <ul id="scan-report-facts"></ul>
+        <a id="scan-product-source" hidden>Product data and photo from Open Food Facts</a>
+      </section>
       <details id="scan-ocr-details" hidden>
         <summary>Read text from photo</summary>
         <pre id="scan-ocr-text" class="product-ocr-text"></pre>
@@ -425,6 +450,7 @@ footer{margin-top:16px;color:var(--muted)}
     <details class="saved-meal product-card">
       <summary><img loading="lazy" alt="" hidden><span></span></summary>
       <p class="product-rates"></p>
+      <a class="saved-product-source" hidden>Open Food Facts product source</a>
       <p class="product-facts" hidden></p>
       <p class="product-serving-facts" hidden></p>
       <details class="product-label-transcript" hidden>
@@ -3229,5 +3255,5 @@ renderLog();
 renderSavedMeals();
 renderSavedRecipes();
 </script>
-<script src="product-scanner.js?v=live-camera-6"></script>
+<script src="product-scanner.js?v=barcode-1"></script>
 </html>

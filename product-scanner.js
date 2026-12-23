@@ -10,6 +10,13 @@
   const openCamera = byId('scan-camera-open');
   const closeCamera = byId('scan-camera-close');
   const read = byId('scan-read');
+  const barcode = byId('scan-barcode');
+  const barcodeNumber = byId('scan-barcode-number');
+  const barcodeLookup = byId('scan-barcode-lookup');
+  const report = byId('scan-report');
+  const reportCaption = byId('scan-report-caption');
+  const reportFacts = byId('scan-report-facts');
+  const sourceLink = byId('scan-product-source');
   const takePack = byId('scan-pack');
   const status = byId('scan-status');
   const ocrDetails = byId('scan-ocr-details');
@@ -51,6 +58,9 @@
   let cameraSession = 0;
   let busy = false;
   let ocrLibrary;
+  let barcodeLibrary;
+  let sourceCode;
+  let sourcePhoto;
   const database = new Promise((resolve, reject) => {
     if (!('indexedDB' in window)) return reject(new Error('Browser storage unavailable'));
     const request = indexedDB.open('gramfuel-products', 1);
@@ -77,14 +87,15 @@
     if (previewURL) URL.revokeObjectURL(previewURL);
     const file = packImage || labelImage;
     previewURL = file ? URL.createObjectURL(file) : null;
-    photoPreview.hidden = !previewURL;
-    if (previewURL) photoPreview.src = previewURL;
+    const photo = previewURL || sourcePhoto;
+    photoPreview.hidden = !photo;
+    if (photo) photoPreview.src = photo;
     else photoPreview.removeAttribute('src');
   }
 
   function cameraReady() {
     const ready = Boolean(stream && video.readyState >= 2 && video.videoWidth);
-    read.disabled = takePack.disabled = !ready || busy;
+    read.disabled = takePack.disabled = barcode.disabled = !ready || busy;
   }
 
   function stopCamera() {
@@ -129,7 +140,7 @@
       video.srcObject = stream;
       await video.play();
       if (session !== cameraSession) return;
-      status.textContent = 'Fit the nutrition panel in the preview, then tap Take label photo. To save a picture of the packet, tap Pack photo.';
+      status.textContent = 'Line up the barcode and tap Scan barcode, or line up the nutrition panel and tap Take label photo.';
       cameraReady();
     } catch (error) {
       if (session !== cameraSession) return;
@@ -327,9 +338,13 @@
         : ocrText.textContent
           ? 'Some text was read, but the energy values could not be matched. Check the text below or retake the photo.'
           : 'No readable text was found. Fill the preview with the nutrition panel and retake the photo.';
+      showReport(hasEnergy(result)
+        ? 'I read these values from the label. Check the numbers before saving.'
+        : 'I couldn’t confirm the calories. Check the recognized text and fill in anything missing.');
       status.focus();
     } catch {
       status.textContent = 'The scanner could not read the label. Reopen the camera to try again or enter the values below.';
+      showReport('Try a sharper photo with the whole nutrition panel in view.');
     } finally {
       if (worker) await worker.terminate().catch(() => {});
       busy = saveButton.disabled = false;
@@ -337,6 +352,213 @@
       cameraReady();
     }
   });
+
+  function validBarcode(value) {
+    if (!/^(?:\d{8}|\d{12,14})$/.test(value)) return false;
+    const digits = [...value].map(Number);
+    const check = digits.pop();
+    const sum = digits.reverse().reduce((total, digit, index) => total + digit * (index % 2 ? 1 : 3), 0);
+    return (10 - sum % 10) % 10 === check;
+  }
+
+  function loadBarcodeLibrary() {
+    if (!barcodeLibrary) {
+      barcodeLibrary = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';
+        script.onload = () => window.ZXing ? resolve(window.ZXing) : reject(new Error('Barcode reader unavailable'));
+        script.onerror = () => { script.remove(); reject(new Error('Barcode reader unavailable')); };
+        document.head.append(script);
+      }).catch(error => {
+        barcodeLibrary = null;
+        throw error;
+      });
+    }
+    return barcodeLibrary;
+  }
+
+  async function decodeBarcode(frame) {
+    if (typeof BarcodeDetector === 'function') {
+      try {
+        const supported = await BarcodeDetector.getSupportedFormats();
+        const formats = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'itf'].filter(format => supported.includes(format));
+        if (formats.length) {
+          const results = await new BarcodeDetector({ formats }).detect(frame);
+          const match = results.find(result => validBarcode(result.rawValue));
+          if (match) return match.rawValue;
+        }
+      } catch {
+        // The JavaScript decoder also works in browsers without native detection.
+      }
+    }
+    const library = await loadBarcodeLibrary();
+    const bitmap = await createImageBitmap(frame);
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = bitmap.width;
+      canvas.height = bitmap.height;
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+      context.drawImage(bitmap, 0, 0);
+      const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+      const luminance = new Uint8ClampedArray(canvas.width * canvas.height);
+      for (let pixel = 0, offset = 0; pixel < luminance.length; pixel++, offset += 4) {
+        luminance[pixel] = (data[offset] + 2 * data[offset + 1] + data[offset + 2]) >> 2;
+      }
+      const source = new library.RGBLuminanceSource(luminance, canvas.width, canvas.height);
+      const reader = new library.MultiFormatReader();
+      reader.setHints(new Map([
+        [library.DecodeHintType.TRY_HARDER, true],
+        [library.DecodeHintType.POSSIBLE_FORMATS, ['EAN_13', 'EAN_8', 'UPC_A', 'UPC_E', 'ITF'].map(key => library.BarcodeFormat[key])]
+      ]));
+      const image = new library.BinaryBitmap(new library.HybridBinarizer(source));
+      for (const candidate of [image, ...(image.isRotateSupported() ? [image.rotateCounterClockwise()] : [])]) {
+        try {
+          const value = reader.decodeWithState(candidate).getText();
+          if (validBarcode(value)) return value;
+        } catch {
+          // A frame can have no readable barcode.
+        }
+      }
+    } finally {
+      bitmap.close();
+    }
+    return null;
+  }
+
+  async function lookupBarcode(code) {
+    if (!validBarcode(code)) {
+      status.textContent = 'Check the digits beneath the food barcode and try again.';
+      return;
+    }
+    barcodeNumber.value = code;
+    status.textContent = 'Looking up the barcode…';
+    const saved = (await productRequest('readonly', store => store.getAll()).catch(() => []))
+      .find(product => product.barcode === code);
+    if (saved) {
+      const card = list.querySelector('[data-product-id="' + saved.id + '"]');
+      if (card) {
+        card.open = true;
+        card.querySelector('summary').focus();
+        savedStatus.textContent = 'Already saved: ' + saved.name + '.';
+        status.textContent = '';
+        return;
+      }
+    }
+
+    const fields = 'product_name,brands,nutriments,serving_size,image_front_small_url';
+    const url = 'https://world.openfoodfacts.org/api/v2/product/' + code + '.json?fields=' + fields;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
+    let result;
+    try {
+      const response = await fetch(url, { signal: controller.signal });
+      if (response.status !== 404 && !response.ok) throw new Error('Lookup failed');
+      result = await response.json();
+    } catch {
+      status.textContent = 'The product database did not respond. Try again, or take a photo of the nutrition label.';
+      return;
+    } finally {
+      clearTimeout(timer);
+    }
+
+    const product = result.status === 1 ? result.product : null;
+    sourceCode = code;
+    sourcePhoto = trustedProductPhoto(product?.image_front_small_url);
+    labelImage = null;
+    ocrText.textContent = '';
+    ocrDetails.hidden = true;
+    form.querySelectorAll('input[type="number"]').forEach(input => { input.value = ''; });
+    basis.value = 'g';
+    nutrientBasis.value = 'hundred';
+    energyUnit.value = 'kcal';
+    name.value = [product?.brands?.split(',')[0], product?.product_name].filter(Boolean).join(' ').trim().slice(0, 120);
+    const serving = product?.serving_size?.match(/(\d+(?:[.,]\d+)?)\s*(ml|g)\b/i);
+    if (serving) {
+      servingSize.value = numeric(serving[1]) ?? '';
+      basis.value = serving[2].toLowerCase() === 'ml' ? 'mL' : 'g';
+    }
+    byId('scan-serving-unit').textContent = basis.value;
+    const facts = product?.nutriments || {};
+    const value = key => typeof facts[key] === 'number' && Number.isFinite(facts[key]) && facts[key] >= 0 ? facts[key] : undefined;
+    function energyInCalories(suffix) {
+      const kcal = value('energy-kcal_' + suffix);
+      const kj = value('energy-kj_' + suffix) ?? value('energy_' + suffix);
+      return kcal ?? (kj === undefined ? '' : kj / 4.184);
+    }
+    energy.value = energyInCalories('100g');
+    servingEnergy.value = energyInCalories('serving');
+    if (energy.value === '' && servingEnergy.value !== '') nutrientBasis.value = 'serving';
+    const suffix = nutrientBasis.value === 'serving' ? '_serving' : '_100g';
+    const map = { protein: 'proteins', fat: 'fat', saturated: 'saturated-fat', trans: 'trans-fat',
+      carbs: 'carbohydrates', sugars: 'sugars', 'added-sugars': 'added-sugars', fibre: 'fiber',
+      sodium: 'sodium', cholesterol: 'cholesterol', potassium: 'potassium', calcium: 'calcium', iron: 'iron' };
+    for (const [field, key] of Object.entries(map)) {
+      const amount = value(key + suffix);
+      const unit = extraNutrients.find(item => item.key === field)?.unit;
+      byId('scan-' + field).value = amount === undefined ? '' : amount * (unit === 'mg' ? 1000 : 1);
+    }
+    extraDetails.open = extraNutrients.some(({ key }) => byId('scan-' + key).value !== '');
+    sourceLink.hidden = !product;
+    if (product) sourceLink.href = 'https://world.openfoodfacts.org/product/' + code;
+    updatePhotoPreview();
+    status.textContent = product ? 'Product found. Check the name and values against the packet.'
+      : 'This barcode is not in Open Food Facts. Take a label photo or enter the values to save it yourself.';
+    showReport(product ? 'Here’s what the product database has for this barcode. Check the packet for missing or changed values.'
+      : 'I found the barcode, but no product record. A nutrition label photo can fill in the facts.');
+  }
+
+  function trustedProductPhoto(url) {
+    try {
+      const image = new URL(url);
+      return image.protocol === 'https:' && image.hostname === 'images.openfoodfacts.org' ? image.href : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function runBarcode(fromCamera) {
+    if (busy) return;
+    busy = saveButton.disabled = barcodeLookup.disabled = true;
+    cameraReady();
+    try {
+      if (fromCamera) {
+        status.textContent = 'Reading the food barcode…';
+        const session = cameraSession;
+        const frame = await captureFrame();
+        if (!frame || session !== cameraSession) return;
+        const code = await decodeBarcode(frame);
+        if (session !== cameraSession) return;
+        if (!code) {
+          status.textContent = 'No barcode detected. Hold it flat and fully in view, or enter the digits beneath it.';
+          return;
+        }
+        stopCamera();
+        await lookupBarcode(code);
+      } else {
+        await lookupBarcode(barcodeNumber.value.replace(/\s/g, ''));
+      }
+    } catch {
+      status.textContent = 'Barcode scanning is unavailable right now. Enter the digits or take a photo of the nutrition label.';
+    } finally {
+      busy = saveButton.disabled = barcodeLookup.disabled = false;
+      openCamera.disabled = !camera.hidden;
+      cameraReady();
+    }
+  }
+
+  barcode.addEventListener('click', () => runBarcode(true));
+  barcodeLookup.addEventListener('click', () => runBarcode(false));
+  barcodeNumber.addEventListener('keydown', event => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    runBarcode(false);
+  });
+
+  function showReport(message) {
+    report.hidden = false;
+    reportCaption.textContent = message;
+    updateCalories();
+  }
 
   async function thumbnail(file) {
     if (!file) return null;
@@ -372,6 +594,25 @@
     if (Number.isFinite(values.kcalServing)) lines.push(format.format(Math.round(values.kcalServing)) + ' kcal per serving');
     if (Number.isFinite(values.rate)) lines.push(format.format(Math.round(values.rate)) + ' kcal per 100 ' + basis.value);
     caloriePreview.textContent = lines.join(' · ');
+    reportFacts.replaceChildren();
+    if (report.hidden) return;
+    const facts = [
+      { key: 'protein', label: 'Protein', unit: 'g' },
+      { key: 'fat', label: 'Fat', unit: 'g' },
+      ...extraNutrients
+    ];
+    for (const { key, label, unit } of facts) {
+      const amount = byId('scan-' + key).valueAsNumber;
+      if (!Number.isFinite(amount)) continue;
+      const item = document.createElement('li');
+      const nutrient = document.createElement('span');
+      const value = document.createElement('strong');
+      nutrient.textContent = label.charAt(0).toUpperCase() + label.slice(1);
+      value.textContent = format.format(amount) + ' ' + unit
+        + (nutrientBasis.value === 'serving' ? ' per serving' : ' per 100 ' + basis.value);
+      item.append(nutrient, value);
+      reportFacts.append(item);
+    }
   }
 
   form.addEventListener('input', updateCalories);
@@ -393,7 +634,9 @@
       proteinPer100: toPer100(protein.valueAsNumber), fatPer100: toPer100(fat.valueAsNumber),
       extra: Object.fromEntries(Object.entries(extra).map(([key, value]) => [key, toPer100(value)])),
       servingFacts: perServing ? { protein: protein.valueAsNumber, fat: fat.valueAsNumber, extra } : null,
-      transcript: ocrText.textContent.slice(0, 12000)
+      transcript: ocrText.textContent.slice(0, 12000),
+      barcode: sourceCode,
+      source: sourceLink.hidden ? null : sourceLink.href
     };
     return product.name && (product.rate !== null || product.kcalServing !== null) ? product : null;
   }
@@ -410,9 +653,11 @@
     busy = saveButton.disabled = true;
     stopCamera();
     try {
-      product.photo = await thumbnail(file);
+      product.photo = file ? await thumbnail(file) : sourcePhoto;
       await productRequest('readwrite', store => store.add(product));
       form.reset();
+      report.hidden = sourceLink.hidden = true;
+      sourceCode = sourcePhoto = null;
       updateCalories();
       labelImage = packImage = null;
       ocrDetails.hidden = true;
@@ -449,6 +694,12 @@
     empty.hidden = Boolean(products.length);
     for (const product of products.reverse()) {
       const card = cardTemplate.content.firstElementChild.cloneNode(true);
+      card.dataset.productId = product.id;
+      if (product.source && /^https:\/\/world\.openfoodfacts\.org\/product\/\d+$/.test(product.source)) {
+        const link = card.querySelector('.saved-product-source');
+        link.href = product.source;
+        link.hidden = false;
+      }
       const summary = card.querySelector('summary');
       const image = summary.querySelector('img');
       if (product.photo) {
