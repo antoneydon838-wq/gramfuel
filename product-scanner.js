@@ -30,6 +30,7 @@
   const identity = byId('scan-identity');
   const matches = byId('scan-matches');
   let confirmedBrand = '';
+  let awaitingLabel = false;
   const sourceLink = byId('scan-product-source');
   const onlineLabel = byId('scan-online-label');
   const onlineLabelRow = byId('scan-online-label-row');
@@ -328,8 +329,21 @@
   photoFront.addEventListener('click', () => scanLabel(selectedPhoto, true));
   takePack.addEventListener('click', () => scanLabel(undefined, true));
 
+  function clearScanResult() {
+    scanned = newScan();
+    confirmedBrand = '';
+    awaitingLabel = false;
+    sourceCode = sourcePhoto = labelImage = packImage = null;
+    ocrText.textContent = '';
+    ocrDetails.hidden = true;
+    report.hidden = sourceLink.hidden = onlineLabelRow.hidden = matches.hidden = true;
+    matches.replaceChildren();
+    updatePhotoPreview();
+  }
+
   async function scanLabel(photo, front = false) {
     if (busy || (!photo && read.disabled)) return;
+    if (front || !awaitingLabel) clearScanResult();
     report.hidden = true;
     const session = cameraSession;
     busy = saveButton.disabled = true;
@@ -387,7 +401,17 @@
       ocrText.textContent = data.text.trim();
       ocrDetails.hidden = !ocrText.textContent;
       ocrDetails.open = !hasEnergy(result) && Boolean(ocrText.textContent);
+      const readsFood = foodGroup(text);
+      const matchedFood = foodGroup(scanned.name);
+      if (readsFood && matchedFood && readsFood !== matchedFood) {
+        clearScanResult();
+        labelImage = frame;
+        updatePhotoPreview();
+        ocrText.textContent = text;
+        ocrDetails.hidden = false;
+      }
       scanned = { ...newScan(scanned.name), ...result, basis: result.basis || 'g' };
+      if (hasEnergy(result)) awaitingLabel = false;
       updateCalories();
       status.textContent = hasEnergy(result)
         ? 'Label read.'
@@ -422,13 +446,9 @@
     const lines = text.split(/\r?\n/);
     const title = lines.find(line => /\bnutella\b/i.test(line) && /\bspread\b/i.test(line));
     const variant = /\b(?:biscuits?|b.ready|plant.based|snack|nutella\s*(?:&|and)\s*go)\b/i;
+    if (foodGroup(text) && foodGroup(text) !== 'spread') return false;
     const titleWeight = title ? packWeight(title) : null;
-    if (title) {
-      if ((titleWeight ?? grams) !== 220 || variant.test(title)) return false;
-    } else {
-      const brandLine = lines.find(line => /\bnutella\b/i.test(line));
-      if (grams !== 220 || !brandLine || variant.test(brandLine)) return false;
-    }
+    if (!title || (titleWeight ?? grams) !== 220 || variant.test(title)) return false;
     grams = 220;
     scanned = {
       ...newScan('Nutella Hazelnut Spread'), packGrams: grams, nutrientBasis: 'hundred',
@@ -437,6 +457,7 @@
       declaredServingFacts: { protein: 0.9, fat: 4.6, extra: { saturated: 1.6, carbs: 8.6, sugars: 8.4, sodium: 6 } }
     };
     confirmedBrand = 'Ferrero';
+    awaitingLabel = true;
     sourceCode = sourcePhoto = null;
     onlineLabelRow.hidden = true;
     sourceLink.hidden = false;
@@ -454,10 +475,32 @@
       .slice(0, 3);
   }
 
+  function foodGroup(text) {
+    if (/\b(?:chicken|poultry|rspca)\b/i.test(text)) return 'poultry';
+    if (/\b(?:beef|steak)\b/i.test(text)) return 'beef';
+    if (/\b(?:pork|bacon)\b/i.test(text)) return 'pork';
+    if (/\b(?:nutella|hazelnut spread)\b/i.test(text)) return 'spread';
+    return null;
+  }
+
+  function matchesPack(item, terms, group) {
+    if (!item.product_name || !item.brands || !validBarcode(item.code)) return false;
+    const candidate = item.product_name + ' ' + item.brands;
+    if (group && foodGroup(candidate) !== group) return false;
+    const words = new Set(candidate.toLowerCase().match(/[a-z]{3,}/g) || []);
+    const ignored = new Set(['the', 'and', 'with', 'fresh', 'australian', 'rspca', 'approved', 'original']);
+    return terms.some(term => {
+      const keys = (term.match(/[a-z]{3,}/g) || []).filter(word => !ignored.has(word));
+      return keys.length && keys.filter(word => words.has(word)).length >= Math.ceil(keys.length * 0.6);
+    });
+  }
+
   async function identifyPack(text) {
     const grams = packWeight(text);
     if (knownAustralianPack(text, grams)) return;
+    const group = foodGroup(text);
     const terms = [...new Set(packQuery(text).map(term => term.toLowerCase()))];
+    if (group === 'poultry') terms.sort((left, right) => Number(/\bchicken\b/.test(right)) - Number(/\bchicken\b/.test(left)));
     if (!terms.length) {
       status.textContent = 'No usable product name was found. Try the front of the pack in brighter light.';
       showReport('A barcode can also identify the product.');
@@ -471,12 +514,12 @@
       try {
         const response = await fetch('https://world.openfoodfacts.org/cgi/search.pl?' + params, { signal: AbortSignal.timeout(14000) });
         if (response.ok) products = (await response.json()).products || [];
-        if (products.some(item => item.product_name && item.brands && validBarcode(item.code))) break;
+        if (products.some(item => matchesPack(item, terms, group))) break;
       } catch {
         break;
       }
     }
-    const candidates = products.filter(item => item.product_name && item.brands && validBarcode(item.code));
+    const candidates = products.filter(item => matchesPack(item, terms, group));
     const matchingSize = grams ? candidates.filter(item => item.product_quantity_unit === 'g' && Number(item.product_quantity) === grams) : [];
     for (const product of matchingSize.length ? matchingSize : candidates) {
       const row = document.createElement('li');
@@ -490,6 +533,7 @@
         const labelValues = labelImage && (Number.isFinite(scanned.energy) || Number.isFinite(scanned.servingEnergy)) ? { ...scanned } : null;
         scanned.name = product.product_name.trim().slice(0, 120);
         confirmedBrand = brand;
+        awaitingLabel = true;
         matches.hidden = true;
         sourceLink.hidden = onlineLabelRow.hidden = true;
         busy = saveButton.disabled = true;
@@ -506,7 +550,7 @@
       matches.append(row);
     }
     matches.hidden = !matches.childElementCount;
-    status.textContent = matches.hidden ? 'No product match confirmed.' : 'Select the name and brand that match your pack.';
+    status.textContent = matches.hidden ? 'Scan the barcode or nutrition panel for this product’s facts.' : 'Select the name and brand that match your pack.';
     showReport((grams ? 'Read pack size: ' + format.format(grams) + ' g. ' : '') + 'Text on the pack: ' + terms.join(' · '));
   }
 
@@ -670,6 +714,7 @@
     }
     scanned = newScan();
     confirmedBrand = match?.brand || product?.brands?.split(',')[0]?.trim() || '';
+    awaitingLabel = Boolean(product || match);
     matches.hidden = true;
     matches.replaceChildren();
     scanned.basis = 'g';
@@ -728,6 +773,7 @@
 
   async function runBarcode(fromCamera, photo) {
     if (busy) return;
+    clearScanResult();
     busy = saveButton.disabled = barcodeLookup.disabled = true;
     cameraReady();
     try {
@@ -897,6 +943,7 @@
       backup.hidden = true;
       scanned = newScan();
       confirmedBrand = '';
+      awaitingLabel = false;
       matches.hidden = true;
       matches.replaceChildren();
       cameraReady();
