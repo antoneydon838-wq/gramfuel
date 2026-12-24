@@ -364,8 +364,8 @@ footer{margin-top:16px;color:var(--muted)}
         <p id="scan-camera-status" class="scan-camera-status" role="status"></p>
         <div class="scan-camera-controls">
           <button class="primary" id="scan-barcode" type="button" disabled>Scan barcode</button>
-          <button class="secondary" id="scan-read" type="button" disabled>Scan pack or label</button>
-          <button class="secondary" id="scan-pack" type="button" disabled>Pack photo</button>
+          <button class="secondary" id="scan-read" type="button" disabled>Read nutrition label</button>
+          <button class="secondary" id="scan-pack" type="button" disabled>Read front of pack</button>
         </div>
       </div>
       <div class="barcode-entry">
@@ -378,7 +378,8 @@ footer{margin-top:16px;color:var(--muted)}
         <p id="scan-photo-name"></p>
         <div class="meal-actions">
           <button class="secondary" id="scan-photo-barcode" type="button" disabled>Read barcode photo</button>
-          <button class="secondary" id="scan-photo-label" type="button" disabled>Read pack or label photo</button>
+          <button class="secondary" id="scan-photo-label" type="button" disabled>Read nutrition label</button>
+          <button class="secondary" id="scan-photo-front" type="button" disabled>Read front of pack</button>
         </div>
       </div>
       <input id="scan-photo-file" type="file" accept="image/*" hidden>
@@ -3216,5 +3217,5 @@ renderLog();
 renderSavedMeals();
 renderSavedRecipes();
 </script>
-<script src="product-scanner.js?v=barcode-7"></script>
+<script src="product-scanner.js?v=barcode-8"></script>
 </html>

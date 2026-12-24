@@ -13,6 +13,7 @@
   let selectedPhoto;
   const photoBarcode = byId('scan-photo-barcode');
   const photoLabel = byId('scan-photo-label');
+  const photoFront = byId('scan-photo-front');
   const camera = byId('scan-camera');
   const video = byId('scan-video');
   const viewfinder = byId('scan-viewfinder');
@@ -102,7 +103,7 @@
     const ready = Boolean(stream && video.readyState >= 2 && video.videoWidth);
     read.disabled = takePack.disabled = barcode.disabled = !ready || busy;
     galleryButton.disabled = filesButton.disabled = busy;
-    photoLabel.disabled = photoBarcode.disabled = busy || !selectedPhoto;
+    photoFront.disabled = photoLabel.disabled = photoBarcode.disabled = busy || !selectedPhoto;
   }
 
   function stopCamera() {
@@ -149,7 +150,7 @@
       video.srcObject = stream;
       await video.play();
       if (session !== cameraSession) return;
-      cameraStatus.textContent = 'Hold the packet steady. Choose Scan barcode or Scan pack or label.';
+      cameraStatus.textContent = 'Hold the packet steady and choose which side to read.';
       status.textContent = '';
       cameraReady();
     } catch (error) {
@@ -192,19 +193,6 @@
       0, 0, canvas.width, canvas.height);
     return new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.94));
   }
-
-  takePack.addEventListener('click', async () => {
-    const session = cameraSession;
-    const image = await captureFrame();
-    if (session !== cameraSession || busy) return;
-    if (!image) {
-      status.textContent = 'The frame could not be captured. Try again.';
-      return;
-    }
-    packImage = image;
-    updatePhotoPreview();
-    status.textContent = 'Pack photo captured. Point at the nutrition panel and tap Scan pack or label.';
-  });
 
   function numeric(text) {
     const value = Number(text.replace(',', '.'));
@@ -335,8 +323,10 @@
   }
   read.addEventListener('click', () => scanLabel());
   photoLabel.addEventListener('click', () => scanLabel(selectedPhoto));
+  photoFront.addEventListener('click', () => scanLabel(selectedPhoto, true));
+  takePack.addEventListener('click', () => scanLabel(undefined, true));
 
-  async function scanLabel(photo) {
+  async function scanLabel(photo, front = false) {
     if (busy || (!photo && read.disabled)) return;
     report.hidden = true;
     const session = cameraSession;
@@ -369,7 +359,7 @@
       let { data } = await withDeadline(worker.recognize(frame), 16000);
       let result = readNutrition(data.text);
       const hasEnergy = record => record.energy !== undefined || record.servingEnergy !== undefined;
-      if (!hasEnergy(result) && worker.setParameters) {
+      if ((!hasEnergy(result) && !front || !data.text.trim()) && worker.setParameters) {
         try {
           await worker.setParameters({ tessedit_pageseg_mode: '6' });
           const retry = (await withDeadline(worker.recognize(alternateFrame || frame), 12000)).data;
@@ -383,9 +373,7 @@
         }
       }
       const text = data.text.trim();
-      const looksLikePanel = hasEnergy(result) || /nutrition(?:al)?\s+(?:information|facts)|per\s+100\s*(?:g|ml)\b/i.test(text)
-        || ['protein', 'fat', 'carbs', 'sodium'].filter(key => Number.isFinite(result[key])).length >= 2;
-      if (text && !looksLikePanel) {
+      if (front) {
         packImage = frame;
         updatePhotoPreview();
         await identifyPack(text);
