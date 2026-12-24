@@ -393,7 +393,8 @@ footer{margin-top:16px;color:var(--muted)}
         <img id="scan-preview" class="product-photo" alt="Scanned product or label" hidden>
         <p id="scan-calories"></p>
         <ul id="scan-report-facts"></ul>
-        <a id="scan-product-source" hidden>Product data and photo from Open Food Facts</a>
+        <a id="scan-product-source" hidden>Open Food Facts product record</a>
+        <p id="scan-online-label-row" hidden><a id="scan-online-label" target="_blank" rel="noopener noreferrer">View the online nutrition label photo</a></p>
         <button class="primary" type="submit" hidden>Save product</button>
       </section>
       <details id="scan-ocr-details" hidden>
@@ -3217,5 +3218,5 @@ renderLog();
 renderSavedMeals();
 renderSavedRecipes();
 </script>
-<script src="product-scanner.js?v=barcode-8"></script>
+<script src="product-scanner.js?v=barcode-9"></script>
 </html>

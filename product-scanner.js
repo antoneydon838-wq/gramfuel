@@ -31,6 +31,8 @@
   const matches = byId('scan-matches');
   let confirmedBrand = '';
   const sourceLink = byId('scan-product-source');
+  const onlineLabel = byId('scan-online-label');
+  const onlineLabelRow = byId('scan-online-label-row');
   const takePack = byId('scan-pack');
   const status = byId('scan-status');
   const ocrDetails = byId('scan-ocr-details');
@@ -424,14 +426,17 @@
       return;
     }
     status.textContent = 'Looking for the product and brand…';
-    const params = new URLSearchParams({ search_terms: terms[0], search_simple: '1', action: 'process',
-      json: '1', page_size: '6', fields: 'product_name,brands,code' });
     let products = [];
-    try {
-      const response = await fetch('https://world.openfoodfacts.org/cgi/search.pl?' + params, { signal: AbortSignal.timeout(8000) });
-      if (response.ok) products = (await response.json()).products || [];
-    } catch {
-      // The printed text remains useful if the product database is unavailable.
+    for (const term of terms.slice(0, 2)) {
+      const params = new URLSearchParams({ search_terms: term, search_simple: '1', action: 'process',
+        json: '1', page_size: '6', fields: 'product_name,brands,code' });
+      try {
+        const response = await fetch('https://world.openfoodfacts.org/cgi/search.pl?' + params, { signal: AbortSignal.timeout(14000) });
+        if (response.ok) products = (await response.json()).products || [];
+        if (products.some(item => item.product_name && item.brands && validBarcode(item.code))) break;
+      } catch {
+        break;
+      }
     }
     for (const product of products.filter(item => item.product_name && item.brands && validBarcode(item.code))) {
       const row = document.createElement('li');
@@ -440,12 +445,22 @@
       button.type = 'button';
       button.className = 'secondary';
       button.textContent = product.product_name + ' · ' + brand;
-      button.addEventListener('click', () => {
+      button.addEventListener('click', async () => {
+        if (busy) return;
+        const labelValues = labelImage && (Number.isFinite(scanned.energy) || Number.isFinite(scanned.servingEnergy)) ? { ...scanned } : null;
         scanned.name = product.product_name.trim().slice(0, 120);
         confirmedBrand = brand;
         matches.hidden = true;
-        status.textContent = 'Product and brand selected.';
-        showReport('Scan the nutrition panel to read the facts printed on this pack.');
+        sourceLink.hidden = onlineLabelRow.hidden = true;
+        busy = saveButton.disabled = true;
+        cameraReady();
+        showReport('Looking up the nutrition record for ' + scanned.name + '.');
+        try {
+          await lookupBarcode(product.code, { name: scanned.name, brand, labelValues });
+        } finally {
+          busy = saveButton.disabled = false;
+          cameraReady();
+        }
       });
       row.append(button);
       matches.append(row);
@@ -566,16 +581,16 @@
     }
   }
 
-  async function lookupBarcode(code) {
+  async function lookupBarcode(code, match) {
     if (!validBarcode(code)) {
       status.textContent = 'Check the digits beneath the food barcode and try again.';
       return;
     }
     barcodeNumber.value = code;
-    status.textContent = 'Looking up the barcode…';
+    status.textContent = match ? 'Looking up the selected product’s nutrition…' : 'Looking up the barcode…';
     const saved = (await productRequest('readonly', store => store.getAll()).catch(() => []))
       .find(product => product.barcode === code);
-    if (saved) {
+    if (saved && !match) {
       const card = list.querySelector('[data-product-id="' + saved.id + '"]');
       if (card) {
         card.open = true;
@@ -586,7 +601,7 @@
       }
     }
 
-    const fields = 'product_name,brands,nutriments,serving_size,image_front_small_url';
+    const fields = 'product_name,brands,nutriments,serving_size,image_front_small_url,image_nutrition_url,image_nutrition_small_url';
     const url = 'https://world.openfoodfacts.org/api/v2/product/' + code + '.json?fields=' + fields;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 10000);
@@ -608,17 +623,19 @@
     const product = result.status === 1 ? result.product : null;
     sourceCode = code;
     sourcePhoto = trustedProductPhoto(product?.image_front_small_url);
-    labelImage = null;
-    ocrText.textContent = '';
-    ocrDetails.hidden = true;
+    if (!match?.labelValues) {
+      labelImage = null;
+      ocrText.textContent = '';
+      ocrDetails.hidden = true;
+    }
     scanned = newScan();
-    confirmedBrand = product?.brands?.split(',')[0]?.trim() || '';
+    confirmedBrand = match?.brand || product?.brands?.split(',')[0]?.trim() || '';
     matches.hidden = true;
     matches.replaceChildren();
     scanned.basis = 'g';
     scanned.nutrientBasis = 'hundred';
     scanned.energyUnit = 'kcal';
-    scanned.name = [product?.brands?.split(',')[0], product?.product_name].filter(Boolean).join(' ').trim().slice(0, 120);
+    scanned.name = (product?.product_name || match?.name || '').trim().slice(0, 120);
     const serving = product?.serving_size?.match(/(\d+(?:[.,]\d+)?)\s*(ml|g)\b/i);
     if (serving) {
       scanned.servingSize = numeric(serving[1]) ?? '';
@@ -643,13 +660,20 @@
       const unit = extraNutrients.find(item => item.key === field)?.unit;
       if (amount !== undefined) scanned[field] = amount * (unit === 'mg' ? 1000 : 1);
     }
+    if (match?.labelValues) scanned = { ...match.labelValues, name: scanned.name };
+    const labelPhotoURL = trustedProductPhoto(product?.image_nutrition_url || product?.image_nutrition_small_url);
+    onlineLabelRow.hidden = !labelPhotoURL;
+    if (labelPhotoURL) onlineLabel.href = labelPhotoURL;
     sourceLink.hidden = !product;
     if (product) sourceLink.href = 'https://world.openfoodfacts.org/product/' + code;
     updatePhotoPreview();
     status.textContent = product ? 'Product found. Check the name and values against the packet.'
       : 'This barcode is not in Open Food Facts. Scan the nutrition label to get the facts.';
-    showReport(product ? 'Here’s what the product database has for this barcode. Check the packet for missing or changed values.'
-      : 'I found the barcode, but no product record. A nutrition label photo can fill in the facts.');
+    const hasCalories = Number.isFinite(scanned.energy) || Number.isFinite(scanned.servingEnergy);
+    showReport(match?.labelValues ? 'Showing the nutrition facts read from your pack. The online record is linked below.'
+      : hasCalories ? 'Nutrition from the online product record. Compare it with your packet before saving.'
+      : 'The online record has no calorie value. Scan the nutrition panel on your packet to fill in the facts.');
+
   }
 
   function trustedProductPhoto(url) {
@@ -829,7 +853,7 @@
       matches.hidden = true;
       matches.replaceChildren();
       cameraReady();
-      report.hidden = sourceLink.hidden = true;
+      report.hidden = sourceLink.hidden = onlineLabelRow.hidden = true;
       sourceCode = sourcePhoto = null;
       updateCalories();
       labelImage = packImage = null;
