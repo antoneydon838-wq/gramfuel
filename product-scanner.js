@@ -35,6 +35,10 @@
   const onlineLabelRow = byId('scan-online-label-row');
   const takePack = byId('scan-pack');
   const status = byId('scan-status');
+  const capturedPhoto = byId('scan-captured-photo');
+  const capturedImage = byId('scan-captured-image');
+  const downloadPhoto = byId('scan-download-photo');
+  let capturedURL;
   const ocrDetails = byId('scan-ocr-details');
   const ocrText = byId('scan-ocr-text');
   const caloriePreview = byId('scan-calories');
@@ -151,7 +155,7 @@
       video.srcObject = stream;
       await video.play();
       if (session !== cameraSession) return;
-      cameraStatus.textContent = 'Fit the entire barcode in view, then tap Capture barcode once.';
+      cameraStatus.textContent = 'Fill the preview with the barcode and all the digits underneath, then tap Capture barcode once.';
       status.textContent = '';
       cameraReady();
     } catch (error) {
@@ -337,6 +341,14 @@
   takePack.addEventListener('click', () => scanLabel(undefined, true));
 
   function clearScanResult() {
+    if (capturedURL) {
+      URL.revokeObjectURL(capturedURL);
+      capturedURL = null;
+      capturedImage.removeAttribute('src');
+      downloadPhoto.removeAttribute('href');
+    }
+    capturedPhoto.hidden = true;
+    capturedPhoto.open = false;
     scanned = newScan();
     confirmedBrand = '';
     awaitingLabel = false;
@@ -840,10 +852,14 @@
     }
   }
 
-  async function readBarcodePhoto(photo) {
+  async function readBarcodePhoto(photo, widePhoto) {
     try {
       const code = await withDeadline(decodeBarcode(photo), 12000);
       if (code) return code;
+      if (widePhoto) {
+        const wide = await withDeadline(decodeBarcode(widePhoto), 6000);
+        if (wide) return wide;
+      }
       const detail = await barcodeDetail(photo);
       if (detail) {
         const second = await withDeadline(decodeBarcode(detail), 6000);
@@ -861,17 +877,26 @@
     clearScanResult();
     busy = saveButton.disabled = barcodeLookup.disabled = true;
     cameraReady();
+    let widePhoto;
     try {
       if (fromCamera) {
-        const canvas = snapshotFrame({ wholeFrame: true });
-        if (!canvas) {
+        const framed = snapshotFrame();
+        if (!framed) {
           cameraStatus.textContent = 'Could not take a photo yet. Try again when the preview is ready.';
           return;
         }
+        const wide = snapshotFrame({ wholeFrame: true });
         stopCamera();
         status.textContent = 'Photo taken. You can lower your phone.';
         status.focus();
-        photo = await withDeadline(encodeFrame(canvas), 5000);
+        [photo, widePhoto] = await withDeadline(Promise.all([
+          encodeFrame(framed), wide ? encodeFrame(wide) : Promise.resolve(null)
+        ]), 5000);
+        if (photo) {
+          capturedURL = URL.createObjectURL(photo);
+          capturedImage.src = downloadPhoto.href = capturedURL;
+          capturedPhoto.hidden = false;
+        }
         if (!photo) {
           status.textContent = 'The photo could not be processed. Open the camera to try again.';
           return;
@@ -883,9 +908,12 @@
           status.textContent = 'Reading barcode photo…';
           status.focus();
         }
-        const code = await readBarcodePhoto(photo);
+        const code = await readBarcodePhoto(photo, widePhoto);
         if (code) await lookupBarcode(code);
-        else status.textContent = 'Could not verify a barcode in that photo. Include the whole barcode and the digits below it, then try again.';
+        else {
+          status.textContent = 'Could not verify a barcode in that photo. Check that all the bars and digits are visible.';
+          if (fromCamera) capturedPhoto.open = true;
+        }
       } else {
         await lookupBarcode(barcodeNumber.value.replace(/\s/g, ''));
       }
