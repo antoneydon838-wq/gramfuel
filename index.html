@@ -180,16 +180,33 @@ footer{margin-top:16px;color:var(--muted)}
 #scan-crop-box{position:absolute;border:2px solid #fff;box-shadow:0 0 0 900px #0006;pointer-events:none}
 #scan-crop-retry{margin-right:8px}
 
-.dashboard-links{align-items:center;gap:8px 16px}
-.total #scan-product-link{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
-  min-width:116px;min-height:72px;padding:8px 13px;border:1px solid #ff8189;border-radius:11px;
-  background:var(--red);color:var(--ink);text-decoration:none;white-space:nowrap;box-shadow:0 2px 0 #801e2a;}
-.total #scan-product-link:hover{background:#ff747e}
-.total #scan-product-link:active{transform:translateY(1px);box-shadow:0 1px 0 #801e2a}
-.total #scan-product-link .scan-action-icon{display:grid;width:45px;height:30px;color:#ffabb0;border-color:#592b32}
+main{display:flex;flex-direction:column}
+main>header{order:-3}
+main>.dashboard-links{order:-2}
+main>.total{order:-1}
+.dashboard-links{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:0 0 16px}
+.dashboard-links>a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  padding:8px 4px;min-height:68px;border:1px solid var(--line);border-radius:10px;background:#1b191c;
+  color:inherit;text-decoration:none;text-align:center;font-size:.85rem;font-weight:700;line-height:1.2;min-width:0}
+.dashboard-links>a:hover{background:#2a2327;border-color:#86505a}
+.dashboard-links>#scan-product-link{background:var(--red);color:var(--ink);border-color:#ff8990}
+.dashboard-links>#scan-product-link:hover{background:#ff747e}
+.dashboard-links .scan-action-icon{width:36px;height:27px}
+.dashboard-links>#scan-product-link .scan-action-icon{color:#ffb3b8;border-color:#592b32}
+.nav-icon--home::before{width:11px;height:11px;top:5px;border-top:1.5px solid currentColor;border-left:1.5px solid currentColor;transform:rotate(45deg)}
+.nav-icon--home::after{width:12px;height:10px;bottom:4px;border:1.5px solid currentColor;border-top:0;border-radius:0 0 2px 2px}
+.nav-icon--recipe::before,.nav-icon--recipes::before{width:14px;height:17px;border:1.5px solid currentColor;border-radius:2px}
+.nav-icon--recipe::after,.nav-icon--recipes::after{width:8px;height:1.5px;top:9px;background:currentColor;box-shadow:0 4px currentColor,0 8px currentColor}
+.nav-icon--recipes::before{box-shadow:3px -2px #181518,4px -3px currentColor}
+.nav-icon--meals::before{width:17px;height:17px;border:1.5px solid currentColor;border-radius:50%}
+.nav-icon--meals::after{width:9px;height:9px;border:1px solid currentColor;border-radius:50%}
+.nav-icon--history::before{width:17px;height:17px;border:1.5px solid currentColor;border-radius:50%}
+.nav-icon--history::after{width:5px;height:6px;top:7px;left:16px;border-left:1.5px solid currentColor;border-bottom:1.5px solid currentColor}
 @media(max-width:660px){
-  .dashboard-links{width:100%;gap:8px 14px}
-  .total #scan-product-link{min-width:112px}
+  .dashboard-links{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:12px}
+  .dashboard-links>a{min-height:62px;font-size:.8rem}
+  main>.total{order:1;margin-top:16px}
+  main>footer{order:2}
 }
 </style>
 <main>
@@ -209,23 +226,14 @@ footer{margin-top:16px;color:var(--muted)}
       <p>For example, 100 g of peeled banana shows 89 kcal. If a milk entry asks for mL, measure the volume in a jug.</p>
     </details>
   </header>
-  <section class="total" aria-labelledby="total-title">
-    <div>
-      <h2 id="total-title">Today’s calories</h2>
-      <strong id="total" aria-live="polite">0 kcal</strong>
-      <p id="daily-protein" aria-live="polite">0 g protein</p>
-    </div>
-    <nav class="dashboard-links" aria-label="Tracking">
-      <a href="#history">History</a>
-      <a href="#recipe">Recipes</a>
-      <a id="scan-product-link" href="#scan-product">
-        <span class="scan-action-icon scan-action-icon--barcode" aria-hidden="true"></span>
-        Scan product
-      </a>
-      <a href="#saved-recipes-title">Saved recipes</a>
-      <a href="#saved-meals-title">Saved meals</a>
-    </nav>
-  </section>
+  <nav class="dashboard-links" aria-label="Tracking">
+    <a href="#portion"><span class="scan-action-icon nav-icon--home" aria-hidden="true"></span>Home</a>
+    <a id="scan-product-link" href="#scan-product"><span class="scan-action-icon scan-action-icon--barcode" aria-hidden="true"></span>Scan product</a>
+    <a href="#recipe"><span class="scan-action-icon nav-icon--recipe" aria-hidden="true"></span>Recipes</a>
+    <a href="#saved-recipes-title"><span class="scan-action-icon nav-icon--recipes" aria-hidden="true"></span>Saved recipes</a>
+    <a href="#saved-meals-title"><span class="scan-action-icon nav-icon--meals" aria-hidden="true"></span>Saved meals</a>
+    <a href="#history"><span class="scan-action-icon nav-icon--history" aria-hidden="true"></span>History</a>
+  </nav>
   <div class="grid">
     <section class="panel" aria-labelledby="portion">
       <h2 id="portion">Calculate a portion</h2>
@@ -445,6 +453,13 @@ footer{margin-top:16px;color:var(--muted)}
       </form>
     </details>
   </template>
+  <section class="total" aria-labelledby="total-title">
+    <div>
+      <h2 id="total-title">Today’s calories</h2>
+      <strong id="total" aria-live="polite">0 kcal</strong>
+      <p id="daily-protein" aria-live="polite">0 g protein</p>
+    </div>
+  </section>
   <footer><details><summary>Nutrition sources</summary><p>Use the preparation that matches the weight you measured. Use the edible weight and match the entry’s trimming details. Weigh eggs without their shells. For plain air-fried potatoes, use the raw entry if weighed before cooking, or the closest baked entry for a cooked weight. Use the packet label for packaged chips. For plain prawns, leave out the shell, head and any tail you do not eat. Add any oil or sauce separately. US cut names can differ from Australian ones. Plain air-fried salmon can use the closest dry-heat entry. Match canned salmon to the weight with or without liquid. The food catalogs come from the <a href="https://fdc.nal.usda.gov/download-datasets/">USDA SR Legacy dataset</a>.
     USDA FoodData Central references for <a href="https://fdc.nal.usda.gov/food-details/171077/nutrients">raw breast</a>, <a href="https://fdc.nal.usda.gov/food-details/171477/nutrients">roasted breast</a> and <a href="https://fdc.nal.usda.gov/food-details/171478/nutrients">stewed breast (used for simmered)</a>, <a href="https://fdc.nal.usda.gov/food-details/174030/nutrients">raw beef mince</a> and <a href="https://fdc.nal.usda.gov/food-details/171794/nutrients">pan-browned beef mince</a>.</p><p>Fresh fruit, vegetable and meat data adapted from Food Standards Australia New Zealand, <a href="https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/data-files">Australian Food Composition Database, Release 3</a> and <a href="https://www.foodstandards.gov.au/science-data/food-nutrient-databases/ausnut/food-nutrients">AUSNUT 2023</a>, under the <a href="https://www.foodstandards.gov.au/science-data/monitoringnutrients/afcd/datauserlicenceagreement">FSANZ Data User Licence Agreement</a>. GramFuel selected the entries, shortened names and portion descriptions, and converts kJ to kcal. The extract is based on Australian data, which may not be appropriate for use in other countries.</p><p>There are limitations associated with food composition databases. Food composition data used in the database or databases may represent an average of the nutrient content of a particular sample of foods and ingredients, determined at a particular time. The nutrient composition of foods and ingredients can vary substantially between batches and brands because of a number of factors, including changes in season, processing practices and ingredient source, and methods of calculation.</p></details></footer>
 </main>
