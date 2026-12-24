@@ -730,12 +730,28 @@
   }
 
   function barcodeDigits(text) {
-    const candidates = new Set();
-    for (const line of text.split(/\r?\n/)) {
-      const digits = line.trim().replace(/\s+/g, '');
-      if (validBarcode(digits)) candidates.add(digits);
+    const candidates = new Map();
+    const lines = text.split(/\r?\n/).map(line => line.trim().replace(/[^\S\r\n]+/g, ''));
+    function add(digits) {
+      if (validBarcode(digits)) {
+        const key = digits.length === 8 ? digits : digits.padStart(14, '0');
+        if (!candidates.has(key)) candidates.set(key, digits);
+      }
     }
-    return candidates.size === 1 ? [...candidates][0] : null;
+    for (const line of lines) add(line);
+    // OCR sometimes splits the printed groups of an EAN-13 or UPC-A across lines.
+    const groupings = [[1, 12], [7, 6], [1, 6, 6], [1, 11], [11, 1],
+      [6, 6], [1, 5, 6], [6, 5, 1], [1, 10, 1], [1, 5, 5, 1], [4, 4]];
+    for (let index = 0; index < lines.length; index++) {
+      for (const grouping of groupings) {
+        const groups = lines.slice(index, index + grouping.length);
+        if (groups.length === grouping.length &&
+            groups.every((group, offset) => /^\d+$/.test(group) && group.length === grouping[offset])) {
+          add(groups.join(''));
+        }
+      }
+    }
+    return candidates.size === 1 ? candidates.values().next().value : null;
   }
 
   async function barcodeDetail(frame, turn = false, verticalAnchor = 0.7) {
