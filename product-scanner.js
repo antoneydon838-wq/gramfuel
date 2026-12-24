@@ -787,6 +787,30 @@
     return candidates.size === 1 ? [...candidates][0] : null;
   }
 
+  async function barcodeDetail(frame, turn = false) {
+    const image = await createImageBitmap(frame);
+    try {
+      const canvas = document.createElement('canvas');
+      const cropWidth = Math.round(image.width * 0.78);
+      const cropHeight = Math.round(image.height * 0.62);
+      const width = turn ? cropHeight : cropWidth;
+      const height = turn ? cropWidth : cropHeight;
+      const scale = Math.min(2, 1500 / Math.max(width, height));
+      canvas.width = Math.max(1, Math.round(width * scale));
+      canvas.height = Math.max(1, Math.round(height * scale));
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingQuality = 'high';
+      ctx.filter = 'grayscale(1) contrast(1.65)';
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      if (turn) ctx.rotate(Math.PI / 2);
+      ctx.drawImage(image, (image.width - cropWidth) / 2, (image.height - cropHeight) * 0.7,
+        cropWidth, cropHeight, -cropWidth * scale / 2, -cropHeight * scale / 2, cropWidth * scale, cropHeight * scale);
+      return await encodeFrame(canvas);
+    } finally {
+      image.close();
+    }
+  }
+
   async function readPrintedBarcode(frame) {
     const library = await withDeadline(loadOCR(), 10000);
     const initialization = library.createWorker('eng');
@@ -798,7 +822,18 @@
         tessedit_pageseg_mode: '11'
       }), 4000);
       const { data } = await withDeadline(worker.recognize(frame), 12000);
-      return barcodeDigits(data.text);
+      const direct = barcodeDigits(data.text);
+      if (direct) return direct;
+      const detail = await barcodeDetail(frame);
+      if (!detail) return null;
+      await withDeadline(worker.setParameters({ tessedit_pageseg_mode: '6' }), 4000);
+      const retry = await withDeadline(worker.recognize(detail), 10000);
+      const code = barcodeDigits(retry.data.text);
+      if (code) return code;
+      const turned = await barcodeDetail(frame, true);
+      if (!turned) return null;
+      const rotated = await withDeadline(worker.recognize(turned), 10000);
+      return barcodeDigits(rotated.data.text);
     } finally {
       if (worker) worker.terminate().catch(() => {});
       else initialization.then(late => late.terminate()).catch(() => {});
@@ -809,6 +844,11 @@
     try {
       const code = await withDeadline(decodeBarcode(photo), 12000);
       if (code) return code;
+      const detail = await barcodeDetail(photo);
+      if (detail) {
+        const second = await withDeadline(decodeBarcode(detail), 6000);
+        if (second) return second;
+      }
     } catch {
       // A failed bar decoder should still allow the printed digits to be read.
     }
