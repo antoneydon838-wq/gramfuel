@@ -778,6 +778,44 @@
     }
   }
 
+  function barcodeDigits(text) {
+    const candidates = new Set();
+    for (const line of text.split(/\r?\n/)) {
+      const digits = line.trim().replace(/\s+/g, '');
+      if (validBarcode(digits)) candidates.add(digits);
+    }
+    return candidates.size === 1 ? [...candidates][0] : null;
+  }
+
+  async function readPrintedBarcode(frame) {
+    const library = await withDeadline(loadOCR(), 10000);
+    const initialization = library.createWorker('eng');
+    let worker;
+    try {
+      worker = await withDeadline(initialization, 18000);
+      await withDeadline(worker.setParameters({
+        tessedit_char_whitelist: '0123456789 ',
+        tessedit_pageseg_mode: '11'
+      }), 4000);
+      const { data } = await withDeadline(worker.recognize(frame), 12000);
+      return barcodeDigits(data.text);
+    } finally {
+      if (worker) worker.terminate().catch(() => {});
+      else initialization.then(late => late.terminate()).catch(() => {});
+    }
+  }
+
+  async function readBarcodePhoto(photo) {
+    try {
+      const code = await withDeadline(decodeBarcode(photo), 12000);
+      if (code) return code;
+    } catch {
+      // A failed bar decoder should still allow the printed digits to be read.
+    }
+    status.textContent = 'Reading the printed digits from your photo…';
+    return readPrintedBarcode(photo);
+  }
+
   async function runBarcode(fromCamera, photo) {
     if (busy) return;
     clearScanResult();
@@ -805,15 +843,15 @@
           status.textContent = 'Reading barcode photo…';
           status.focus();
         }
-        const code = await withDeadline(decodeBarcode(photo), 15000);
+        const code = await readBarcodePhoto(photo);
         if (code) await lookupBarcode(code);
-        else status.textContent = 'No barcode found in that photo. Reopen the camera for a sharp photo, or enter the digits.';
+        else status.textContent = 'Could not verify a barcode in that photo. Include the whole barcode and the digits below it, then try again.';
       } else {
         await lookupBarcode(barcodeNumber.value.replace(/\s/g, ''));
       }
     } catch {
       const errorStatus = camera.hidden ? status : cameraStatus;
-      errorStatus.textContent = 'The barcode reader did not load. Enter the digits or take a photo of the nutrition label.';
+      errorStatus.textContent = 'Could not finish reading the barcode photo. Try again, or scan the nutrition label.';
     } finally {
       busy = saveButton.disabled = barcodeLookup.disabled = false;
       openCamera.disabled = !camera.hidden;
