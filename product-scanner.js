@@ -709,7 +709,7 @@
     if (labelPhotoURL) onlineLabel.href = labelPhotoURL;
     sourceLink.hidden = !product;
     sourceLink.textContent = 'Open Food Facts product record';
-    if (product) sourceLink.href = 'https://world.openfoodfacts.org/product/' + code;
+    if (product) sourceLink.href = 'https://world.openfoodfacts.org/product/' + matchedCode;
     updatePhotoPreview();
     status.textContent = product ? 'Product found. Check the name and values against the packet.'
       : 'This barcode is not in Open Food Facts. Scan the nutrition label to get the facts.';
@@ -738,7 +738,7 @@
     return candidates.size === 1 ? [...candidates][0] : null;
   }
 
-  async function barcodeDetail(frame, turn = false) {
+  async function barcodeDetail(frame, turn = false, verticalAnchor = 0.7) {
     const image = await createImageBitmap(frame);
     try {
       const canvas = document.createElement('canvas');
@@ -754,7 +754,7 @@
       ctx.filter = 'grayscale(1) contrast(1.65)';
       ctx.translate(canvas.width / 2, canvas.height / 2);
       if (turn) ctx.rotate(Math.PI / 2);
-      ctx.drawImage(image, (image.width - cropWidth) / 2, (image.height - cropHeight) * 0.7,
+      ctx.drawImage(image, (image.width - cropWidth) / 2, (image.height - cropHeight) * verticalAnchor,
         cropWidth, cropHeight, -cropWidth * scale / 2, -cropHeight * scale / 2, cropWidth * scale, cropHeight * scale);
       return await encodeFrame(canvas);
     } finally {
@@ -791,18 +791,22 @@
     }
   }
 
-  async function readBarcodePhoto(photo) {
-    try {
-      const code = await withDeadline(decodeBarcode(photo), 12000);
+  async function decodeBarcodeDetails(photo) {
+    // Overlapping crops retain more detail when the barcode occupies a small part of the photo.
+    for (const verticalAnchor of [0.7, 0, 0.35, 1]) {
+      const detail = await barcodeDetail(photo, false, verticalAnchor);
+      if (!detail) continue;
+      const code = await decodeBarcode(detail);
       if (code) return code;
-      const detail = await barcodeDetail(photo);
-      if (detail) {
-        const second = await withDeadline(decodeBarcode(detail), 6000);
-        if (second) return second;
-      }
-    } catch {
-      // A failed bar decoder should still allow the printed digits to be read.
     }
+    return null;
+  }
+
+  async function readBarcodePhoto(photo) {
+    const fullFrameCode = await withDeadline(decodeBarcode(photo), 12000).catch(() => null);
+    if (fullFrameCode) return fullFrameCode;
+    const detailCode = await withDeadline(decodeBarcodeDetails(photo), 6000).catch(() => null);
+    if (detailCode) return detailCode;
     status.textContent = 'Reading the printed digits from your photo…';
     return readPrintedBarcode(photo);
   }
