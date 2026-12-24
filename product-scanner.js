@@ -5,6 +5,10 @@
   const panel = byId('scan-product');
   const form = byId('scan-product-form');
   const photoPreview = byId('scan-preview');
+  const backup = byId('scan-photo-backup');
+  const photoFile = byId('scan-photo-file');
+  const photoBarcode = byId('scan-photo-barcode');
+  const photoLabel = byId('scan-photo-label');
   const camera = byId('scan-camera');
   const video = byId('scan-video');
   const viewfinder = byId('scan-viewfinder');
@@ -99,6 +103,8 @@
   function cameraReady() {
     const ready = Boolean(stream && video.readyState >= 2 && video.videoWidth);
     read.disabled = takePack.disabled = barcode.disabled = !ready || busy;
+    photoFile.disabled = busy;
+    photoLabel.disabled = photoBarcode.disabled = busy || !photoFile.files.length;
   }
 
   function stopCamera() {
@@ -118,7 +124,8 @@
   async function startCamera() {
     if (busy || openCamera.disabled) return;
     if (!navigator.mediaDevices?.getUserMedia) {
-      status.textContent = 'This browser cannot open the camera. You can enter the label values below.';
+      backup.open = true;
+      status.textContent = 'The live camera is unavailable. Take or choose a photo below, or enter the barcode digits.';
       return;
     }
     const session = ++cameraSession;
@@ -151,9 +158,10 @@
     } catch (error) {
       if (session !== cameraSession) return;
       stopCamera();
+      backup.open = true;
       status.textContent = error.name === 'NotAllowedError'
-        ? 'Camera access was blocked. Allow it in your browser settings, then tap Open camera again.'
-        : 'The camera could not open. You can try again or enter the label values below.';
+        ? 'Live camera permission was blocked. You can take or choose a photo below, or allow camera access in your browser settings.'
+        : 'The live camera could not open. Take or choose a photo below, or enter the barcode digits.';
     }
   }
 
@@ -250,7 +258,11 @@
       const row = lines.find(line => match.test(line));
       if (!row) return [];
       const normalized = units === 'kj|kcal|cal' ? row.replace(/(\d)\s*k[}\]]/gi, '$1 kJ') : row;
-      return quantities(normalized, units);
+      const inline = quantities(normalized, units);
+      if (inline.length) return inline;
+      const explicitUnit = normalized.match(new RegExp('\\((' + units + ')\\)\\s+([\\d.,\\s<>]+)$', 'i'));
+      if (!explicitUnit) return [];
+      return (explicitUnit[2].match(/<?\s*\d+(?:[.,]\d+)?/g) || []).flatMap(number => quantities(number.trim() + explicitUnit[1], units));
     }
 
     const caloriesRow = lines.find(line => /^calories\s*[:]?\s*\d+(?:[.,]\d+)?\s*$/i.test(line));
@@ -285,8 +297,18 @@
       ocrLibrary = new Promise((resolve, reject) => {
         const script = document.createElement('script');
         script.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js';
-        script.onload = () => window.Tesseract ? resolve(window.Tesseract) : reject(new Error('Scanner failed to load'));
-        script.onerror = () => { script.remove(); reject(new Error('Scanner download failed')); };
+        const timer = setTimeout(fail, 9500);
+        function fail() {
+          clearTimeout(timer);
+          script.remove();
+          reject(new Error('Scanner download failed'));
+        }
+        script.onload = () => {
+          clearTimeout(timer);
+          if (window.Tesseract) resolve(window.Tesseract);
+          else fail();
+        };
+        script.onerror = fail;
         document.head.append(script);
       }).catch(error => {
         ocrLibrary = null;
@@ -296,14 +318,18 @@
     return ocrLibrary;
   }
 
-  read.addEventListener('click', async () => {
-    if (read.disabled || busy) return;
+  photoFile.addEventListener('change', cameraReady);
+  read.addEventListener('click', () => scanLabel());
+  photoLabel.addEventListener('click', () => scanLabel(photoFile.files[0]));
+
+  async function scanLabel(photo) {
+    if (busy || (!photo && read.disabled)) return;
     const session = cameraSession;
     busy = saveButton.disabled = true;
     cameraReady();
     let worker;
     try {
-      const [frame, alternateFrame] = await Promise.all([
+      const [frame, alternateFrame] = photo ? [photo, photo] : await Promise.all([
         captureFrame(),
         captureFrame({ wholeFrame: true, monochrome: true })
       ]);
@@ -318,15 +344,22 @@
       ocrDetails.hidden = true;
       ocrText.textContent = '';
       status.textContent = 'Reading the label on this device…';
-      const library = await loadOCR();
-      worker = await library.createWorker('eng');
-      let { data } = await worker.recognize(frame);
+      status.focus();
+      const library = await withDeadline(loadOCR(), 10000);
+      const initialization = library.createWorker('eng');
+      try {
+        worker = await withDeadline(initialization, 22000);
+      } catch (error) {
+        initialization.then(lateWorker => lateWorker.terminate()).catch(() => {});
+        throw error;
+      }
+      let { data } = await withDeadline(worker.recognize(frame), 16000);
       let result = readNutrition(data.text);
       const hasEnergy = record => record.energy !== undefined || record.servingEnergy !== undefined;
       if (!hasEnergy(result) && worker.setParameters) {
         try {
           await worker.setParameters({ tessedit_pageseg_mode: '6' });
-          const retry = (await worker.recognize(alternateFrame || frame)).data;
+          const retry = (await withDeadline(worker.recognize(alternateFrame || frame), 12000)).data;
           const alternate = readNutrition(retry.text);
           if (hasEnergy(alternate) || retry.text.trim().length > data.text.trim().length) {
             data = retry;
@@ -359,16 +392,31 @@
         ? 'I read these values from the label. Check the numbers before saving.'
         : 'I couldn’t confirm the calories. Check the recognized text and fill in anything missing.');
       status.focus();
-    } catch {
-      status.textContent = 'The scanner could not read the label. Reopen the camera to try again or enter the values below.';
-      showReport('Try a sharper photo with the whole nutrition panel in view.');
+    } catch (error) {
+      backup.open = true;
+      status.textContent = error.name === 'ScanTimeout'
+        ? 'The label reader took too long. Retry on a stronger connection or enter the values below.'
+        : 'The reader could not process that image. Try a clear JPEG or PNG, or enter the label values below.';
+      showReport('Take a clear photo with the entire nutrition panel in view.');
     } finally {
-      if (worker) await worker.terminate().catch(() => {});
+      if (worker) worker.terminate().catch(() => {});
       busy = saveButton.disabled = false;
       openCamera.disabled = !camera.hidden;
       cameraReady();
     }
-  });
+  }
+
+  function withDeadline(operation, delay) {
+    let timer;
+    const deadline = new Promise((resolve, reject) => {
+      timer = setTimeout(() => {
+        const error = new Error('Scan timed out');
+        error.name = 'ScanTimeout';
+        reject(error);
+      }, delay);
+    });
+    return Promise.race([operation, deadline]).finally(() => clearTimeout(timer));
+  }
 
   function validBarcode(value) {
     if (!/^(?:\d{8}|\d{12,14})$/.test(value)) return false;
@@ -428,12 +476,13 @@
     }
     const library = await loadBarcodeLibrary();
     const bitmap = await createImageBitmap(frame);
+    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
     try {
       const canvas = document.createElement('canvas');
-      canvas.width = bitmap.width;
-      canvas.height = bitmap.height;
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
       const context = canvas.getContext('2d', { willReadFrequently: true });
-      context.drawImage(bitmap, 0, 0);
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
       const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
       const luminance = new Uint8ClampedArray(canvas.width * canvas.height);
       for (let pixel = 0, offset = 0; pixel < luminance.length; pixel++, offset += 4) {
@@ -562,12 +611,19 @@
     }
   }
 
-  async function runBarcode(fromCamera) {
+  async function runBarcode(fromCamera, photo) {
     if (busy) return;
     busy = saveButton.disabled = barcodeLookup.disabled = true;
     cameraReady();
     try {
-      if (fromCamera) {
+      if (photo) {
+        stopCamera();
+        status.textContent = 'Reading barcode photo…';
+        status.focus();
+        const code = await withDeadline(decodeBarcode(photo), 15000);
+        if (code) await lookupBarcode(code);
+        else status.textContent = 'No barcode found in that photo. Keep the whole barcode sharp, or enter the digits.';
+      } else if (fromCamera) {
         const session = cameraSession;
         viewfinder.dataset.reading = 'barcode';
         cameraStatus.textContent = 'Reading barcode… keep the bars inside the guide.';
@@ -580,7 +636,8 @@
         }
         if (session !== cameraSession) return;
         if (!code) {
-          cameraStatus.textContent = 'No barcode found. Move closer, avoid glare, or enter the digits below.';
+          backup.open = true;
+          cameraStatus.textContent = 'No barcode found. Move closer, try a photo, or enter the digits below.';
           return;
         }
         stopCamera();
@@ -600,6 +657,9 @@
   }
 
   barcode.addEventListener('click', () => runBarcode(true));
+  photoBarcode.addEventListener('click', () => {
+    if (photoFile.files[0]) runBarcode(false, photoFile.files[0]);
+  });
   barcodeLookup.addEventListener('click', () => runBarcode(false));
   barcodeNumber.addEventListener('keydown', event => {
     if (event.key !== 'Enter') return;
@@ -709,6 +769,7 @@
       product.photo = file ? await thumbnail(file) : sourcePhoto;
       await productRequest('readwrite', store => store.add(product));
       form.reset();
+      cameraReady();
       report.hidden = sourceLink.hidden = true;
       sourceCode = sourcePhoto = null;
       updateCalories();
@@ -727,6 +788,7 @@
     } finally {
       busy = saveButton.disabled = false;
       openCamera.disabled = false;
+      cameraReady();
     }
   });
 
