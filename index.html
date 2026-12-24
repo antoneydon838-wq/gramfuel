@@ -445,6 +445,13 @@ main{display:flex;flex-direction:column}
         <summary>Text read from label</summary>
         <pre class="product-ocr-text"></pre>
       </details>
+      <details class="product-rename">
+        <summary>Rename product</summary>
+        <form>
+          <label>Product name <input type="text" maxlength="120" required></label>
+          <button class="secondary" type="submit">Save name</button>
+        </form>
+      </details>
       <form class="product-portion">
         <label><span class="product-weight-label"></span>
           <input type="number" min="0" step="any" inputmode="decimal" required>
@@ -3243,5 +3250,5 @@ renderLog();
 renderSavedMeals();
 renderSavedRecipes();
 </script>
-<script src="product-scanner.js?v=barcode-24"></script>
+<script src="product-scanner.js?v=barcode-25"></script>
 </html>

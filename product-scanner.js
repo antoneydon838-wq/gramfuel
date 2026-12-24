@@ -1134,7 +1134,7 @@
         transcript.hidden = false;
         transcript.querySelector('pre').textContent = product.transcript;
       }
-      const portion = card.querySelector('form');
+      const portion = card.querySelector('.product-portion');
       const amount = portion.querySelector('input');
       const estimate = portion.querySelector('.product-estimate');
       const logButton = portion.querySelector('.primary');
@@ -1162,6 +1162,46 @@
         amount.value = '';
         preview();
         amount.focus();
+      });
+      const rename = card.querySelector('.product-rename');
+      const renameForm = rename.querySelector('form');
+      const nameInput = renameForm.querySelector('input');
+      const saveName = renameForm.querySelector('button');
+      nameInput.value = product.name;
+      nameInput.addEventListener('input', () => nameInput.setCustomValidity(''));
+      renameForm.addEventListener('submit', async event => {
+        event.preventDefault();
+        const name = nameInput.value.trim();
+        if (!name) {
+          nameInput.setCustomValidity('Enter a product name.');
+          nameInput.reportValidity();
+          return;
+        }
+        nameInput.disabled = saveName.disabled = true;
+        try {
+          const existing = await productRequest('readwrite', store => {
+            const request = store.get(product.id);
+            request.onsuccess = () => {
+              if (request.result) store.put({ ...request.result, name });
+            };
+            return request;
+          });
+          if (!existing) {
+            savedStatus.textContent = 'This product has already been removed.';
+            return;
+          }
+          product.name = name;
+          nameInput.value = name;
+          summary.querySelector('span').textContent = [name, product.brand].filter(Boolean).join(' · ');
+          remove.setAttribute('aria-label', 'Remove product ' + name);
+          rename.open = false;
+          rename.querySelector('summary').focus();
+          savedStatus.textContent = 'Saved name: ' + name + '.';
+        } catch {
+          savedStatus.textContent = 'Could not rename this product. Try again.';
+        } finally {
+          nameInput.disabled = saveName.disabled = false;
+        }
       });
       remove.setAttribute('aria-label', 'Remove product ' + product.name);
       remove.addEventListener('click', async () => {
