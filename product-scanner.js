@@ -324,6 +324,7 @@
 
   async function scanLabel(photo) {
     if (busy || (!photo && read.disabled)) return;
+    report.hidden = true;
     const session = cameraSession;
     busy = saveButton.disabled = true;
     cameraReady();
@@ -384,20 +385,20 @@
       extraDetails.open = extraNutrients.some(({ key }) => result[key] !== undefined);
       updateCalories();
       status.textContent = hasEnergy(result)
-        ? 'Label read. Check the values, then name and save the product.'
+        ? 'Label read.'
         : ocrText.textContent
           ? 'Some text was read, but the energy values could not be matched. Check the text below or retake the photo.'
           : 'No readable text was found. Fill the preview with the nutrition panel and retake the photo.';
       showReport(hasEnergy(result)
         ? 'I read these values from the label. Check the numbers before saving.'
-        : 'I couldn’t confirm the calories. Check the recognized text and fill in anything missing.');
+        : 'I couldn’t confirm the calories. Check the recognized text or retake the photo.');
       status.focus();
     } catch (error) {
       backup.open = true;
       status.textContent = error.name === 'ScanTimeout'
-        ? 'The label reader took too long. Retry on a stronger connection or enter the values below.'
-        : 'The reader could not process that image. Try a clear JPEG or PNG, or enter the label values below.';
-      showReport('Take a clear photo with the entire nutrition panel in view.');
+        ? 'The label reader took too long. Retry on a stronger connection.'
+        : 'The reader could not process that image. Try a clear JPEG or PNG from your gallery.';
+      report.hidden = true;
     } finally {
       if (worker) worker.terminate().catch(() => {});
       busy = saveButton.disabled = false;
@@ -597,7 +598,7 @@
     if (product) sourceLink.href = 'https://world.openfoodfacts.org/product/' + code;
     updatePhotoPreview();
     status.textContent = product ? 'Product found. Check the name and values against the packet.'
-      : 'This barcode is not in Open Food Facts. Take a label photo or enter the values to save it yourself.';
+      : 'This barcode is not in Open Food Facts. Scan the nutrition label to get the facts.';
     showReport(product ? 'Here’s what the product database has for this barcode. Check the packet for missing or changed values.'
       : 'I found the barcode, but no product record. A nutrition label photo can fill in the facts.');
   }
@@ -707,12 +708,13 @@
     if (Number.isFinite(values.kcalServing)) lines.push(format.format(Math.round(values.kcalServing)) + ' kcal per serving');
     if (Number.isFinite(values.rate)) lines.push(format.format(Math.round(values.rate)) + ' kcal per 100 ' + basis.value);
     caloriePreview.textContent = lines.join(' · ');
+    saveButton.hidden = !lines.length;
     reportFacts.replaceChildren();
     if (report.hidden) return;
     const facts = [
       { key: 'protein', label: 'Protein', unit: 'g' },
       { key: 'fat', label: 'Fat', unit: 'g' },
-      ...extraNutrients
+      ...extraNutrients.filter(({ key }) => ['carbs', 'sugars', 'fibre', 'sodium'].includes(key))
     ];
     for (const { key, label, unit } of facts) {
       const amount = byId('scan-' + key).valueAsNumber;
@@ -740,7 +742,7 @@
       return Number.isFinite(value) ? [[key, value]] : [];
     }));
     const product = {
-      name: name.value.trim(), unit: basis.value,
+      name: name.value.trim() || (sourceCode ? 'Product ' + sourceCode : 'Scanned product'), unit: basis.value,
       rate: Number.isFinite(values.rate) ? values.rate : null,
       kcalServing: Number.isFinite(values.kcalServing) ? values.kcalServing : null,
       servingSize: values.servingSize,
@@ -756,10 +758,10 @@
 
   form.addEventListener('submit', async event => {
     event.preventDefault();
-    if (saveButton.disabled) return;
+    if (saveButton.disabled || saveButton.hidden || report.hidden) return;
     const product = readProductForm();
     if (!product) {
-      status.textContent = 'Enter a product name and the energy per serving or per 100.';
+      status.textContent = 'Scan a label with readable energy values before saving.';
       return;
     }
     const file = packImage || labelImage;
