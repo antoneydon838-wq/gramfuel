@@ -16,7 +16,6 @@
   const photoFront = byId('scan-photo-front');
   const camera = byId('scan-camera');
   const video = byId('scan-video');
-  const viewfinder = byId('scan-viewfinder');
   const cameraStatus = byId('scan-camera-status');
   const openCamera = byId('scan-camera-open');
   const closeCamera = byId('scan-camera-close');
@@ -115,7 +114,6 @@
     stream = null;
     video.srcObject = null;
     camera.hidden = true;
-    delete viewfinder.dataset.reading;
     cameraStatus.textContent = '';
     openCamera.disabled = busy;
     cameraReady();
@@ -153,7 +151,7 @@
       video.srcObject = stream;
       await video.play();
       if (session !== cameraSession) return;
-      cameraStatus.textContent = 'Hold the packet steady and choose which side to read.';
+      cameraStatus.textContent = 'Fit the entire barcode in view, then tap Capture barcode once.';
       status.textContent = '';
       cameraReady();
     } catch (error) {
@@ -777,31 +775,22 @@
     busy = saveButton.disabled = barcodeLookup.disabled = true;
     cameraReady();
     try {
+      if (fromCamera) {
+        const session = cameraSession;
+        photo = await captureFrame({ wholeFrame: true });
+        if (session !== cameraSession) return;
+        if (!photo) {
+          cameraStatus.textContent = 'Could not take a photo yet. Try again when the preview is ready.';
+          return;
+        }
+      }
       if (photo) {
         stopCamera();
-        status.textContent = 'Reading barcode photo…';
+        status.textContent = fromCamera ? 'Photo taken. Reading the barcode…' : 'Reading barcode photo…';
         status.focus();
         const code = await withDeadline(decodeBarcode(photo), 15000);
         if (code) await lookupBarcode(code);
-        else status.textContent = 'No barcode found in that photo. Keep the whole barcode sharp, or enter the digits.';
-      } else if (fromCamera) {
-        const session = cameraSession;
-        viewfinder.dataset.reading = 'barcode';
-        cameraStatus.textContent = 'Reading barcode… keep the bars inside the guide.';
-        let code;
-        for (let attempt = 0; attempt < 10 && session === cameraSession; attempt++) {
-          const frame = await captureFrame({ wholeFrame: attempt % 3 === 2, maxWidth: 1280 });
-          if (frame) code = await decodeBarcode(frame);
-          if (code || session !== cameraSession) break;
-          await new Promise(resolve => setTimeout(resolve, 250));
-        }
-        if (session !== cameraSession) return;
-        if (!code) {
-              cameraStatus.textContent = 'No barcode found. Move closer, try a photo, or enter the digits below.';
-          return;
-        }
-        stopCamera();
-        await lookupBarcode(code);
+        else status.textContent = 'No barcode found in that photo. Reopen the camera for a sharp photo, or enter the digits.';
       } else {
         await lookupBarcode(barcodeNumber.value.replace(/\s/g, ''));
       }
@@ -809,7 +798,6 @@
       const errorStatus = camera.hidden ? status : cameraStatus;
       errorStatus.textContent = 'The barcode reader did not load. Enter the digits or take a photo of the nutrition label.';
     } finally {
-      delete viewfinder.dataset.reading;
       busy = saveButton.disabled = barcodeLookup.disabled = false;
       openCamera.disabled = !camera.hidden;
       cameraReady();
