@@ -26,6 +26,9 @@
   const report = byId('scan-report');
   const reportCaption = byId('scan-report-caption');
   const reportFacts = byId('scan-report-facts');
+  const identity = byId('scan-identity');
+  const matches = byId('scan-matches');
+  let confirmedBrand = '';
   const sourceLink = byId('scan-product-source');
   const takePack = byId('scan-pack');
   const status = byId('scan-status');
@@ -146,7 +149,7 @@
       video.srcObject = stream;
       await video.play();
       if (session !== cameraSession) return;
-      cameraStatus.textContent = 'Hold the packet steady. Choose Scan barcode or Take label photo.';
+      cameraStatus.textContent = 'Hold the packet steady. Choose Scan barcode or Scan pack or label.';
       status.textContent = '';
       cameraReady();
     } catch (error) {
@@ -200,7 +203,7 @@
     }
     packImage = image;
     updatePhotoPreview();
-    status.textContent = 'Pack photo captured. Point at the nutrition panel and tap Take label photo.';
+    status.textContent = 'Pack photo captured. Point at the nutrition panel and tap Scan pack or label.';
   });
 
   function numeric(text) {
@@ -350,12 +353,10 @@
         status.textContent = 'The frame could not be captured. Try again.';
         return;
       }
-      labelImage = frame;
-      updatePhotoPreview();
       stopCamera();
-      ocrDetails.hidden = true;
-      ocrText.textContent = '';
-      status.textContent = 'Reading the label on this device…';
+      matches.hidden = true;
+      matches.replaceChildren();
+      status.textContent = 'Reading the package on this device…';
       status.focus();
       const library = await withDeadline(loadOCR(), 10000);
       const initialization = library.createWorker('eng');
@@ -381,6 +382,18 @@
           // Keep the first transcript when the alternate recognition mode fails.
         }
       }
+      const text = data.text.trim();
+      const looksLikePanel = hasEnergy(result) || /nutrition(?:al)?\s+(?:information|facts)|per\s+100\s*(?:g|ml)\b/i.test(text)
+        || ['protein', 'fat', 'carbs', 'sodium'].filter(key => Number.isFinite(result[key])).length >= 2;
+      if (text && !looksLikePanel) {
+        packImage = frame;
+        updatePhotoPreview();
+        await identifyPack(text);
+        status.focus();
+        return;
+      }
+      labelImage = frame;
+      updatePhotoPreview();
       ocrText.textContent = data.text.trim();
       ocrDetails.hidden = !ocrText.textContent;
       ocrDetails.open = !hasEnergy(result) && Boolean(ocrText.textContent);
@@ -406,6 +419,52 @@
       openCamera.disabled = !camera.hidden;
       cameraReady();
     }
+  }
+
+  function packQuery(text) {
+    return text.split(/\r?\n/).map(line => line.replace(/[^\p{L}\p{N} '&-]/gu, ' ').replace(/\s+/g, ' ').trim())
+      .filter(line => /\p{L}{3}/u.test(line) && line.length >= 4 && line.length <= 48
+        && !/\b(?:nutrition|ingredients|serving|allergen|store|www|made in|net weight|best before|organic|gluten free)\b/i.test(line))
+      .slice(0, 3);
+  }
+
+  async function identifyPack(text) {
+    const terms = packQuery(text);
+    if (!terms.length) {
+      status.textContent = 'No usable product name was found. Try the front of the pack in brighter light.';
+      showReport('A barcode can also identify the product.');
+      return;
+    }
+    status.textContent = 'Looking for the product and brand…';
+    const params = new URLSearchParams({ search_terms: terms[0], search_simple: '1', action: 'process',
+      json: '1', page_size: '6', fields: 'product_name,brands,code' });
+    let products = [];
+    try {
+      const response = await fetch('https://world.openfoodfacts.org/cgi/search.pl?' + params, { signal: AbortSignal.timeout(8000) });
+      if (response.ok) products = (await response.json()).products || [];
+    } catch {
+      // The printed text remains useful if the product database is unavailable.
+    }
+    for (const product of products.filter(item => item.product_name && item.brands && validBarcode(item.code))) {
+      const row = document.createElement('li');
+      const button = document.createElement('button');
+      const brand = product.brands.split(',')[0].trim();
+      button.type = 'button';
+      button.className = 'secondary';
+      button.textContent = product.product_name + ' · ' + brand;
+      button.addEventListener('click', () => {
+        scanned.name = product.product_name.trim().slice(0, 120);
+        confirmedBrand = brand;
+        matches.hidden = true;
+        status.textContent = 'Product and brand selected.';
+        showReport('Scan the nutrition panel to read the facts printed on this pack.');
+      });
+      row.append(button);
+      matches.append(row);
+    }
+    matches.hidden = !matches.childElementCount;
+    status.textContent = matches.hidden ? 'No product match confirmed.' : 'Select the name and brand that match your pack.';
+    showReport('Text on the pack: ' + terms.join(' · '));
   }
 
   function withDeadline(operation, delay) {
@@ -565,6 +624,9 @@
     ocrText.textContent = '';
     ocrDetails.hidden = true;
     scanned = newScan();
+    confirmedBrand = product?.brands?.split(',')[0]?.trim() || '';
+    matches.hidden = true;
+    matches.replaceChildren();
     scanned.basis = 'g';
     scanned.nutrientBasis = 'hundred';
     scanned.energyUnit = 'kcal';
@@ -669,6 +731,8 @@
   function showReport(message) {
     report.hidden = false;
     reportCaption.textContent = message;
+    identity.hidden = !scanned.name;
+    identity.textContent = [scanned.name, confirmedBrand].filter(Boolean).join(' · ');
     updateCalories();
   }
 
@@ -712,7 +776,7 @@
     const facts = [
       { key: 'protein', label: 'Protein', unit: 'g' },
       { key: 'fat', label: 'Fat', unit: 'g' },
-      ...extraNutrients.filter(({ key }) => ['carbs', 'sugars', 'fibre', 'sodium'].includes(key))
+      ...extraNutrients
     ];
     for (const { key, label, unit } of facts) {
       const amount = scanned[key];
@@ -740,6 +804,7 @@
       return Number.isFinite(value) ? [[key, value]] : [];
     }));
     const product = {
+      brand: confirmedBrand,
       name: scanned.name.trim() || (sourceCode ? 'Product ' + sourceCode : 'Scanned product'), unit: scanned.basis,
       rate: Number.isFinite(values.rate) ? values.rate : null,
       kcalServing: Number.isFinite(values.kcalServing) ? values.kcalServing : null,
@@ -772,6 +837,9 @@
       selectedPhoto = null;
       backup.hidden = true;
       scanned = newScan();
+      confirmedBrand = '';
+      matches.hidden = true;
+      matches.replaceChildren();
       cameraReady();
       report.hidden = sourceLink.hidden = true;
       sourceCode = sourcePhoto = null;
@@ -822,7 +890,7 @@
         image.src = product.photo;
         image.hidden = false;
       }
-      summary.querySelector('span').textContent = product.name;
+      summary.querySelector('span').textContent = [product.name, product.brand].filter(Boolean).join(' · ');
       const declaredServing = product.kcalServing ?? (product.servingSize ? product.rate * product.servingSize / 100 : null);
       const lines = [];
       if (Number.isFinite(product.rate)) lines.push(format.format(Math.round(product.rate)) + ' kcal per 100 ' + product.unit);

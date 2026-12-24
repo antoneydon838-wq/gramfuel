@@ -346,7 +346,7 @@ footer{margin-top:16px;color:var(--muted)}
 
   <details class="panel dashboard-panel" id="scan-product">
     <summary>Scan a food barcode or nutrition label</summary>
-    <p>Point the camera at a food barcode to look up the product, or take a photo of its nutrition label.</p>
+    <p>Scan the front of the pack for its name and brand, the nutrition panel for its facts, or the barcode for a lookup.</p>
     <form class="product-form" id="scan-product-form">
       <div class="scan-camera-toolbar">
         <button id="scan-camera-open" type="button">Open camera</button>
@@ -364,7 +364,7 @@ footer{margin-top:16px;color:var(--muted)}
         <p id="scan-camera-status" class="scan-camera-status" role="status"></p>
         <div class="scan-camera-controls">
           <button class="primary" id="scan-barcode" type="button" disabled>Scan barcode</button>
-          <button class="secondary" id="scan-read" type="button" disabled>Take label photo</button>
+          <button class="secondary" id="scan-read" type="button" disabled>Scan pack or label</button>
           <button class="secondary" id="scan-pack" type="button" disabled>Pack photo</button>
         </div>
       </div>
@@ -378,14 +378,16 @@ footer{margin-top:16px;color:var(--muted)}
         <p id="scan-photo-name"></p>
         <div class="meal-actions">
           <button class="secondary" id="scan-photo-barcode" type="button" disabled>Read barcode photo</button>
-          <button class="secondary" id="scan-photo-label" type="button" disabled>Read label photo</button>
+          <button class="secondary" id="scan-photo-label" type="button" disabled>Read pack or label photo</button>
         </div>
       </div>
       <input id="scan-photo-file" type="file" accept="image/*" hidden>
       <input id="scan-local-file" type="file" hidden>
       <p id="scan-status" role="status" tabindex="-1"></p>
       <section class="scan-report" id="scan-report" aria-labelledby="scan-report-title" hidden>
-        <h3 id="scan-report-title">Nutrition facts</h3>
+        <h3 id="scan-report-title">Scan result</h3>
+        <p id="scan-identity" hidden></p>
+        <ul id="scan-matches" hidden></ul>
         <p id="scan-report-caption" aria-live="polite"></p>
         <img id="scan-preview" class="product-photo" alt="Scanned product or label" hidden>
         <p id="scan-calories"></p>
@@ -3214,5 +3216,5 @@ renderLog();
 renderSavedMeals();
 renderSavedRecipes();
 </script>
-<script src="product-scanner.js?v=barcode-6"></script>
+<script src="product-scanner.js?v=barcode-7"></script>
 </html>
