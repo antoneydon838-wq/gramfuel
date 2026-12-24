@@ -419,7 +419,17 @@
   }
 
   function knownAustralianPack(text, grams) {
-    if (grams !== 220 || !/\bnutella\b/i.test(text) || /\b(?:biscuits?|b-ready|plant.based|snack|go)\b/i.test(text)) return false;
+    const lines = text.split(/\r?\n/);
+    const title = lines.find(line => /\bnutella\b/i.test(line) && /\bspread\b/i.test(line));
+    const variant = /\b(?:biscuits?|b.ready|plant.based|snack|nutella\s*(?:&|and)\s*go)\b/i;
+    const titleWeight = title ? packWeight(title) : null;
+    if (title) {
+      if ((titleWeight ?? grams) !== 220 || variant.test(title)) return false;
+    } else {
+      const brandLine = lines.find(line => /\bnutella\b/i.test(line));
+      if (grams !== 220 || !brandLine || variant.test(brandLine)) return false;
+    }
+    grams = 220;
     scanned = {
       ...newScan('Nutella Hazelnut Spread'), packGrams: grams, nutrientBasis: 'hundred',
       energy: 2228, servingEnergy: 332, servingSize: 15, protein: 6.3, fat: 30.9,
