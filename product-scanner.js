@@ -8,6 +8,8 @@
   const backup = byId('scan-photo-backup');
   const photoFile = byId('scan-photo-file');
   const localFile = byId('scan-local-file');
+  const nativeBarcodeFile = byId('scan-native-barcode-file');
+  const nativeBarcodeButton = byId('scan-native-barcode-open');
   const galleryButton = byId('scan-gallery-open');
   const filesButton = byId('scan-files-open');
   let selectedPhoto;
@@ -108,7 +110,7 @@
   function cameraReady() {
     const ready = Boolean(stream && video.readyState >= 2 && video.videoWidth);
     read.disabled = takePack.disabled = barcode.disabled = !ready || busy;
-    galleryButton.disabled = filesButton.disabled = busy;
+    galleryButton.disabled = filesButton.disabled = nativeBarcodeButton.disabled = busy;
     photoFront.disabled = photoLabel.disabled = photoBarcode.disabled = busy || !selectedPhoto;
   }
 
@@ -316,6 +318,15 @@
     return ocrLibrary;
   }
 
+  nativeBarcodeButton.addEventListener('click', () => {
+    stopCamera();
+    nativeBarcodeFile.click();
+  });
+  nativeBarcodeFile.addEventListener('change', () => {
+    const photo = nativeBarcodeFile.files[0];
+    nativeBarcodeFile.value = '';
+    if (photo) runBarcode(false, photo, true);
+  });
   galleryButton.addEventListener('click', () => photoFile.click());
   filesButton.addEventListener('click', () => localFile.click());
   for (const input of [photoFile, localFile]) {
@@ -872,7 +883,7 @@
     return readPrintedBarcode(photo);
   }
 
-  async function runBarcode(fromCamera, photo) {
+  async function runBarcode(fromCamera, photo, nativePhoto = false) {
     if (busy) return;
     clearScanResult();
     busy = saveButton.disabled = barcodeLookup.disabled = true;
@@ -892,17 +903,17 @@
         [photo, widePhoto] = await withDeadline(Promise.all([
           encodeFrame(framed), wide ? encodeFrame(wide) : Promise.resolve(null)
         ]), 5000);
-        if (photo) {
-          capturedURL = URL.createObjectURL(photo);
-          capturedImage.src = downloadPhoto.href = capturedURL;
-          capturedPhoto.hidden = false;
-        }
         if (!photo) {
           status.textContent = 'The photo could not be processed. Open the camera to try again.';
           return;
         }
       }
       if (photo) {
+        if (fromCamera || nativePhoto) {
+          capturedURL = URL.createObjectURL(photo);
+          capturedImage.src = downloadPhoto.href = capturedURL;
+          capturedPhoto.hidden = false;
+        }
         if (!fromCamera) {
           stopCamera();
           status.textContent = 'Reading barcode photo…';
@@ -912,7 +923,7 @@
         if (code) await lookupBarcode(code);
         else {
           status.textContent = 'Could not verify a barcode in that photo. Check that all the bars and digits are visible.';
-          if (fromCamera) capturedPhoto.open = true;
+          if (fromCamera || nativePhoto) capturedPhoto.open = true;
         }
       } else {
         await lookupBarcode(barcodeNumber.value.replace(/\s/g, ''));
