@@ -140,19 +140,12 @@ footer{margin-top:16px;color:var(--muted)}
 .product-card summary{display:flex;align-items:center;gap:12px}
 .product-card img,.product-photo{width:76px;height:76px;object-fit:cover;border-radius:8px;background:var(--ink)}
 .product-card summary span{min-width:0;overflow-wrap:anywhere}
-#scan-camera-open,.scan-camera-controls button,.scan-camera-toolbar button{min-height:44px;padding:9px 14px;font-weight:750}
-#scan-camera-open{background:var(--red);color:var(--ink);border-radius:10px}
-#scan-camera-open:disabled{opacity:.55;cursor:default}
-.scan-camera{display:grid;gap:10px;padding:10px;background:var(--ink);border:1px solid var(--line);border-radius:14px}
-.scan-camera[hidden]{display:none}
-.scan-camera video{display:block;width:100%;height:68vh;height:68svh;max-height:760px;background:#101011;border-radius:9px;object-fit:cover}
-@media(max-width:660px){.scan-camera{margin-inline:-12px;padding:6px}.scan-camera video{height:68vh;height:68svh}.scan-camera-controls{grid-template-columns:minmax(0,1fr) auto}}
+#scan-native-barcode-open,.scan-camera-toolbar button{min-height:44px;padding:9px 14px;font-weight:750}
+#scan-native-barcode-open{background:var(--red);color:var(--ink);border-radius:10px}
+#scan-native-barcode-open:disabled{opacity:.55;cursor:default}
 .scan-camera-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .scan-camera-toolbar button{background:#282429;color:inherit;border:1px solid var(--line);border-radius:9px}
 .scan-camera-toolbar button:disabled{opacity:.55;cursor:default}
-.scan-camera-controls{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:8px}
-.scan-camera-controls .primary{width:100%;margin:0}
-.scan-camera-controls .secondary{border:1px solid var(--line)}
 .product-ocr-text{white-space:pre-wrap;overflow-wrap:anywhere}
 .barcode-entry{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
 .barcode-entry button{min-height:42px}
@@ -163,12 +156,7 @@ footer{margin-top:16px;color:var(--muted)}
 .scan-report li{padding:5px 0}
 #scan-calories{font-weight:800;color:var(--red)}
 #scan-calories:empty,#scan-report-facts:empty{display:none}
-.scan-camera-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
-#scan-barcode{grid-column:1/-1}
 @media(max-width:390px){.barcode-entry{grid-template-columns:1fr}}
-.scan-viewfinder{position:relative}
-.scan-viewfinder{overflow:hidden;border-radius:9px}
-.scan-camera-status{margin:0;font-size:.9rem;color:var(--muted)}
 .scan-photo-backup summary{cursor:pointer;font-weight:700}
 .scan-photo-backup label{margin-top:10px}
 .scan-photo-backup input{display:block}
@@ -177,7 +165,7 @@ footer{margin-top:16px;color:var(--muted)}
 .scan-camera-toolbar{flex-wrap:wrap}
 
 #scan-photo-backup .scan-photo-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.scan-photo-actions button,.scan-camera-controls button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:82px;text-align:center;line-height:1.2}
+.scan-photo-actions button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:82px;text-align:center;line-height:1.2}
 .scan-action-icon{display:grid;place-items:center;position:relative;width:42px;height:32px;color:#ff727b;background:#181518;border:1px solid #593339;border-radius:7px;flex:none}
 .scan-action-icon::before,.scan-action-icon::after{content:"";position:absolute;box-sizing:border-box}
 .scan-action-icon--barcode::before{inset:6px 5px;background:linear-gradient(90deg,currentColor 0 5%,transparent 5% 9%,currentColor 9% 13%,transparent 13% 17%,currentColor 17% 25%,transparent 25% 30%,currentColor 30% 34%,transparent 34% 39%,currentColor 39% 42%,transparent 42% 46%,currentColor 46% 54%,transparent 54% 59%,currentColor 59% 63%,transparent 63% 68%,currentColor 68% 76%,transparent 76% 81%,currentColor 81% 85%,transparent 85% 89%,currentColor 89% 93%,transparent 93% 96%,currentColor 96%)}
@@ -363,24 +351,9 @@ footer{margin-top:16px;color:var(--muted)}
     <p>Scan the front of the pack for its name and brand, the nutrition panel for its facts, or the barcode for a lookup.</p>
     <form class="product-form" id="scan-product-form">
       <div class="scan-camera-toolbar">
-        <button id="scan-camera-open" type="button">Open camera</button>
         <button id="scan-native-barcode-open" type="button">Take barcode photo</button>
         <button id="scan-gallery-open" type="button">Gallery</button>
         <button id="scan-files-open" type="button">Files</button>
-      </div>
-      <div class="scan-camera" id="scan-camera" hidden>
-        <div class="scan-camera-toolbar">
-          <button id="scan-camera-close" type="button">Close camera</button>
-        </div>
-        <div class="scan-viewfinder" id="scan-viewfinder">
-          <video id="scan-video" autoplay muted playsinline aria-label="Live camera view"></video>
-        </div>
-        <p id="scan-camera-status" class="scan-camera-status" role="status"></p>
-        <div class="scan-camera-controls">
-          <button class="primary" id="scan-barcode" type="button" disabled><span class="scan-action-icon scan-action-icon--barcode" aria-hidden="true"></span><span>Capture barcode</span></button>
-          <button class="secondary" id="scan-read" type="button" disabled><span class="scan-action-icon scan-action-icon--label" aria-hidden="true"></span><span>Read nutrition label</span></button>
-          <button class="secondary" id="scan-pack" type="button" disabled><span class="scan-action-icon scan-action-icon--pack" aria-hidden="true"></span><span>Scan front of product</span></button>
-        </div>
       </div>
       <div class="barcode-entry">
         <label>Barcode number
@@ -3243,5 +3216,5 @@ renderLog();
 renderSavedMeals();
 renderSavedRecipes();
 </script>
-<script src="product-scanner.js?v=barcode-19"></script>
+<script src="product-scanner.js?v=barcode-20"></script>
 </html>

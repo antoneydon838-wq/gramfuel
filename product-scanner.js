@@ -16,13 +16,6 @@
   const photoBarcode = byId('scan-photo-barcode');
   const photoLabel = byId('scan-photo-label');
   const photoFront = byId('scan-photo-front');
-  const camera = byId('scan-camera');
-  const video = byId('scan-video');
-  const cameraStatus = byId('scan-camera-status');
-  const openCamera = byId('scan-camera-open');
-  const closeCamera = byId('scan-camera-close');
-  const read = byId('scan-read');
-  const barcode = byId('scan-barcode');
   const barcodeNumber = byId('scan-barcode-number');
   const barcodeLookup = byId('scan-barcode-lookup');
   const report = byId('scan-report');
@@ -35,7 +28,6 @@
   const sourceLink = byId('scan-product-source');
   const onlineLabel = byId('scan-online-label');
   const onlineLabelRow = byId('scan-online-label-row');
-  const takePack = byId('scan-pack');
   const status = byId('scan-status');
   const capturedPhoto = byId('scan-captured-photo');
   const capturedImage = byId('scan-captured-image');
@@ -74,8 +66,6 @@
   let previewURL;
   let labelImage;
   let packImage;
-  let stream;
-  let cameraSession = 0;
   let busy = false;
   let ocrLibrary;
   let barcodeLibrary;
@@ -113,107 +103,13 @@
     else photoPreview.removeAttribute('src');
   }
 
-  function cameraReady() {
-    const ready = Boolean(stream && video.readyState >= 2 && video.videoWidth);
-    read.disabled = takePack.disabled = barcode.disabled = !ready || busy;
+  function updateScannerControls() {
     galleryButton.disabled = filesButton.disabled = nativeBarcodeButton.disabled = busy;
     photoFront.disabled = photoLabel.disabled = photoBarcode.disabled = busy || !selectedPhoto;
   }
 
-  function stopCamera() {
-    ++cameraSession;
-    stream?.getTracks().forEach(track => track.stop());
-    stream = null;
-    video.srcObject = null;
-    camera.hidden = true;
-    cameraStatus.textContent = '';
-    openCamera.disabled = busy;
-    cameraReady();
-  }
-
-  openCamera.addEventListener('click', startCamera);
-
-  async function startCamera() {
-    if (busy || openCamera.disabled) return;
-    if (!navigator.mediaDevices?.getUserMedia) {
-      status.textContent = 'The live camera is unavailable. Choose an image from Gallery or Files, or enter the barcode digits.';
-      return;
-    }
-    const session = ++cameraSession;
-    camera.hidden = false;
-    openCamera.disabled = true;
-    cameraStatus.textContent = 'Allow camera access to start scanning.';
-    try {
-      const next = await navigator.mediaDevices.getUserMedia({
-        audio: false,
-        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }
-      });
-      if (session !== cameraSession) {
-        next.getTracks().forEach(track => track.stop());
-        return;
-      }
-      stream = next;
-      for (const track of stream.getVideoTracks()) {
-        track.addEventListener('ended', () => {
-          if (session !== cameraSession) return;
-          stopCamera();
-          status.textContent = 'The camera stopped. Reopen it to scan again.';
-        });
-      }
-      video.srcObject = stream;
-      await video.play();
-      if (session !== cameraSession) return;
-      cameraStatus.textContent = 'Fill the preview with the barcode and all the digits underneath, then tap Capture barcode once.';
-      status.textContent = '';
-      cameraReady();
-    } catch (error) {
-      if (session !== cameraSession) return;
-      stopCamera();
-      status.textContent = error.name === 'NotAllowedError'
-        ? 'Live camera permission was blocked. You can choose an image from Gallery or Files, or allow camera access in your browser settings.'
-        : 'The live camera could not open. Choose an image from Gallery or Files, or enter the barcode digits.';
-    }
-  }
-
-  video.addEventListener('loadeddata', cameraReady);
-  video.addEventListener('playing', cameraReady);
-  closeCamera.addEventListener('click', () => {
-    stopCamera();
-    status.textContent = 'Camera closed.';
-    openCamera.focus();
-  });
-  panel.addEventListener('toggle', () => { if (!panel.open) stopCamera(); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && !camera.hidden) stopCamera(); });
-  window.addEventListener('pagehide', stopCamera);
-
-  function snapshotFrame({ wholeFrame = false, monochrome = false, maxWidth = Infinity } = {}) {
-    if (!stream || video.readyState < 2 || !video.videoWidth || !video.videoHeight) return null;
-    const canvas = document.createElement('canvas');
-    // Match the center crop shown by object-fit: cover in the live preview.
-    const width = video.videoWidth;
-    const height = video.videoHeight;
-    const ratio = !wholeFrame && video.clientWidth && video.clientHeight
-      ? video.clientWidth / video.clientHeight : width / height;
-    const cropWidth = Math.min(width, Math.round(height * ratio));
-    const cropHeight = Math.min(height, Math.round(width / ratio));
-    const scale = Math.min(1, maxWidth / Math.max(cropWidth, cropHeight));
-    canvas.width = Math.max(1, Math.round(cropWidth * scale));
-    canvas.height = Math.max(1, Math.round(cropHeight * scale));
-    const context = canvas.getContext('2d');
-    if (monochrome) context.filter = 'grayscale(1) contrast(1.35)';
-    context.drawImage(video,
-      (width - cropWidth) / 2, (height - cropHeight) / 2, cropWidth, cropHeight,
-      0, 0, canvas.width, canvas.height);
-    return canvas;
-  }
-
   function encodeFrame(canvas) {
     return new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.94));
-  }
-
-  function captureFrame(options) {
-    const canvas = snapshotFrame(options);
-    return canvas ? encodeFrame(canvas) : Promise.resolve(null);
   }
 
   function numeric(text) {
@@ -325,13 +221,12 @@
   }
 
   nativeBarcodeButton.addEventListener('click', () => {
-    stopCamera();
     nativeBarcodeFile.click();
   });
   nativeBarcodeFile.addEventListener('change', () => {
     const photo = nativeBarcodeFile.files[0];
     nativeBarcodeFile.value = '';
-    if (photo) runBarcode(false, photo);
+    if (photo) runBarcode(photo);
   });
   galleryButton.addEventListener('click', () => photoFile.click());
   filesButton.addEventListener('click', () => localFile.click());
@@ -344,18 +239,15 @@
         status.textContent = 'Choose an image file, such as a JPEG or PNG.';
         return;
       }
-      stopCamera();
       selectedPhoto = file;
       backup.hidden = false;
       byId('scan-photo-name').textContent = file.name;
       status.textContent = '';
-      cameraReady();
+      updateScannerControls();
     });
   }
-  read.addEventListener('click', () => scanLabel());
   photoLabel.addEventListener('click', () => scanLabel(selectedPhoto));
   photoFront.addEventListener('click', () => scanLabel(selectedPhoto, true));
-  takePack.addEventListener('click', () => scanLabel(undefined, true));
 
   function clearScanResult() {
     if (capturedURL) {
@@ -381,24 +273,14 @@
   }
 
   async function scanLabel(photo, front = false) {
-    if (busy || (!photo && read.disabled)) return;
+    if (busy || !photo) return;
     if (front || !awaitingLabel) clearScanResult();
     report.hidden = true;
-    const session = cameraSession;
     busy = saveButton.disabled = true;
-    cameraReady();
+    updateScannerControls();
     let worker;
     try {
-      const [frame, alternateFrame] = photo ? [photo, photo] : await Promise.all([
-        captureFrame(),
-        captureFrame({ wholeFrame: true, monochrome: true })
-      ]);
-      if (session !== cameraSession) return;
-      if (!frame) {
-        status.textContent = 'The frame could not be captured. Try again.';
-        return;
-      }
-      stopCamera();
+      const frame = photo;
       matches.hidden = true;
       matches.replaceChildren();
       status.textContent = 'Reading the package on this device…';
@@ -417,7 +299,7 @@
       if ((!hasEnergy(result) && !front || !data.text.trim()) && worker.setParameters) {
         try {
           await worker.setParameters({ tessedit_pageseg_mode: '6' });
-          const retry = (await withDeadline(worker.recognize(alternateFrame || frame), 12000)).data;
+          const retry = (await withDeadline(worker.recognize(frame), 12000)).data;
           const alternate = readNutrition(retry.text);
           if (hasEnergy(alternate) || retry.text.trim().length > data.text.trim().length) {
             data = retry;
@@ -469,8 +351,7 @@
     } finally {
       if (worker) worker.terminate().catch(() => {});
       busy = saveButton.disabled = false;
-      openCamera.disabled = !camera.hidden;
-      cameraReady();
+      updateScannerControls();
     }
   }
 
@@ -576,13 +457,13 @@
         matches.hidden = true;
         sourceLink.hidden = onlineLabelRow.hidden = true;
         busy = saveButton.disabled = true;
-        cameraReady();
+        updateScannerControls();
         showReport('Looking up the nutrition record for ' + scanned.name + '.');
         try {
           await lookupBarcode(product.code, { name: scanned.name, brand, labelValues });
         } finally {
           busy = saveButton.disabled = false;
-          cameraReady();
+          updateScannerControls();
         }
       });
       row.append(button);
@@ -872,14 +753,10 @@
     }
   }
 
-  async function readBarcodePhoto(photo, widePhoto) {
+  async function readBarcodePhoto(photo) {
     try {
       const code = await withDeadline(decodeBarcode(photo), 12000);
       if (code) return code;
-      if (widePhoto) {
-        const wide = await withDeadline(decodeBarcode(widePhoto), 6000);
-        if (wide) return wide;
-      }
       const detail = await barcodeDetail(photo);
       if (detail) {
         const second = await withDeadline(decodeBarcode(detail), 6000);
@@ -940,7 +817,7 @@
       ctx.drawImage(image, image.width * box.x, image.height * box.y, width, height, 0, 0, canvas.width, canvas.height);
       const crop = await encodeFrame(canvas);
       if (!crop) throw new Error('Could not crop image');
-      await runBarcode(false, crop, original);
+      await runBarcode(crop, original);
     } catch {
       status.textContent = 'Could not crop this photo. Choose a new picture or scan the label.';
       cropRetry.disabled = false;
@@ -949,42 +826,20 @@
     }
   });
 
-  async function runBarcode(fromCamera, photo, originalPhoto = null) {
+  async function runBarcode(photo, originalPhoto = null) {
     if (busy) return;
     clearScanResult();
     busy = saveButton.disabled = barcodeLookup.disabled = true;
-    cameraReady();
-    let widePhoto;
+    updateScannerControls();
     try {
-      if (fromCamera) {
-        const framed = snapshotFrame();
-        if (!framed) {
-          cameraStatus.textContent = 'Could not take a photo yet. Try again when the preview is ready.';
-          return;
-        }
-        const wide = snapshotFrame({ wholeFrame: true });
-        stopCamera();
-        status.textContent = 'Photo taken. You can lower your phone.';
-        status.focus();
-        [photo, widePhoto] = await withDeadline(Promise.all([
-          encodeFrame(framed), wide ? encodeFrame(wide) : Promise.resolve(null)
-        ]), 5000);
-        if (!photo) {
-          status.textContent = 'The photo could not be processed. Open the camera to try again.';
-          return;
-        }
-      }
       if (photo) {
         lastPhoto = originalPhoto || photo;
         capturedURL = URL.createObjectURL(lastPhoto);
         capturedImage.src = downloadPhoto.href = capturedURL;
         capturedPhoto.hidden = false;
-        if (!fromCamera) {
-          stopCamera();
-          status.textContent = 'Reading barcode photo…';
-          status.focus();
-        }
-        const code = await readBarcodePhoto(photo, widePhoto);
+        status.textContent = 'Reading barcode photo…';
+        status.focus();
+        const code = await readBarcodePhoto(photo);
         if (code) await lookupBarcode(code);
         else {
           status.textContent = 'Could not verify the barcode. Select the barcode and digits in the photo below, then tap Scan selected area.';
@@ -994,25 +849,22 @@
         await lookupBarcode(barcodeNumber.value.replace(/\s/g, ''));
       }
     } catch {
-      const errorStatus = camera.hidden ? status : cameraStatus;
-      errorStatus.textContent = 'Could not finish reading the barcode photo. Try selecting the barcode area or scan the nutrition label.';
+      status.textContent = 'Could not finish reading the barcode photo. Try selecting the barcode area or scan the nutrition label.';
       if (lastPhoto) capturedPhoto.open = true;
     } finally {
       busy = saveButton.disabled = barcodeLookup.disabled = false;
-      openCamera.disabled = !camera.hidden;
-      cameraReady();
+      updateScannerControls();
     }
   }
 
-  barcode.addEventListener('click', () => runBarcode(true));
   photoBarcode.addEventListener('click', () => {
-    if (selectedPhoto) runBarcode(false, selectedPhoto);
+    if (selectedPhoto) runBarcode(selectedPhoto);
   });
-  barcodeLookup.addEventListener('click', () => runBarcode(false));
+  barcodeLookup.addEventListener('click', () => runBarcode());
   barcodeNumber.addEventListener('keydown', event => {
     if (event.key !== 'Enter') return;
     event.preventDefault();
-    runBarcode(false);
+    runBarcode();
   });
 
   function showReport(message) {
@@ -1122,7 +974,6 @@
     }
     const file = packImage || labelImage;
     busy = saveButton.disabled = true;
-    stopCamera();
     try {
       product.photo = file ? await thumbnail(file) : sourcePhoto;
       await productRequest('readwrite', store => store.add(product));
@@ -1134,7 +985,7 @@
       awaitingLabel = false;
       matches.hidden = true;
       matches.replaceChildren();
-      cameraReady();
+      updateScannerControls();
       report.hidden = sourceLink.hidden = onlineLabelRow.hidden = true;
       sourceCode = sourcePhoto = null;
       updateCalories();
@@ -1150,8 +1001,7 @@
       status.textContent = 'Could not save this product. Check that browser storage is available and try again.';
     } finally {
       busy = saveButton.disabled = false;
-      openCamera.disabled = false;
-      cameraReady();
+      updateScannerControls();
     }
   });
 
