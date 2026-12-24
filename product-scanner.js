@@ -494,6 +494,34 @@
     return (10 - sum % 10) % 10 === check;
   }
 
+  function normalizeDecodedBarcode(value, isUpce) {
+    if (isUpce) {
+      if (!/^[01]\d{7}$/.test(value)) return null;
+      const [system, a, b, c, d, e, last, check] = value;
+      const manufacturer = last <= '2' ? a + b + last + '00'
+        : last === '3' ? a + b + c + '00'
+        : last === '4' ? a + b + c + d + '0' : a + b + c + d + e;
+      const item = last <= '2' ? '00' + c + d + e
+        : last === '3' ? '000' + d + e
+        : last === '4' ? '0000' + e : '0000' + last;
+      value = system + manufacturer + item + check;
+    }
+    return validBarcode(value) ? value : null;
+  }
+
+  function barcodeAliases(code) {
+    if (code.length === 8) return [code];
+    const padded = code.padStart(14, '0');
+    const variants = [code];
+    for (const length of [13, 12, 14]) {
+      const variant = padded.slice(-length);
+      if (variant.padStart(14, '0') === padded && !variants.includes(variant)) {
+        variants.push(variant);
+      }
+    }
+    return variants;
+  }
+
   function loadBarcodeLibrary() {
     if (!barcodeLibrary) {
       const path = '@zxing/library@0.21.3/umd/index.min.js';
@@ -536,8 +564,10 @@
     if (detector) {
       try {
         const results = await detector.detect(frame);
-        const match = results.find(result => validBarcode(result.rawValue));
-        if (match) return match.rawValue;
+        for (const result of results) {
+          const code = normalizeDecodedBarcode(result.rawValue, result.format === 'upc_e');
+          if (code) return code;
+        }
       } catch {
         // Continue with the JavaScript decoder if the native API rejects the frame.
       }
@@ -561,12 +591,12 @@
         [library.DecodeHintType.TRY_HARDER, true],
         [library.DecodeHintType.POSSIBLE_FORMATS, ['EAN_13', 'EAN_8', 'UPC_A', 'UPC_E', 'ITF'].map(key => library.BarcodeFormat[key])]
       ]));
-      function decode(data, width, height) {
+      function decode(data, width, height, inverted = false) {
         const source = new library.RGBLuminanceSource(data, width, height);
-        const image = new library.BinaryBitmap(new library.HybridBinarizer(source));
+        const image = new library.BinaryBitmap(new library.HybridBinarizer(inverted ? source.invert() : source));
         try {
-          const value = reader.decodeWithState(image).getText();
-          return validBarcode(value) ? value : null;
+          const result = reader.decodeWithState(image);
+          return normalizeDecodedBarcode(result.getText(), result.getBarcodeFormat() === library.BarcodeFormat.UPC_E);
         } catch {
           return null;
         }
@@ -579,7 +609,9 @@
           rotated[x * canvas.height + canvas.height - y - 1] = luminance[y * canvas.width + x];
         }
       }
-      return decode(rotated, canvas.height, canvas.width);
+      return decode(rotated, canvas.height, canvas.width)
+        || decode(luminance, canvas.width, canvas.height, true)
+        || decode(rotated, canvas.height, canvas.width, true);
     } finally {
       bitmap.close();
     }
@@ -592,8 +624,9 @@
     }
     barcodeNumber.value = code;
     status.textContent = match ? 'Looking up the selected product’s nutrition…' : 'Looking up the barcode…';
+    const aliases = barcodeAliases(code);
     const saved = (await productRequest('readonly', store => store.getAll()).catch(() => []))
-      .find(product => product.barcode === code);
+      .find(product => aliases.includes(product.barcode));
     if (saved && !match) {
       const card = list.querySelector('[data-product-id="' + saved.id + '"]');
       if (card) {
@@ -606,16 +639,22 @@
     }
 
     const fields = 'product_name,brands,nutriments,serving_size,image_front_small_url,image_nutrition_url,image_nutrition_small_url';
-    const url = 'https://world.openfoodfacts.org/api/v2/product/' + code + '.json?fields=' + fields;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 10000);
-    let result;
+    let product = null;
+    let matchedCode = code;
     try {
-      const response = await fetch(url, { signal: controller.signal });
-      if (response.status === 404) result = { status: 0 };
-      else {
+      for (const alias of aliases) {
+        const url = 'https://world.openfoodfacts.org/api/v2/product/' + alias + '.json?fields=' + fields;
+        const response = await fetch(url, { signal: controller.signal });
+        if (response.status === 404) continue;
         if (!response.ok) throw new Error('Lookup failed');
-        result = await response.json();
+        const result = await response.json();
+        if (result.status === 1 && result.product) {
+          product = result.product;
+          matchedCode = alias;
+          break;
+        }
       }
     } catch {
       status.textContent = 'The product database did not respond. Try again, or take a photo of the nutrition label.';
@@ -624,8 +663,7 @@
       clearTimeout(timer);
     }
 
-    const product = result.status === 1 ? result.product : null;
-    sourceCode = code;
+    sourceCode = matchedCode;
     sourcePhoto = trustedProductPhoto(product?.image_front_small_url);
     if (!match?.labelValues) {
       labelImage = null;
