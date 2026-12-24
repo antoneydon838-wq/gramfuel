@@ -176,6 +176,7 @@ footer{margin-top:16px;color:var(--muted)}
 .scan-photo-backup input{display:block}
 .scan-photo-backup .meal-actions{flex-wrap:wrap}
 .scan-report .primary{margin-top:12px}
+.scan-camera-toolbar{flex-wrap:wrap}
 </style>
 <main>
   <header>
@@ -349,6 +350,8 @@ footer{margin-top:16px;color:var(--muted)}
     <form class="product-form" id="scan-product-form">
       <div class="scan-camera-toolbar">
         <button id="scan-camera-open" type="button">Open camera</button>
+        <button id="scan-gallery-open" type="button">Gallery</button>
+        <button id="scan-files-open" type="button">Files</button>
       </div>
       <div class="scan-camera" id="scan-camera" hidden>
         <div class="scan-camera-toolbar">
@@ -371,16 +374,15 @@ footer{margin-top:16px;color:var(--muted)}
         </label>
         <button class="secondary" id="scan-barcode-lookup" type="button">Look up barcode</button>
       </div>
-      <details class="scan-photo-backup" id="scan-photo-backup">
-        <summary>Choose photo from gallery</summary>
-        <label>Choose a barcode or nutrition label photo
-          <input id="scan-photo-file" type="file" accept="image/*">
-        </label>
+      <div id="scan-photo-backup" hidden>
+        <p id="scan-photo-name"></p>
         <div class="meal-actions">
           <button class="secondary" id="scan-photo-barcode" type="button" disabled>Read barcode photo</button>
           <button class="secondary" id="scan-photo-label" type="button" disabled>Read label photo</button>
         </div>
-      </details>
+      </div>
+      <input id="scan-photo-file" type="file" accept="image/*" hidden>
+      <input id="scan-local-file" type="file" hidden>
       <p id="scan-status" role="status" tabindex="-1"></p>
       <section class="scan-report" id="scan-report" aria-labelledby="scan-report-title" hidden>
         <h3 id="scan-report-title">Nutrition facts</h3>
@@ -395,75 +397,6 @@ footer{margin-top:16px;color:var(--muted)}
         <summary>Read text from photo</summary>
         <pre id="scan-ocr-text" class="product-ocr-text"></pre>
       </details>
-      <div hidden>
-      <label>Product name
-        <input id="scan-name" type="text" maxlength="120" placeholder="e.g. Woolworths Greek yoghurt">
-      </label>
-      <div class="product-nutrients">
-        <label>Measurement unit
-          <select id="scan-basis"><option value="g">Grams (g)</option><option value="mL">Millilitres (mL)</option></select>
-        </label>
-        <label>Energy unit
-          <select id="scan-energy-unit"><option value="kj">kJ</option><option value="kcal">kcal</option></select>
-        </label>
-        <label>Energy per 100
-          <input id="scan-energy" type="number" min="0" step="any" inputmode="decimal">
-        </label>
-        <label>Energy per serving
-          <input id="scan-serving-energy" type="number" min="0" step="any" inputmode="decimal">
-        </label>
-        <label>Serving size (<span id="scan-serving-unit">g</span>)
-          <input id="scan-serving-size" type="number" min="0" step="any" inputmode="decimal">
-        </label>
-        <label>Nutrition values entered below
-          <select id="scan-nutrient-basis"><option value="serving">Per serving</option><option value="hundred">Per 100 g or 100 mL</option></select>
-        </label>
-        <label>Protein (g)
-          <input id="scan-protein" type="number" min="0" step="any" inputmode="decimal">
-        </label>
-        <label>Fat (g)
-          <input id="scan-fat" type="number" min="0" step="any" inputmode="decimal">
-        </label>
-      </div>
-      <details id="scan-extra-details">
-        <summary>More nutrition facts</summary>
-        <div class="product-nutrients">
-          <label>Saturated fat (g)
-            <input id="scan-saturated" type="number" min="0" step="any" inputmode="decimal">
-          </label>
-          <label>Carbohydrate (g)
-            <input id="scan-carbs" type="number" min="0" step="any" inputmode="decimal">
-          </label>
-          <label>Sugars (g)
-            <input id="scan-sugars" type="number" min="0" step="any" inputmode="decimal">
-          </label>
-          <label>Dietary fibre (g)
-            <input id="scan-fibre" type="number" min="0" step="any" inputmode="decimal">
-          </label>
-          <label>Sodium (mg)
-            <input id="scan-sodium" type="number" min="0" step="any" inputmode="decimal">
-          </label>
-          <label>Trans fat (g)
-            <input id="scan-trans" type="number" min="0" step="any" inputmode="decimal">
-          </label>
-          <label>Added sugars (g)
-            <input id="scan-added-sugars" type="number" min="0" step="any" inputmode="decimal">
-          </label>
-          <label>Cholesterol (mg)
-            <input id="scan-cholesterol" type="number" min="0" step="any" inputmode="decimal">
-          </label>
-          <label>Potassium (mg)
-            <input id="scan-potassium" type="number" min="0" step="any" inputmode="decimal">
-          </label>
-          <label>Calcium (mg)
-            <input id="scan-calcium" type="number" min="0" step="any" inputmode="decimal">
-          </label>
-          <label>Iron (mg)
-            <input id="scan-iron" type="number" min="0" step="any" inputmode="decimal">
-          </label>
-        </div>
-      </details>
-      </div>
     </form>
   </details>
   <section class="panel dashboard-panel" aria-labelledby="saved-products-title">
@@ -3281,5 +3214,5 @@ renderLog();
 renderSavedMeals();
 renderSavedRecipes();
 </script>
-<script src="product-scanner.js?v=barcode-4"></script>
+<script src="product-scanner.js?v=barcode-6"></script>
 </html>

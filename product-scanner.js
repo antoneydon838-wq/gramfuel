@@ -7,6 +7,10 @@
   const photoPreview = byId('scan-preview');
   const backup = byId('scan-photo-backup');
   const photoFile = byId('scan-photo-file');
+  const localFile = byId('scan-local-file');
+  const galleryButton = byId('scan-gallery-open');
+  const filesButton = byId('scan-files-open');
+  let selectedPhoto;
   const photoBarcode = byId('scan-photo-barcode');
   const photoLabel = byId('scan-photo-label');
   const camera = byId('scan-camera');
@@ -27,17 +31,9 @@
   const status = byId('scan-status');
   const ocrDetails = byId('scan-ocr-details');
   const ocrText = byId('scan-ocr-text');
-  const name = byId('scan-name');
-  const basis = byId('scan-basis');
-  const energyUnit = byId('scan-energy-unit');
-  const energy = byId('scan-energy');
-  const servingEnergy = byId('scan-serving-energy');
-  const servingSize = byId('scan-serving-size');
-  const protein = byId('scan-protein');
-  const fat = byId('scan-fat');
-  const nutrientBasis = byId('scan-nutrient-basis');
   const caloriePreview = byId('scan-calories');
-  const extraDetails = byId('scan-extra-details');
+  const newScan = (name = '') => ({ name, basis: 'g', energyUnit: 'kj', nutrientBasis: 'serving' });
+  let scanned = newScan();
   const extraNutrients = [
     { key: 'saturated', label: 'saturated fat', unit: 'g', row: /^(?:[-–—•]\s*)?(?:fat\s*[,]?\s*)?saturated\b/i },
     { key: 'carbs', label: 'carbohydrate', unit: 'g', row: /^(?:total\s+|available\s+)?carbohydrates?\b/i },
@@ -88,7 +84,6 @@
   }
 
   byId('scan-product-link').addEventListener('click', () => { panel.open = true; });
-  basis.addEventListener('change', () => { byId('scan-serving-unit').textContent = basis.value; });
 
   function updatePhotoPreview() {
     if (previewURL) URL.revokeObjectURL(previewURL);
@@ -103,8 +98,8 @@
   function cameraReady() {
     const ready = Boolean(stream && video.readyState >= 2 && video.videoWidth);
     read.disabled = takePack.disabled = barcode.disabled = !ready || busy;
-    photoFile.disabled = busy;
-    photoLabel.disabled = photoBarcode.disabled = busy || !photoFile.files.length;
+    galleryButton.disabled = filesButton.disabled = busy;
+    photoLabel.disabled = photoBarcode.disabled = busy || !selectedPhoto;
   }
 
   function stopCamera() {
@@ -124,8 +119,7 @@
   async function startCamera() {
     if (busy || openCamera.disabled) return;
     if (!navigator.mediaDevices?.getUserMedia) {
-      backup.open = true;
-      status.textContent = 'The live camera is unavailable. Take or choose a photo below, or enter the barcode digits.';
+      status.textContent = 'The live camera is unavailable. Choose an image from Gallery or Files, or enter the barcode digits.';
       return;
     }
     const session = ++cameraSession;
@@ -158,10 +152,9 @@
     } catch (error) {
       if (session !== cameraSession) return;
       stopCamera();
-      backup.open = true;
       status.textContent = error.name === 'NotAllowedError'
-        ? 'Live camera permission was blocked. You can take or choose a photo below, or allow camera access in your browser settings.'
-        : 'The live camera could not open. Take or choose a photo below, or enter the barcode digits.';
+        ? 'Live camera permission was blocked. You can choose an image from Gallery or Files, or allow camera access in your browser settings.'
+        : 'The live camera could not open. Choose an image from Gallery or Files, or enter the barcode digits.';
     }
   }
 
@@ -318,9 +311,27 @@
     return ocrLibrary;
   }
 
-  photoFile.addEventListener('change', cameraReady);
+  galleryButton.addEventListener('click', () => photoFile.click());
+  filesButton.addEventListener('click', () => localFile.click());
+  for (const input of [photoFile, localFile]) {
+    input.addEventListener('change', () => {
+      const file = input.files[0];
+      if (!file) return;
+      input.value = '';
+      if (!file.type.startsWith('image/') && !/\.(?:jpe?g|png|webp|heic|heif|avif)$/i.test(file.name)) {
+        status.textContent = 'Choose an image file, such as a JPEG or PNG.';
+        return;
+      }
+      stopCamera();
+      selectedPhoto = file;
+      backup.hidden = false;
+      byId('scan-photo-name').textContent = file.name;
+      status.textContent = '';
+      cameraReady();
+    });
+  }
   read.addEventListener('click', () => scanLabel());
-  photoLabel.addEventListener('click', () => scanLabel(photoFile.files[0]));
+  photoLabel.addEventListener('click', () => scanLabel(selectedPhoto));
 
   async function scanLabel(photo) {
     if (busy || (!photo && read.disabled)) return;
@@ -373,16 +384,7 @@
       ocrText.textContent = data.text.trim();
       ocrDetails.hidden = !ocrText.textContent;
       ocrDetails.open = !hasEnergy(result) && Boolean(ocrText.textContent);
-      nutrientBasis.value = result.nutrientBasis;
-      if (result.basis) basis.value = result.basis;
-      byId('scan-serving-unit').textContent = basis.value;
-      if (result.energyUnit) energyUnit.value = result.energyUnit;
-      for (const [field, value] of [[energy, result.energy], [servingEnergy, result.servingEnergy],
-        [servingSize, result.servingSize], [protein, result.protein], [fat, result.fat]]) {
-        field.value = value ?? '';
-      }
-      for (const { key } of extraNutrients) byId('scan-' + key).value = result[key] ?? '';
-      extraDetails.open = extraNutrients.some(({ key }) => result[key] !== undefined);
+      scanned = { ...newScan(scanned.name), ...result, basis: result.basis || 'g' };
       updateCalories();
       status.textContent = hasEnergy(result)
         ? 'Label read.'
@@ -394,10 +396,9 @@
         : 'I couldn’t confirm the calories. Check the recognized text or retake the photo.');
       status.focus();
     } catch (error) {
-      backup.open = true;
       status.textContent = error.name === 'ScanTimeout'
         ? 'The label reader took too long. Retry on a stronger connection.'
-        : 'The reader could not process that image. Try a clear JPEG or PNG from your gallery.';
+        : 'The reader could not process that image. Try a clear JPEG or PNG from Gallery or Files.';
       report.hidden = true;
     } finally {
       if (worker) worker.terminate().catch(() => {});
@@ -563,37 +564,35 @@
     labelImage = null;
     ocrText.textContent = '';
     ocrDetails.hidden = true;
-    form.querySelectorAll('input[type="number"]').forEach(input => { input.value = ''; });
-    basis.value = 'g';
-    nutrientBasis.value = 'hundred';
-    energyUnit.value = 'kcal';
-    name.value = [product?.brands?.split(',')[0], product?.product_name].filter(Boolean).join(' ').trim().slice(0, 120);
+    scanned = newScan();
+    scanned.basis = 'g';
+    scanned.nutrientBasis = 'hundred';
+    scanned.energyUnit = 'kcal';
+    scanned.name = [product?.brands?.split(',')[0], product?.product_name].filter(Boolean).join(' ').trim().slice(0, 120);
     const serving = product?.serving_size?.match(/(\d+(?:[.,]\d+)?)\s*(ml|g)\b/i);
     if (serving) {
-      servingSize.value = numeric(serving[1]) ?? '';
-      basis.value = serving[2].toLowerCase() === 'ml' ? 'mL' : 'g';
+      scanned.servingSize = numeric(serving[1]) ?? '';
+      scanned.basis = serving[2].toLowerCase() === 'ml' ? 'mL' : 'g';
     }
-    byId('scan-serving-unit').textContent = basis.value;
     const facts = product?.nutriments || {};
     const value = key => typeof facts[key] === 'number' && Number.isFinite(facts[key]) && facts[key] >= 0 ? facts[key] : undefined;
     function energyInCalories(suffix) {
       const kcal = value('energy-kcal_' + suffix);
       const kj = value('energy-kj_' + suffix) ?? value('energy_' + suffix);
-      return kcal ?? (kj === undefined ? '' : kj / 4.184);
+      return kcal ?? (kj === undefined ? undefined : kj / 4.184);
     }
-    energy.value = energyInCalories('100g');
-    servingEnergy.value = energyInCalories('serving');
-    if (energy.value === '' && servingEnergy.value !== '') nutrientBasis.value = 'serving';
-    const suffix = nutrientBasis.value === 'serving' ? '_serving' : '_100g';
+    scanned.energy = energyInCalories('100g');
+    scanned.servingEnergy = energyInCalories('serving');
+    if (scanned.energy === undefined && scanned.servingEnergy !== undefined) scanned.nutrientBasis = 'serving';
+    const suffix = scanned.nutrientBasis === 'serving' ? '_serving' : '_100g';
     const map = { protein: 'proteins', fat: 'fat', saturated: 'saturated-fat', trans: 'trans-fat',
       carbs: 'carbohydrates', sugars: 'sugars', 'added-sugars': 'added-sugars', fibre: 'fiber',
       sodium: 'sodium', cholesterol: 'cholesterol', potassium: 'potassium', calcium: 'calcium', iron: 'iron' };
     for (const [field, key] of Object.entries(map)) {
       const amount = value(key + suffix);
       const unit = extraNutrients.find(item => item.key === field)?.unit;
-      byId('scan-' + field).value = amount === undefined ? '' : amount * (unit === 'mg' ? 1000 : 1);
+      if (amount !== undefined) scanned[field] = amount * (unit === 'mg' ? 1000 : 1);
     }
-    extraDetails.open = extraNutrients.some(({ key }) => byId('scan-' + key).value !== '');
     sourceLink.hidden = !product;
     if (product) sourceLink.href = 'https://world.openfoodfacts.org/product/' + code;
     updatePhotoPreview();
@@ -637,8 +636,7 @@
         }
         if (session !== cameraSession) return;
         if (!code) {
-          backup.open = true;
-          cameraStatus.textContent = 'No barcode found. Move closer, try a photo, or enter the digits below.';
+              cameraStatus.textContent = 'No barcode found. Move closer, try a photo, or enter the digits below.';
           return;
         }
         stopCamera();
@@ -659,7 +657,7 @@
 
   barcode.addEventListener('click', () => runBarcode(true));
   photoBarcode.addEventListener('click', () => {
-    if (photoFile.files[0]) runBarcode(false, photoFile.files[0]);
+    if (selectedPhoto) runBarcode(false, selectedPhoto);
   });
   barcodeLookup.addEventListener('click', () => runBarcode(false));
   barcodeNumber.addEventListener('keydown', event => {
@@ -693,10 +691,10 @@
   }
 
   function energyValues() {
-    const factor = energyUnit.value === 'kj' ? 4.184 : 1;
-    const size = servingSize.valueAsNumber;
-    const per100 = energy.valueAsNumber / factor;
-    const serving = servingEnergy.valueAsNumber / factor;
+    const factor = scanned.energyUnit === 'kj' ? 4.184 : 1;
+    const size = scanned.servingSize;
+    const per100 = scanned.energy / factor;
+    const serving = scanned.servingEnergy / factor;
     const rate = Number.isFinite(per100) ? per100 : size > 0 ? serving / size * 100 : NaN;
     const kcalServing = Number.isFinite(serving) ? serving : size > 0 ? per100 * size / 100 : NaN;
     return { rate, kcalServing, servingSize: size > 0 ? size : null };
@@ -706,7 +704,7 @@
     const values = energyValues();
     const lines = [];
     if (Number.isFinite(values.kcalServing)) lines.push(format.format(Math.round(values.kcalServing)) + ' kcal per serving');
-    if (Number.isFinite(values.rate)) lines.push(format.format(Math.round(values.rate)) + ' kcal per 100 ' + basis.value);
+    if (Number.isFinite(values.rate)) lines.push(format.format(Math.round(values.rate)) + ' kcal per 100 ' + scanned.basis);
     caloriePreview.textContent = lines.join(' · ');
     saveButton.hidden = !lines.length;
     reportFacts.replaceChildren();
@@ -717,14 +715,14 @@
       ...extraNutrients.filter(({ key }) => ['carbs', 'sugars', 'fibre', 'sodium'].includes(key))
     ];
     for (const { key, label, unit } of facts) {
-      const amount = byId('scan-' + key).valueAsNumber;
+      const amount = scanned[key];
       if (!Number.isFinite(amount)) continue;
       const item = document.createElement('li');
       const nutrient = document.createElement('span');
       const value = document.createElement('strong');
       nutrient.textContent = label.charAt(0).toUpperCase() + label.slice(1);
       value.textContent = format.format(amount) + ' ' + unit
-        + (nutrientBasis.value === 'serving' ? ' per serving' : ' per 100 ' + basis.value);
+        + (scanned.nutrientBasis === 'serving' ? ' per serving' : ' per 100 ' + scanned.basis);
       item.append(nutrient, value);
       reportFacts.append(item);
     }
@@ -733,22 +731,22 @@
   form.addEventListener('input', updateCalories);
   form.addEventListener('change', updateCalories);
 
-  function readProductForm() {
+  function scannedProduct() {
     const values = energyValues();
-    const perServing = nutrientBasis.value === 'serving';
+    const perServing = scanned.nutrientBasis === 'serving';
     const toPer100 = value => perServing ? values.servingSize ? value * 100 / values.servingSize : NaN : value;
     const extra = Object.fromEntries(extraNutrients.flatMap(({ key }) => {
-      const value = byId('scan-' + key).valueAsNumber;
+      const value = scanned[key];
       return Number.isFinite(value) ? [[key, value]] : [];
     }));
     const product = {
-      name: name.value.trim() || (sourceCode ? 'Product ' + sourceCode : 'Scanned product'), unit: basis.value,
+      name: scanned.name.trim() || (sourceCode ? 'Product ' + sourceCode : 'Scanned product'), unit: scanned.basis,
       rate: Number.isFinite(values.rate) ? values.rate : null,
       kcalServing: Number.isFinite(values.kcalServing) ? values.kcalServing : null,
       servingSize: values.servingSize,
-      proteinPer100: toPer100(protein.valueAsNumber), fatPer100: toPer100(fat.valueAsNumber),
+      proteinPer100: toPer100(scanned.protein), fatPer100: toPer100(scanned.fat),
       extra: Object.fromEntries(Object.entries(extra).map(([key, value]) => [key, toPer100(value)])),
-      servingFacts: perServing ? { protein: protein.valueAsNumber, fat: fat.valueAsNumber, extra } : null,
+      servingFacts: perServing ? { protein: scanned.protein, fat: scanned.fat, extra } : null,
       transcript: ocrText.textContent.slice(0, 12000),
       barcode: sourceCode,
       source: sourceLink.hidden ? null : sourceLink.href
@@ -759,7 +757,7 @@
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (saveButton.disabled || saveButton.hidden || report.hidden) return;
-    const product = readProductForm();
+    const product = scannedProduct();
     if (!product) {
       status.textContent = 'Scan a label with readable energy values before saving.';
       return;
@@ -771,6 +769,9 @@
       product.photo = file ? await thumbnail(file) : sourcePhoto;
       await productRequest('readwrite', store => store.add(product));
       form.reset();
+      selectedPhoto = null;
+      backup.hidden = true;
+      scanned = newScan();
       cameraReady();
       report.hidden = sourceLink.hidden = true;
       sourceCode = sourcePhoto = null;
@@ -778,9 +779,7 @@
       labelImage = packImage = null;
       ocrDetails.hidden = true;
       ocrText.textContent = '';
-      extraDetails.open = false;
       status.textContent = '';
-      byId('scan-serving-unit').textContent = basis.value;
       updatePhotoPreview();
       await renderProducts();
       savedStatus.textContent = 'Saved ' + product.name + '.';
