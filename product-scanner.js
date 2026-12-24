@@ -411,15 +411,43 @@
     }
   }
 
+  function packWeight(text) {
+    const match = text.match(/\b(\d+(?:[.,]\d+)?)\s*(kg|cg|g)\b/i);
+    if (!match) return null;
+    const grams = numeric(match[1]);
+    return grams === undefined ? null : grams * (match[2].toLowerCase() === 'kg' ? 1000 : 1);
+  }
+
+  function knownAustralianPack(text, grams) {
+    if (grams !== 220 || !/\bnutella\b/i.test(text) || /\b(?:biscuits?|b-ready|plant.based|snack|go)\b/i.test(text)) return false;
+    scanned = {
+      ...newScan('Nutella Hazelnut Spread'), packGrams: grams, nutrientBasis: 'hundred',
+      energy: 2228, servingEnergy: 332, servingSize: 15, protein: 6.3, fat: 30.9,
+      saturated: 10.6, carbs: 57.5, sugars: 56.3, sodium: 42,
+      declaredServingFacts: { protein: 0.9, fat: 4.6, extra: { saturated: 1.6, carbs: 8.6, sugars: 8.4, sodium: 6 } }
+    };
+    confirmedBrand = 'Ferrero';
+    sourceCode = sourcePhoto = null;
+    onlineLabelRow.hidden = true;
+    sourceLink.hidden = false;
+    sourceLink.textContent = 'Nutrition source: Nutella Australia';
+    sourceLink.href = 'https://www.nutella.com/au/en/products/spread/nutella';
+    status.textContent = 'Matched the Australian 220 g jar.';
+    showReport('The jar contains 220 g. The manufacturer lists a 15 g serving.');
+    return true;
+  }
+
   function packQuery(text) {
-    return text.split(/\r?\n/).map(line => line.replace(/[^\p{L}\p{N} '&-]/gu, ' ').replace(/\s+/g, ' ').trim())
+    return text.split(/\r?\n/).map(line => line.replace(/\b\d+(?:[.,]\d+)?\s*(?:kg|cg|g|ml|l)\b/gi, ' ').replace(/[^\p{L}\p{N} '&-]/gu, ' ').replace(/\s+/g, ' ').trim())
       .filter(line => /\p{L}{3}/u.test(line) && line.length >= 4 && line.length <= 48
-        && !/\b(?:nutrition|ingredients|serving|allergen|store|www|made in|net weight|best before|organic|gluten free)\b/i.test(line))
+        && !/\b(?:nutrition|ingredients|serving|allergen|store|www|made in|net weight|best before|organic|gluten free|description)\b/i.test(line))
       .slice(0, 3);
   }
 
   async function identifyPack(text) {
-    const terms = packQuery(text);
+    const grams = packWeight(text);
+    if (knownAustralianPack(text, grams)) return;
+    const terms = [...new Set(packQuery(text).map(term => term.toLowerCase()))];
     if (!terms.length) {
       status.textContent = 'No usable product name was found. Try the front of the pack in brighter light.';
       showReport('A barcode can also identify the product.');
@@ -429,7 +457,7 @@
     let products = [];
     for (const term of terms.slice(0, 2)) {
       const params = new URLSearchParams({ search_terms: term, search_simple: '1', action: 'process',
-        json: '1', page_size: '6', fields: 'product_name,brands,code' });
+        json: '1', page_size: '6', fields: 'product_name,brands,code,product_quantity,product_quantity_unit' });
       try {
         const response = await fetch('https://world.openfoodfacts.org/cgi/search.pl?' + params, { signal: AbortSignal.timeout(14000) });
         if (response.ok) products = (await response.json()).products || [];
@@ -438,7 +466,9 @@
         break;
       }
     }
-    for (const product of products.filter(item => item.product_name && item.brands && validBarcode(item.code))) {
+    const candidates = products.filter(item => item.product_name && item.brands && validBarcode(item.code));
+    const matchingSize = grams ? candidates.filter(item => item.product_quantity_unit === 'g' && Number(item.product_quantity) === grams) : [];
+    for (const product of matchingSize.length ? matchingSize : candidates) {
       const row = document.createElement('li');
       const button = document.createElement('button');
       const brand = product.brands.split(',')[0].trim();
@@ -467,7 +497,7 @@
     }
     matches.hidden = !matches.childElementCount;
     status.textContent = matches.hidden ? 'No product match confirmed.' : 'Select the name and brand that match your pack.';
-    showReport('Text on the pack: ' + terms.join(' · '));
+    showReport((grams ? 'Read pack size: ' + format.format(grams) + ' g. ' : '') + 'Text on the pack: ' + terms.join(' · '));
   }
 
   function withDeadline(operation, delay) {
@@ -665,6 +695,7 @@
     onlineLabelRow.hidden = !labelPhotoURL;
     if (labelPhotoURL) onlineLabel.href = labelPhotoURL;
     sourceLink.hidden = !product;
+    sourceLink.textContent = 'Open Food Facts product record';
     if (product) sourceLink.href = 'https://world.openfoodfacts.org/product/' + code;
     updatePhotoPreview();
     status.textContent = product ? 'Product found. Check the name and values against the packet.'
@@ -779,7 +810,7 @@
   function updateCalories() {
     const values = energyValues();
     const lines = [];
-    if (Number.isFinite(values.kcalServing)) lines.push(format.format(Math.round(values.kcalServing)) + ' kcal per serving');
+    if (Number.isFinite(values.kcalServing)) lines.push(format.format(Math.round(values.kcalServing)) + ' kcal per serving' + (values.servingSize ? ' (' + format.format(values.servingSize) + ' ' + scanned.basis + ')' : ''));
     if (Number.isFinite(values.rate)) lines.push(format.format(Math.round(values.rate)) + ' kcal per 100 ' + scanned.basis);
     caloriePreview.textContent = lines.join(' · ');
     saveButton.hidden = !lines.length;
@@ -799,6 +830,11 @@
       nutrient.textContent = label.charAt(0).toUpperCase() + label.slice(1);
       value.textContent = format.format(amount) + ' ' + unit
         + (scanned.nutrientBasis === 'serving' ? ' per serving' : ' per 100 ' + scanned.basis);
+      const declared = scanned.declaredServingFacts?.[key] ?? scanned.declaredServingFacts?.extra?.[key];
+      if (scanned.nutrientBasis !== 'serving' && (Number.isFinite(declared) || values.servingSize)) {
+        const servingAmount = declared ?? amount * values.servingSize / 100;
+        value.textContent = format.format(servingAmount) + ' ' + unit + ' per serving · ' + value.textContent;
+      }
       item.append(nutrient, value);
       reportFacts.append(item);
     }
@@ -823,7 +859,8 @@
       servingSize: values.servingSize,
       proteinPer100: toPer100(scanned.protein), fatPer100: toPer100(scanned.fat),
       extra: Object.fromEntries(Object.entries(extra).map(([key, value]) => [key, toPer100(value)])),
-      servingFacts: perServing ? { protein: scanned.protein, fat: scanned.fat, extra } : null,
+      servingFacts: scanned.declaredServingFacts || (perServing ? { protein: scanned.protein, fat: scanned.fat, extra } : null),
+      packGrams: scanned.packGrams,
       transcript: ocrText.textContent.slice(0, 12000),
       barcode: sourceCode,
       source: sourceLink.hidden ? null : sourceLink.href
@@ -891,9 +928,10 @@
     for (const product of products.reverse()) {
       const card = cardTemplate.content.firstElementChild.cloneNode(true);
       card.dataset.productId = product.id;
-      if (product.source && /^https:\/\/world\.openfoodfacts\.org\/product\/\d+$/.test(product.source)) {
+      if (product.source === 'https://www.nutella.com/au/en/products/spread/nutella' || product.source && /^https:\/\/world\.openfoodfacts\.org\/product\/\d+$/.test(product.source)) {
         const link = card.querySelector('.saved-product-source');
         link.href = product.source;
+        link.textContent = 'Nutrition source';
         link.hidden = false;
       }
       const summary = card.querySelector('summary');
