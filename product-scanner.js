@@ -21,6 +21,8 @@
   const report = byId('scan-report');
   const reportCaption = byId('scan-report-caption');
   const reportFacts = byId('scan-report-facts');
+  const missingLabel = byId('scan-missing-label');
+  const missingLabelFile = byId('scan-missing-label-file');
   const identity = byId('scan-identity');
   const matches = byId('scan-matches');
   let confirmedBrand = '';
@@ -246,6 +248,14 @@
       updateScannerControls();
     });
   }
+  missingLabel.addEventListener('click', () => {
+    if (!busy) missingLabelFile.click();
+  });
+  missingLabelFile.addEventListener('change', () => {
+    const [file] = missingLabelFile.files;
+    missingLabelFile.value = '';
+    if (file) scanLabel(file);
+  });
   photoLabel.addEventListener('click', () => scanLabel(selectedPhoto));
   photoFront.addEventListener('click', () => scanLabel(selectedPhoto, true));
 
@@ -267,7 +277,7 @@
     sourceCode = sourcePhoto = labelImage = packImage = null;
     ocrText.textContent = '';
     ocrDetails.hidden = true;
-    report.hidden = sourceLink.hidden = onlineLabelRow.hidden = matches.hidden = true;
+    report.hidden = sourceLink.hidden = onlineLabelRow.hidden = matches.hidden = missingLabel.hidden = true;
     matches.replaceChildren();
     updatePhotoPreview();
   }
@@ -275,7 +285,7 @@
   async function scanLabel(photo, front = false) {
     if (busy || !photo) return;
     if (front || !awaitingLabel) clearScanResult();
-    report.hidden = true;
+    report.hidden = missingLabel.hidden = true;
     busy = saveButton.disabled = true;
     updateScannerControls();
     let worker;
@@ -342,6 +352,7 @@
       showReport(hasEnergy(result)
         ? 'I read these values from the label. Check the numbers before saving.'
         : 'I couldn’t confirm the calories. Check the recognized text or retake the photo.');
+      missingLabel.hidden = hasEnergy(result) || !sourceCode;
       status.focus();
     } catch (error) {
       status.textContent = error.name === 'ScanTimeout'
@@ -672,7 +683,7 @@
     }
     scanned = newScan();
     confirmedBrand = match?.brand || product?.brands?.split(',')[0]?.trim() || '';
-    awaitingLabel = Boolean(product || match);
+    awaitingLabel = true;
     matches.hidden = true;
     matches.replaceChildren();
     scanned.basis = 'g';
@@ -711,12 +722,19 @@
     sourceLink.textContent = 'Open Food Facts product record';
     if (product) sourceLink.href = 'https://world.openfoodfacts.org/product/' + matchedCode;
     updatePhotoPreview();
-    status.textContent = product ? 'Product found. Check the name and values against the packet.'
-      : 'This barcode is not in Open Food Facts. Scan the nutrition label to get the facts.';
     const hasCalories = Number.isFinite(scanned.energy) || Number.isFinite(scanned.servingEnergy);
-    showReport(match?.labelValues ? 'Showing the nutrition facts read from your pack. The online record is linked below.'
+    if (!product && !match?.labelValues) {
+      status.textContent = 'Barcode read: ' + code + '.';
+      showReport('Open Food Facts has no record for this barcode. Scan the nutrition label to get the values.');
+      missingLabel.hidden = false;
+      return;
+    }
+    status.textContent = product ? 'Product found. Check the name and values against the packet.'
+      : 'Nutrition label read for barcode ' + code + '.';
+    showReport(match?.labelValues ? 'Showing the nutrition facts read from your pack.'
       : hasCalories ? 'Nutrition from the online product record. Compare it with your packet before saving.'
       : 'The online record has no calorie value. Scan the nutrition panel on your packet to fill in the facts.');
+    missingLabel.hidden = hasCalories;
 
   }
 

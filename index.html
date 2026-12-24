@@ -413,6 +413,8 @@ main{display:flex;flex-direction:column}
         <p id="scan-identity" hidden></p>
         <ul id="scan-matches" hidden></ul>
         <p id="scan-report-caption" aria-live="polite"></p>
+        <button class="secondary" id="scan-missing-label" type="button" hidden>Scan nutrition label from a photo</button>
+        <input id="scan-missing-label-file" type="file" accept="image/*" hidden>
         <img id="scan-preview" class="product-photo" alt="Scanned product or label" hidden>
         <p id="scan-calories"></p>
         <ul id="scan-report-facts"></ul>
@@ -3241,5 +3243,5 @@ renderLog();
 renderSavedMeals();
 renderSavedRecipes();
 </script>
-<script src="product-scanner.js?v=barcode-23"></script>
+<script src="product-scanner.js?v=barcode-24"></script>
 </html>
