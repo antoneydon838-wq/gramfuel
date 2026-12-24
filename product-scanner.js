@@ -174,8 +174,8 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden && !camera.hidden) stopCamera(); });
   window.addEventListener('pagehide', stopCamera);
 
-  function captureFrame({ wholeFrame = false, monochrome = false, maxWidth = Infinity } = {}) {
-    if (!stream || video.readyState < 2 || !video.videoWidth || !video.videoHeight) return Promise.resolve(null);
+  function snapshotFrame({ wholeFrame = false, monochrome = false, maxWidth = Infinity } = {}) {
+    if (!stream || video.readyState < 2 || !video.videoWidth || !video.videoHeight) return null;
     const canvas = document.createElement('canvas');
     // Match the center crop shown by object-fit: cover in the live preview.
     const width = video.videoWidth;
@@ -192,7 +192,16 @@
     context.drawImage(video,
       (width - cropWidth) / 2, (height - cropHeight) / 2, cropWidth, cropHeight,
       0, 0, canvas.width, canvas.height);
+    return canvas;
+  }
+
+  function encodeFrame(canvas) {
     return new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.94));
+  }
+
+  function captureFrame(options) {
+    const canvas = snapshotFrame(options);
+    return canvas ? encodeFrame(canvas) : Promise.resolve(null);
   }
 
   function numeric(text) {
@@ -776,18 +785,26 @@
     cameraReady();
     try {
       if (fromCamera) {
-        const session = cameraSession;
-        photo = await captureFrame({ wholeFrame: true });
-        if (session !== cameraSession) return;
-        if (!photo) {
+        const canvas = snapshotFrame({ wholeFrame: true });
+        if (!canvas) {
           cameraStatus.textContent = 'Could not take a photo yet. Try again when the preview is ready.';
+          return;
+        }
+        stopCamera();
+        status.textContent = 'Photo taken. You can lower your phone.';
+        status.focus();
+        photo = await withDeadline(encodeFrame(canvas), 5000);
+        if (!photo) {
+          status.textContent = 'The photo could not be processed. Open the camera to try again.';
           return;
         }
       }
       if (photo) {
-        stopCamera();
-        status.textContent = fromCamera ? 'Photo taken. Reading the barcode…' : 'Reading barcode photo…';
-        status.focus();
+        if (!fromCamera) {
+          stopCamera();
+          status.textContent = 'Reading barcode photo…';
+          status.focus();
+        }
         const code = await withDeadline(decodeBarcode(photo), 15000);
         if (code) await lookupBarcode(code);
         else status.textContent = 'No barcode found in that photo. Reopen the camera for a sharp photo, or enter the digits.';
