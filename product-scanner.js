@@ -40,7 +40,13 @@
   const capturedPhoto = byId('scan-captured-photo');
   const capturedImage = byId('scan-captured-image');
   const downloadPhoto = byId('scan-download-photo');
+  const cropPreview = byId('scan-crop-preview');
+  const cropBox = byId('scan-crop-box');
+  const cropRetry = byId('scan-crop-retry');
   let capturedURL;
+  let lastPhoto;
+  let cropStart;
+  let cropSelection;
   const ocrDetails = byId('scan-ocr-details');
   const ocrText = byId('scan-ocr-text');
   const caloriePreview = byId('scan-calories');
@@ -325,7 +331,7 @@
   nativeBarcodeFile.addEventListener('change', () => {
     const photo = nativeBarcodeFile.files[0];
     nativeBarcodeFile.value = '';
-    if (photo) runBarcode(false, photo, true);
+    if (photo) runBarcode(false, photo);
   });
   galleryButton.addEventListener('click', () => photoFile.click());
   filesButton.addEventListener('click', () => localFile.click());
@@ -360,6 +366,9 @@
     }
     capturedPhoto.hidden = true;
     capturedPhoto.open = false;
+    lastPhoto = cropStart = cropSelection = null;
+    cropBox.hidden = true;
+    cropRetry.disabled = true;
     scanned = newScan();
     confirmedBrand = '';
     awaitingLabel = false;
@@ -883,7 +892,64 @@
     return readPrintedBarcode(photo);
   }
 
-  async function runBarcode(fromCamera, photo, nativePhoto = false) {
+  function cropPoint(event) {
+    const bounds = capturedImage.getBoundingClientRect();
+    return {
+      x: Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width)),
+      y: Math.max(0, Math.min(1, (event.clientY - bounds.top) / bounds.height))
+    };
+  }
+
+  cropPreview.addEventListener('pointerdown', event => {
+    if (busy || !lastPhoto || !event.isPrimary || event.button !== 0) return;
+    cropStart = cropPoint(event);
+    cropSelection = null;
+    cropRetry.disabled = true;
+    cropBox.hidden = true;
+    cropPreview.setPointerCapture(event.pointerId);
+  });
+  cropPreview.addEventListener('pointermove', event => {
+    if (!cropStart || !event.isPrimary) return;
+    const end = cropPoint(event);
+    const x = Math.min(cropStart.x, end.x), y = Math.min(cropStart.y, end.y);
+    const width = Math.abs(cropStart.x - end.x), height = Math.abs(cropStart.y - end.y);
+    cropSelection = { x, y, width, height };
+    Object.assign(cropBox.style, { left: (100 * x) + '%', top: (100 * y) + '%',
+      width: (100 * width) + '%', height: (100 * height) + '%' });
+    cropBox.hidden = false;
+    cropRetry.disabled = width < 0.04 || height < 0.04;
+  });
+  for (const event of ['pointerup', 'pointercancel']) {
+    cropPreview.addEventListener(event, () => { cropStart = null; });
+  }
+  cropRetry.addEventListener('click', async () => {
+    if (busy || !lastPhoto || !cropSelection || cropRetry.disabled) return;
+    const original = lastPhoto;
+    const box = cropSelection;
+    cropRetry.disabled = true;
+    let image;
+    try {
+      image = await createImageBitmap(original);
+      const width = image.width * box.width, height = image.height * box.height;
+      const scale = Math.min(3, 1800 / Math.max(width, height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(width * scale));
+      canvas.height = Math.max(1, Math.round(height * scale));
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(image, image.width * box.x, image.height * box.y, width, height, 0, 0, canvas.width, canvas.height);
+      const crop = await encodeFrame(canvas);
+      if (!crop) throw new Error('Could not crop image');
+      await runBarcode(false, crop, original);
+    } catch {
+      status.textContent = 'Could not crop this photo. Choose a new picture or scan the label.';
+      cropRetry.disabled = false;
+    } finally {
+      image?.close();
+    }
+  });
+
+  async function runBarcode(fromCamera, photo, originalPhoto = null) {
     if (busy) return;
     clearScanResult();
     busy = saveButton.disabled = barcodeLookup.disabled = true;
@@ -909,11 +975,10 @@
         }
       }
       if (photo) {
-        if (fromCamera || nativePhoto) {
-          capturedURL = URL.createObjectURL(photo);
-          capturedImage.src = downloadPhoto.href = capturedURL;
-          capturedPhoto.hidden = false;
-        }
+        lastPhoto = originalPhoto || photo;
+        capturedURL = URL.createObjectURL(lastPhoto);
+        capturedImage.src = downloadPhoto.href = capturedURL;
+        capturedPhoto.hidden = false;
         if (!fromCamera) {
           stopCamera();
           status.textContent = 'Reading barcode photo…';
@@ -922,15 +987,16 @@
         const code = await readBarcodePhoto(photo, widePhoto);
         if (code) await lookupBarcode(code);
         else {
-          status.textContent = 'Could not verify a barcode in that photo. Check that all the bars and digits are visible.';
-          if (fromCamera || nativePhoto) capturedPhoto.open = true;
+          status.textContent = 'Could not verify the barcode. Select the barcode and digits in the photo below, then tap Scan selected area.';
+          capturedPhoto.open = true;
         }
       } else {
         await lookupBarcode(barcodeNumber.value.replace(/\s/g, ''));
       }
     } catch {
       const errorStatus = camera.hidden ? status : cameraStatus;
-      errorStatus.textContent = 'Could not finish reading the barcode photo. Try again, or scan the nutrition label.';
+      errorStatus.textContent = 'Could not finish reading the barcode photo. Try selecting the barcode area or scan the nutrition label.';
+      if (lastPhoto) capturedPhoto.open = true;
     } finally {
       busy = saveButton.disabled = barcodeLookup.disabled = false;
       openCamera.disabled = !camera.hidden;

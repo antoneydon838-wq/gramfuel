@@ -186,6 +186,11 @@ footer{margin-top:16px;color:var(--muted)}
 .scan-action-icon--pack::before{width:20px;height:22px;border:1.5px solid currentColor;border-radius:3px 3px 5px 5px}
 .scan-action-icon--pack::after{width:12px;height:9px;bottom:7px;border:1px solid currentColor;border-radius:2px}
 @media(max-width:450px){.scan-photo-actions button{font-size:.78rem;padding-inline:4px;min-height:86px}.scan-action-icon{width:36px}}
+
+.barcode-crop-preview{position:relative;width:fit-content;max-width:100%;margin:8px 0;touch-action:none;user-select:none;overflow:hidden}
+.barcode-crop-preview img{display:block;max-width:100%;max-height:58vh;width:auto;height:auto}
+#scan-crop-box{position:absolute;border:2px solid #fff;box-shadow:0 0 0 900px #0006;pointer-events:none}
+#scan-crop-retry{margin-right:8px}
 </style>
 <main>
   <header>
@@ -397,7 +402,12 @@ footer{margin-top:16px;color:var(--muted)}
       <p id="scan-status" role="status" tabindex="-1"></p>
       <details id="scan-captured-photo" hidden>
         <summary>View the captured barcode photo</summary>
-        <img id="scan-captured-image" alt="Barcode photo captured by GramFuel" style="display:block;width:100%;max-height:65vh;object-fit:contain">
+        <p>Drag a box around the bars and the digits below them.</p>
+        <div class="barcode-crop-preview" id="scan-crop-preview">
+          <img id="scan-captured-image" alt="Photo used for barcode scanning" draggable="false">
+          <span id="scan-crop-box" hidden aria-hidden="true"></span>
+        </div>
+        <button class="secondary" id="scan-crop-retry" type="button" disabled>Scan selected area</button>
         <a id="scan-download-photo" download="gramfuel-barcode.jpg">Save captured photo</a>
       </details>
       <section class="scan-report" id="scan-report" aria-labelledby="scan-report-title" hidden>
@@ -3233,5 +3243,5 @@ renderLog();
 renderSavedMeals();
 renderSavedRecipes();
 </script>
-<script src="product-scanner.js?v=barcode-18"></script>
+<script src="product-scanner.js?v=barcode-19"></script>
 </html>
