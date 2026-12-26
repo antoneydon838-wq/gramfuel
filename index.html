@@ -183,6 +183,14 @@ footer{margin-top:16px;color:var(--muted)}
 .scan-agent-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
 .scan-agent-values div{min-width:0;padding:clamp(8px,2.5vw,12px);background:#201b20;border:1px solid #382e36;border-radius:8px;color:#d9cbd1;font-size:.85rem}
 .scan-agent-values strong{display:block;margin-top:4px;color:#fff;font-size:clamp(1rem,4.75vw,1.45rem);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.scan-nutrition-breakdown{margin-top:14px;border-top:1px solid #3a3037;padding-top:10px}
+.scan-nutrition-breakdown h5{margin:0 0 5px;color:#f4edf0;font-size:.92rem}
+.scan-agent #scan-report-facts{list-style:none;padding:0;margin:0}
+.scan-agent #scan-report-facts li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:8px;padding:7px 0;border-bottom:1px solid #302831;font-size:.84rem}
+.scan-agent #scan-report-facts li:last-child{border-bottom:0}
+.scan-agent #scan-report-facts strong{text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.scan-agent .scan-nutrition-empty{color:#d0c2c7;font-size:.84rem}
+.scan-nutrition-breakdown:has(#scan-report-facts:not(:empty)) .scan-nutrition-empty{display:none}
 .scan-report p{margin:8px 0}
 .scan-report ul{margin:0}
 .scan-report li{padding:5px 0}
@@ -460,9 +468,13 @@ main{display:flex;flex-direction:column}
             <div>Calories<strong id="scan-agent-kcal">Unavailable</strong></div>
             <div>Protein<strong id="scan-agent-protein">Unavailable</strong></div>
           </div>
+          <div class="scan-nutrition-breakdown">
+            <h5>Nutrition facts</h5>
+            <ul id="scan-report-facts"></ul>
+            <p class="scan-nutrition-empty">No additional nutrition facts available.</p>
+          </div>
         </section>
         <p id="scan-calories"></p>
-        <ul id="scan-report-facts"></ul>
         <a id="scan-product-source" hidden>Open Food Facts product record</a>
         <p id="scan-online-label-row" hidden><a id="scan-online-label" target="_blank" rel="noopener noreferrer">View the online nutrition label photo</a></p>
         <button class="primary" type="submit" hidden>Save product</button>
