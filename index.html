@@ -165,20 +165,16 @@ footer{margin-top:16px;color:var(--muted)}
 #scan-report-caption{color:#d0c2c7;font-size:.9rem;line-height:1.45}
 .scan-agent{margin:14px 0;padding:14px;border:1px solid #3b3037;border-radius:10px;background:#141215}
 .scan-agent h4{margin:0 0 12px;color:#f4edf0;font-size:1rem}
-.scan-research{display:none;position:relative;margin:12px 0 0;isolation:isolate;background:#101013;border:1px solid #3a3037;border-radius:14px;overflow:hidden}
+ .scan-research{display:none;position:relative;place-items:center;min-height:142px;margin:12px 0 0;background:#101013;border:1px solid #3a3037;border-radius:14px;overflow:hidden}
 #scan-product[data-scanning] .scan-research,.scan-research:has(+ .scan-report:not([hidden])){display:grid}
 .scan-research:has(+ .scan-report:not([hidden])){border-radius:14px 14px 0 0;border-bottom:0}
-.scan-desk-scene{width:min(100%,216px);aspect-ratio:1;justify-self:center;position:relative}
-.scan-desk-scene img,.scan-desk-scene video{display:block;width:100%;height:100%;object-fit:contain}
-.scan-desk-scene video{position:absolute;inset:0;visibility:hidden}
-#scan-product[data-scanning] .scan-desk-scene video[data-playing]{visibility:visible}
-.scan-research::after{content:"";position:absolute;inset:auto 0 0;height:2px;background:#492730}
-#scan-product[data-scanning] .scan-research::after{background:linear-gradient(90deg,#492730 0 35%,#ff6380 50%,#492730 65%);background-size:200% 100%;animation:scan-progress-sweep 1.6s linear infinite}
-@keyframes scan-progress-sweep{from{background-position:100% 0}to{background-position:0 0}}
-@media(prefers-reduced-motion:reduce){
-  #scan-product[data-scanning] .scan-desk-scene video[data-playing]{visibility:hidden}
-  #scan-product[data-scanning] .scan-research::after{animation:none;background:#f7556c}
-}
+.scan-holo{position:relative;display:grid;place-items:center;width:min(68%,245px);height:86px;border:1px solid #87434f;border-radius:9px;background:#141114;overflow:hidden;box-shadow:0 0 24px #e4546c1a}
+.scan-holo::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 15px,#f76a7e14 15px 16px),repeating-linear-gradient(90deg,transparent 0 19px,#f76a7e14 19px 20px);mask-image:linear-gradient(90deg,transparent,#000 24%,#000 76%,transparent)}
+.scan-holo::after{content:"";position:absolute;inset:0 0 auto;height:1px;opacity:0;background:#ff8497;box-shadow:0 0 10px 2px #f35c7588}
+.scan-holo-mark{z-index:1;display:grid;place-items:center;width:50px;height:42px;border:1px solid #bd6574;border-radius:6px;background:#21151b;color:#ffa0ad;font-size:1.15rem;font-weight:850;letter-spacing:.08em}
+#scan-product[data-scanning] .scan-holo::after{animation:scan-holo-sweep 1.35s linear infinite}
+@keyframes scan-holo-sweep{15%,85%{opacity:.8}to{transform:translateY(85px);opacity:0}}
+@media(prefers-reduced-motion:reduce){#scan-product[data-scanning] .scan-holo::after{animation:none;opacity:.6;transform:translateY(72px)}}
 .scan-agent label{color:#d9cbd1;font-size:.9rem;font-weight:650}
 .scan-agent input{width:min(100%,12rem);display:block;margin-top:5px;min-height:44px}
 .scan-agent-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
@@ -442,10 +438,7 @@ main{display:flex;flex-direction:column}
         <a id="scan-download-photo" download="gramfuel-barcode.jpg">Save captured photo</a>
       </details>
       <div class="scan-research" aria-hidden="true">
-        <div class="scan-desk-scene">
-          <img src="gramfuel-keyboard.webp" width="440" height="440" alt="">
-          <video id="scan-desk-motion" src="gramfuel-keyboard.mp4" muted playsinline loop preload="auto"></video>
-        </div>
+        <div class="scan-holo"><span class="scan-holo-mark">GF</span></div>
       </div>
       <section class="scan-report" id="scan-report" aria-labelledby="scan-report-title" hidden>
         <h3 id="scan-report-title">Scan result</h3>
