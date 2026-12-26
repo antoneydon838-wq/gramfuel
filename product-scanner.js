@@ -901,20 +901,27 @@
     return candidates.size === 1 ? candidates.values().next().value : null;
   }
 
-  function drawBarcodeDetail(image, turn, verticalAnchor, horizontalAnchor = 0.5) {
+  function drawBarcodeDetail(image, degrees, verticalAnchor, horizontalAnchor = 0.5) {
     const canvas = document.createElement('canvas');
     const cropWidth = Math.round(image.width * 0.78);
     const cropHeight = Math.round(image.height * 0.62);
-    const width = turn ? cropHeight : cropWidth;
-    const height = turn ? cropWidth : cropHeight;
+    const radians = degrees * Math.PI / 180;
+    const cosine = Math.abs(Math.cos(radians));
+    const sine = Math.abs(Math.sin(radians));
+    const width = cropWidth * cosine + cropHeight * sine;
+    const height = cropWidth * sine + cropHeight * cosine;
     const scale = Math.min(2, 1500 / Math.max(width, height));
     canvas.width = Math.max(1, Math.round(width * scale));
     canvas.height = Math.max(1, Math.round(height * scale));
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (degrees) {
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
     ctx.imageSmoothingQuality = 'high';
     ctx.filter = 'grayscale(1) contrast(1.65)';
     ctx.translate(canvas.width / 2, canvas.height / 2);
-    if (turn) ctx.rotate(Math.PI / 2);
+    ctx.rotate(radians);
     ctx.drawImage(image, (image.width - cropWidth) * horizontalAnchor, (image.height - cropHeight) * verticalAnchor,
       cropWidth, cropHeight, -cropWidth * scale / 2, -cropHeight * scale / 2, cropWidth * scale, cropHeight * scale);
     return canvas;
@@ -935,13 +942,13 @@
       const direct = barcodeDigits(data.text);
       if (direct) return direct;
       bitmap = await createImageBitmap(frame);
-      const detail = await encodeFrame(drawBarcodeDetail(bitmap, false, 0.7));
+      const detail = await encodeFrame(drawBarcodeDetail(bitmap, 0, 0.7));
       if (!detail) return null;
       await withDeadline(worker.setParameters({ tessedit_pageseg_mode: '6' }), 4000);
       const retry = await withDeadline(worker.recognize(detail), 10000);
       const code = barcodeDigits(retry.data.text);
       if (code) return code;
-      const turned = await encodeFrame(drawBarcodeDetail(bitmap, true, 0.7));
+      const turned = await encodeFrame(drawBarcodeDetail(bitmap, 90, 0.7));
       if (!turned) return null;
       const rotated = await withDeadline(worker.recognize(turned), 10000);
       return barcodeDigits(rotated.data.text);
@@ -956,10 +963,11 @@
     const image = await createImageBitmap(photo);
     try {
       // Reuse the original pixels without re-encoding each crop to JPEG.
-      const anchors = [[0.5, 0.7], [0, 1], [1, 1], [0, 0], [1, 0], [0.5, 0.35]];
-      for (const [horizontal, vertical] of anchors) {
+      const anchors = [[0.5, 0.7, 0], [0.5, 0.5, -14], [0.5, 0.5, 14],
+        [0, 1, 0], [1, 1, 0], [0, 0, 0], [1, 0, 0], [0.5, 0.35, 0]];
+      for (const [horizontal, vertical, degrees] of anchors) {
         if (signal.aborted) break;
-        const detail = drawBarcodeDetail(image, false, vertical, horizontal);
+        const detail = drawBarcodeDetail(image, degrees, vertical, horizontal);
         const code = await decodeBarcode(detail);
         if (code && !signal.aborted) return code;
       }
