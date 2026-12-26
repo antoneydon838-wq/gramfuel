@@ -149,21 +149,34 @@ footer{margin-top:16px;color:var(--muted)}
 .product-ocr-text{white-space:pre-wrap;overflow-wrap:anywhere}
 .barcode-entry{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
 .barcode-entry button{min-height:42px}
-.scan-report{padding:14px;background:#211c20;border:1px solid var(--line);border-inline-start:3px solid var(--red);border-radius:10px}
-.scan-report h3{margin:0}
-.scan-agent{margin:14px 0;padding:14px;border:1px solid var(--line);border-top:2px solid var(--red);border-radius:10px;background:#171416}
- .scan-agent h4{margin:0 0 10px;color:#f3eef0;font-size:1.05rem;letter-spacing:.01em}
-.scan-research{display:none;position:relative;min-height:0;margin:12px 0;isolation:isolate;background:#101013;border:1px solid #37292d;border-radius:12px;overflow:hidden}
+#scan-status:empty{display:none}
+#scan-status:not(:empty){margin:12px 0;padding:9px 12px;border-inline-start:2px solid #98505a;background:#191619;color:#e7dadd;font-size:.9rem}
+#scan-product[data-scanning] #scan-status{border-inline-start-color:#f7556c}
+.scan-report{padding:clamp(12px,3vw,20px);background:#1c191d;border:1px solid #3a3037;border-radius:0 0 14px 14px}
+.scan-report h3{margin:0;font-size:1rem;letter-spacing:.04em}
+#scan-identity{color:#fff;font-size:clamp(1.05rem,3vw,1.35rem);font-weight:750;overflow-wrap:anywhere}
+#scan-report-caption{color:#d0c2c7;font-size:.9rem;line-height:1.45}
+.scan-agent{margin:14px 0;padding:14px;border:1px solid #3b3037;border-radius:10px;background:#141215}
+.scan-agent h4{margin:0 0 12px;color:#f4edf0;font-size:1rem}
+.scan-research{display:none;position:relative;margin:12px 0 0;isolation:isolate;background:#101013;border:1px solid #3a3037;border-radius:14px;overflow:hidden}
 #scan-product[data-scanning] .scan-research,.scan-research:has(+ .scan-report:not([hidden])){display:grid}
- .scan-desk-scene{width:min(100%,260px);aspect-ratio:1;justify-self:center;position:relative}
+.scan-research:has(+ .scan-report:not([hidden])){border-radius:14px 14px 0 0;border-bottom:0}
+.scan-desk-scene{width:min(100%,216px);aspect-ratio:1;justify-self:center;position:relative}
 .scan-desk-scene img,.scan-desk-scene video{display:block;width:100%;height:100%;object-fit:contain}
 .scan-desk-scene video{position:absolute;inset:0;visibility:hidden}
 #scan-product[data-scanning] .scan-desk-scene video[data-playing]{visibility:visible}
-@media(prefers-reduced-motion:reduce){#scan-product[data-scanning] .scan-desk-scene video[data-playing]{visibility:hidden}}
-.scan-agent input{width:min(100%,12rem);display:block;margin-top:4px}
-.scan-agent-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
-.scan-agent-values div{padding:8px;background:#251e22;border-radius:6px}
-.scan-agent-values strong{display:block;font-size:1.15rem}
+.scan-research::after{content:"";position:absolute;inset:auto 0 0;height:2px;background:#492730}
+#scan-product[data-scanning] .scan-research::after{background:linear-gradient(90deg,#492730 0 35%,#ff6380 50%,#492730 65%);background-size:200% 100%;animation:scan-progress-sweep 1.6s linear infinite}
+@keyframes scan-progress-sweep{from{background-position:100% 0}to{background-position:0 0}}
+@media(prefers-reduced-motion:reduce){
+  #scan-product[data-scanning] .scan-desk-scene video[data-playing]{visibility:hidden}
+  #scan-product[data-scanning] .scan-research::after{animation:none;background:#f7556c}
+}
+.scan-agent label{color:#d9cbd1;font-size:.9rem;font-weight:650}
+.scan-agent input{width:min(100%,12rem);display:block;margin-top:5px;min-height:44px}
+.scan-agent-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.scan-agent-values div{min-width:0;padding:clamp(8px,2.5vw,12px);background:#201b20;border:1px solid #382e36;border-radius:8px;color:#d9cbd1;font-size:.85rem}
+.scan-agent-values strong{display:block;margin-top:4px;color:#fff;font-size:clamp(1rem,4.75vw,1.45rem);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .scan-report p{margin:8px 0}
 .scan-report ul{margin:0}
 .scan-report li{padding:5px 0}
