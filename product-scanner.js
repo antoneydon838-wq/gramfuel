@@ -219,6 +219,14 @@
 
   const supplementaryNutrients = ['fat', ...extraNutrients.map(({ key }) => key)];
 
+  function nutrientOnBasis(readValue, key, perServing, servingSize) {
+    const direct = readValue(key + (perServing ? '_serving' : '_100g'));
+    if (direct !== undefined || !(servingSize > 0)) return direct;
+    const alternate = readValue(key + (perServing ? '_100g' : '_serving'));
+    if (alternate === undefined) return undefined;
+    return perServing ? alternate * servingSize / 100 : alternate * 100 / servingSize;
+  }
+
   function missingCoreNutrition(record) {
     return ['protein', 'fat', 'carbs', 'sugars'].some(key => !Number.isFinite(record[key]));
   }
@@ -784,12 +792,12 @@
     scanned.energy = energyInCalories('100g');
     scanned.servingEnergy = energyInCalories('serving');
     if (scanned.energy === undefined && scanned.servingEnergy !== undefined) scanned.nutrientBasis = 'serving';
-    const suffix = scanned.nutrientBasis === 'serving' ? '_serving' : '_100g';
+    const perServing = scanned.nutrientBasis === 'serving';
     const map = { protein: 'proteins', fat: 'fat', saturated: 'saturated-fat', trans: 'trans-fat',
       carbs: 'carbohydrates', sugars: 'sugars', 'added-sugars': 'added-sugars', fibre: 'fiber',
       sodium: 'sodium', cholesterol: 'cholesterol', potassium: 'potassium', calcium: 'calcium', iron: 'iron' };
     for (const [field, key] of Object.entries(map)) {
-      const amount = value(key + suffix);
+      const amount = nutrientOnBasis(value, key, perServing, scanned.servingSize);
       const unit = extraNutrients.find(item => item.key === field)?.unit;
       if (amount !== undefined) scanned[field] = amount * (unit === 'mg' ? 1000 : 1);
     }
