@@ -228,8 +228,8 @@ main{display:flex;flex-direction:column}
 .dashboard-links>#scan-product-link:hover{background:#ff747e}
 .dashboard-links .scan-action-icon{width:36px;height:27px}
 .dashboard-links>#scan-product-link .scan-action-icon{color:#ffb3b8;border-color:#592b32}
-.nav-icon--home::before{width:11px;height:11px;top:5px;border-top:1.5px solid currentColor;border-left:1.5px solid currentColor;transform:rotate(45deg)}
-.nav-icon--home::after{width:12px;height:10px;bottom:4px;border:1.5px solid currentColor;border-top:0;border-radius:0 0 2px 2px}
+.nav-icon--scale::before{width:11px;height:11px;top:5px;border-top:1.5px solid currentColor;border-left:1.5px solid currentColor;transform:rotate(45deg)}
+.nav-icon--scale::after{width:12px;height:10px;bottom:4px;border:1.5px solid currentColor;border-top:0;border-radius:0 0 2px 2px}
 .nav-icon--recipe::before,.nav-icon--recipes::before{width:14px;height:17px;border:1.5px solid currentColor;border-radius:2px}
 .nav-icon--recipe::after,.nav-icon--recipes::after{width:8px;height:1.5px;top:9px;background:currentColor;box-shadow:0 4px currentColor,0 8px currentColor}
 .nav-icon--recipes::before{box-shadow:3px -2px #181518,4px -3px currentColor}
@@ -237,9 +237,35 @@ main{display:flex;flex-direction:column}
 .nav-icon--meals::after{width:9px;height:9px;border:1px solid currentColor;border-radius:50%}
 .nav-icon--history::before{width:17px;height:17px;border:1.5px solid currentColor;border-radius:50%}
 .nav-icon--history::after{width:5px;height:6px;top:7px;left:16px;border-left:1.5px solid currentColor;border-bottom:1.5px solid currentColor}
+main>header{margin-bottom:12px}
+.brand-row{flex-wrap:nowrap}
+.brand .mark{width:38px;height:38px}
+.brand-name{font-size:clamp(1.4rem,6vw,1.8rem)}
+.food-scale{width:clamp(52px,14vw,72px);height:44px}
+.dashboard-links{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.dashboard-primary{margin:0 0 7px}
+.dashboard-primary>a{min-height:62px}
+.dashboard-secondary{margin:0 0 10px}
+.dashboard-secondary>a{flex-direction:row;min-height:44px;background:none;border-color:transparent;color:var(--muted);gap:4px;font-size:.77rem}
+.dashboard-secondary .scan-action-icon{width:23px;height:22px;border:0;background:none;color:inherit}
+.dashboard-secondary .nav-icon--history::after{left:10px}
+.dashboard-links>a:focus-visible,.weigh-guide summary:focus-visible{outline:2px solid #ff9dad;outline-offset:2px}
+.nav-icon--scale::before{inset:auto;width:16px;height:14px;border:1.5px solid currentColor;border-radius:3px;transform:none;bottom:4px}
+.nav-icon--scale::after{inset:auto;width:7px;height:4px;border:1px solid currentColor;border-radius:2px;top:8px}
+.total{display:block;min-width:0;padding:clamp(12px,3vw,20px);background:#1b191c;border-inline-start:1px solid var(--line)}
+.total h2{font-size:.95rem;letter-spacing:.07em}
+.daily-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:9px;gap:12px}
+.daily-metrics>div+div{border-inline-start:1px solid var(--line);padding-inline-start:12px}
+.daily-metrics span{display:block;color:var(--muted);font-size:.78rem;font-weight:650}
+.daily-metrics strong{display:block;font:750 clamp(1.25rem,5.3vw,2.1rem)/1.08 var(--display);margin:4px 0 0}
+.grid{margin-top:12px}
+.portion-heading h2{margin:0}
+.weigh-guide{margin:4px 0 8px}
+.weigh-guide summary{border:0;padding:5px 0;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
 @media(max-width:660px){
-  .dashboard-links{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:12px}
-  .dashboard-links>a{min-height:62px;font-size:.8rem}
+  main{padding:12px}
+  .dashboard-primary>a{font-size:.8rem}
+  .dashboard-secondary .scan-action-icon{display:none}
 }
 </style>
 <main>
@@ -248,6 +274,27 @@ main{display:flex;flex-direction:column}
       <h1 class="brand"><img class="mark" src="gf-logo.webp" width="44" height="44" alt=""> <span class="brand-name">Gram<strong>Fuel</strong></span></h1>
       <img class="food-scale" src="food-scale.webp" alt="" width="96" height="62">
     </div>
+  </header>
+  <nav class="dashboard-links dashboard-primary" aria-label="Tracking">
+    <a href="#portion"><span class="scan-action-icon nav-icon--scale" aria-hidden="true"></span>Food Scale</a>
+    <a href="#recipe"><span class="scan-action-icon nav-icon--recipe" aria-hidden="true"></span>Meal Prep</a>
+    <a id="scan-product-link" href="#scan-product"><span class="scan-action-icon scan-action-icon--barcode" aria-hidden="true"></span>Scan Product</a>
+  </nav>
+  <nav class="dashboard-links dashboard-secondary" aria-label="Saved items and history">
+    <a href="#saved-recipes-title"><span class="scan-action-icon nav-icon--recipes" aria-hidden="true"></span>Saved recipes</a>
+    <a href="#saved-meals-title"><span class="scan-action-icon nav-icon--meals" aria-hidden="true"></span>Saved meals</a>
+    <a href="#history"><span class="scan-action-icon nav-icon--history" aria-hidden="true"></span>History</a>
+  </nav>
+  <section class="total" aria-labelledby="total-title">
+    <h2 id="total-title">Today’s nutrition</h2>
+    <div class="daily-metrics">
+      <div><span>Calories</span><strong id="total" aria-live="polite">0 kcal</strong></div>
+      <div><span>Protein</span><strong id="daily-protein" aria-live="polite">0 g</strong></div>
+    </div>
+  </section>
+  <div class="grid">
+    <section class="panel" aria-labelledby="portion">
+      <div class="portion-heading"><h2 id="portion">Food Scale</h2></div>
     <details class="weigh-guide">
       <summary>How to weigh food</summary>
       <ol>
@@ -258,25 +305,7 @@ main{display:flex;flex-direction:column}
       </ol>
       <p>For example, 100 g of peeled banana shows 89 kcal. If a milk entry asks for mL, measure the volume in a jug.</p>
     </details>
-  </header>
-  <nav class="dashboard-links" aria-label="Tracking">
-    <a href="#portion"><span class="scan-action-icon nav-icon--home" aria-hidden="true"></span>Food Scale</a>
-    <a href="#recipe"><span class="scan-action-icon nav-icon--recipe" aria-hidden="true"></span>Meal Prep</a>
-    <a id="scan-product-link" href="#scan-product"><span class="scan-action-icon scan-action-icon--barcode" aria-hidden="true"></span>Scan product</a>
-    <a href="#saved-recipes-title"><span class="scan-action-icon nav-icon--recipes" aria-hidden="true"></span>Saved recipes</a>
-    <a href="#saved-meals-title"><span class="scan-action-icon nav-icon--meals" aria-hidden="true"></span>Saved meals</a>
-    <a href="#history"><span class="scan-action-icon nav-icon--history" aria-hidden="true"></span>History</a>
-  </nav>
-  <section class="total" aria-labelledby="total-title">
-    <div>
-      <h2 id="total-title">Today’s calories</h2>
-      <strong id="total" aria-live="polite">0 kcal</strong>
-      <p id="daily-protein" aria-live="polite">0 g protein</p>
-    </div>
-  </section>
-  <div class="grid">
-    <section class="panel" aria-labelledby="portion">
-      <h2 id="portion">Calculate a portion</h2>
+
       <form id="calculator">
         <label for="search">Search food</label>
         <input id="search" type="search" placeholder="e.g. chicken breast" autocomplete="off" aria-controls="matches">
