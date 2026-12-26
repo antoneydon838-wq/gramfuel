@@ -153,17 +153,12 @@ footer{margin-top:16px;color:var(--muted)}
 .scan-report h3{margin:0}
 .scan-agent{margin:14px 0;padding:14px;border:1px solid var(--line);border-top:2px solid var(--red);border-radius:10px;background:#171416}
  .scan-agent h4{margin:0 0 10px;color:#f3eef0;font-size:1.05rem;letter-spacing:.01em}
-.scan-research{display:none;position:relative;min-height:176px;margin:12px 0;isolation:isolate;background:#101013;border:1px solid #37292d;border-radius:12px;overflow:hidden}
+.scan-research{display:none;position:relative;min-height:0;margin:12px 0;isolation:isolate;background:#101013;border:1px solid #37292d;border-radius:12px;overflow:hidden}
 #scan-product[data-scanning] .scan-research,.scan-research:has(+ .scan-report:not([hidden])){display:grid}
-.scan-research img{display:block;width:min(100%,316px);height:176px;object-fit:contain;justify-self:center;transform:translateX(-12%);transform-origin:center 58%}
-.scan-hologram{position:absolute;top:46px;left:55%;width:clamp(65px,27%,144px);height:76px;transform:perspective(320px) rotateY(-18deg);border:1px solid #a44351;border-radius:6px;background:repeating-linear-gradient(0deg,#fc627718 0 1px,transparent 1px 13px),linear-gradient(125deg,#4a202766,#28121845);box-shadow:0 0 18px #f7344f20;overflow:hidden}
-.scan-hologram::before{content:"";position:absolute;inset:16px 12px;background:#f47689;clip-path:polygon(0 76%,21% 76%,21% 53%,48% 53%,48% 61%,66% 61%,66% 26%,100% 26%,100% 30%,70% 30%,70% 65%,44% 65%,44% 57%,25% 57%,25% 80%,0 80%);opacity:.75}
-.scan-hologram::after{content:"";position:absolute;inset:5px 0 auto;height:1px;background:#ff8c9a;box-shadow:0 0 10px #ff5265;opacity:0}
-#scan-product[data-scanning] .scan-research img{animation:scan-assistant-shift 2.4s ease-in-out infinite alternate}
-#scan-product[data-scanning] .scan-hologram::after{animation:scan-hologram-sweep 1.9s ease-in-out infinite}
-@keyframes scan-assistant-shift{to{transform:translateX(-10%) rotate(.65deg)}}
-@keyframes scan-hologram-sweep{15%,85%{opacity:.8}to{transform:translateY(63px);opacity:0}}
-@media(prefers-reduced-motion:reduce){#scan-product[data-scanning] :is(.scan-research img,.scan-hologram::after){animation:none}}
+ .scan-desk-scene{width:min(100%,260px);aspect-ratio:1;justify-self:center;background:url("gramfuel-desk-frames.webp") 0 0 / 800% 100% no-repeat}
+#scan-product[data-scanning] .scan-desk-scene{animation:scan-desk-type 1s steps(8,end) infinite}
+@keyframes scan-desk-type{to{background-position:114.285714% 0}}
+@media(prefers-reduced-motion:reduce){#scan-product[data-scanning] .scan-desk-scene{animation:none}}
 .scan-agent input{width:min(100%,12rem);display:block;margin-top:4px}
 .scan-agent-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
 .scan-agent-values div{padding:8px;background:#251e22;border-radius:6px}
@@ -426,8 +421,7 @@ main{display:flex;flex-direction:column}
         <a id="scan-download-photo" download="gramfuel-barcode.jpg">Save captured photo</a>
       </details>
       <div class="scan-research" aria-hidden="true">
-        <img src="gramfuel-assistant.webp" width="316" height="176" alt="" decoding="async" loading="lazy">
-        <div class="scan-hologram"></div>
+        <div class="scan-desk-scene"></div>
       </div>
       <section class="scan-report" id="scan-report" aria-labelledby="scan-report-title" hidden>
         <h3 id="scan-report-title">Scan result</h3>
