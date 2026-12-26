@@ -153,9 +153,9 @@ footer{margin-top:16px;color:var(--muted)}
 .scan-report h3{margin:0}
 .scan-agent{margin:14px 0;padding:14px;border:1px solid var(--line);border-top:2px solid var(--red);border-radius:10px;background:#171416}
  .scan-agent h4{margin:0 0 10px;color:#ff757c}
-.scan-research{display:none;position:relative;place-items:center;min-height:214px;margin:12px 0;background:radial-gradient(ellipse at 50% 88%,#33151c,#111012 66%);border:1px solid #38252a;border-radius:12px;overflow:hidden;perspective:480px}
+.scan-research{display:none;position:relative;place-items:center;min-height:282px;margin:12px 0;background:radial-gradient(ellipse at 50% 88%,#33151c,#111012 66%);border:1px solid #38252a;border-radius:12px;overflow:hidden;perspective:480px}
 #scan-product[data-scanning] .scan-research,.scan-research:has(+ .scan-report:not([hidden])){display:grid}
-.scan-research-robot{position:relative;width:118px;height:153px;margin-right:clamp(76px,30%,144px);transform:rotateY(-18deg);transform-style:preserve-3d}
+.scan-research-robot{position:relative;width:118px;height:226px;margin-right:clamp(76px,30%,144px);transform:rotateY(-18deg);transform-style:preserve-3d}
 .scan-robot-head,.scan-robot-body,.scan-robot-arm{position:absolute;transform-style:preserve-3d}
 .scan-robot-head{inset:0 21px auto;height:65px;transform:translateZ(15px)}
 .scan-robot-head::before,.scan-robot-head::after,.scan-robot-body::before,.scan-robot-body::after{content:"";position:absolute;inset:0;border-radius:inherit}
@@ -163,7 +163,7 @@ footer{margin-top:16px;color:var(--muted)}
 .scan-robot-head::after{background:linear-gradient(135deg,#333037,#121215 48%);border:2px solid #76313e;border-radius:19px 19px 25px 25px}
 .scan-robot-visor{position:absolute;inset:20px 8px auto;height:17px;z-index:1;border:1px solid #c54156;border-radius:4px 4px 11px 11px;background:#170b10;box-shadow:0 0 12px #f8274e55;transform:translateZ(3px)}
 .scan-robot-visor::after{content:"";position:absolute;inset:5px 6px;height:4px;border-radius:2px;background:#ff5973;box-shadow:0 0 8px #ff395d}
-.scan-robot-body{inset:70px 3px 5px;transform:translateZ(10px)}
+.scan-robot-body{inset:70px 3px auto;height:78px;transform:translateZ(10px)}
 .scan-robot-body::before{background:#2d262e;border:1px solid #6d2635;border-radius:22px;transform:translateZ(-19px)}
 .scan-robot-body::after{background:linear-gradient(145deg,#302a32,#151417 42%);border:1px solid #63313c;clip-path:polygon(14% 0,86% 0,100% 27%,85% 100%,15% 100%,0 27%)}
 .scan-robot-traces{position:absolute;inset:11px 12px 13px;z-index:1;border:2px solid #f14561;border-top-color:transparent;border-bottom-color:transparent;border-radius:11px;transform:translateZ(2px);box-shadow:inset 5px 0 10px -8px #fa3954,inset -5px 0 10px -8px #fa3954}
@@ -172,18 +172,34 @@ footer{margin-top:16px;color:var(--muted)}
 .scan-robot-badge strong{position:relative;margin-right:3px;margin-bottom:3px;color:#ff7b90;font:italic 900 22px/1 system-ui,sans-serif;letter-spacing:-.15em;text-shadow:0 0 7px #ff3b5d88}
 .scan-robot-arm{left:86px;top:80px;width:59px;height:16px;z-index:3;border:1px solid #a53b50;border-radius:6px;background:linear-gradient(#39313a,#141317 60%);transform-origin:7px 50%;transform:translateZ(20px) rotateZ(-14deg);box-shadow:0 4px 0 #101013}
 .scan-robot-arm::after{content:"";position:absolute;inset:5px 8px auto 13px;height:2px;background:#fd4864;box-shadow:0 0 7px #fc3659}
-.scan-hologram{position:absolute;left:calc(50% + 19px);top:44px;width:clamp(68px,31%,160px);height:113px;transform:rotateY(-23deg) rotateZ(-6deg);border:1px solid #fe5267;border-radius:8px;background:repeating-linear-gradient(0deg,#e8334a25 0 1px,transparent 1px 13px),#a71f2d23;box-shadow:0 0 18px #f7344f45;overflow:hidden}
+ .scan-robot-arm-left{left:-22px;top:91px;transform:translateZ(14px) rotateZ(110deg);width:52px}
+.scan-robot-hand{position:absolute;right:-13px;top:-1px;width:18px;height:16px;background:#26222a;border:1px solid #a43e51;border-radius:5px;transform:rotateZ(-10deg);box-shadow:0 3px #110f13}
+.scan-robot-hand::before{content:"";position:absolute;right:-9px;top:1px;width:12px;height:12px;background:repeating-linear-gradient(to bottom,#f35a72 0 1px,#30232a 1px 2px,transparent 2px 3px);border-radius:0 5px 5px 0}
+.scan-robot-hand::after{content:"";position:absolute;right:-3px;bottom:-3px;width:8px;height:4px;border:1px solid #a43e51;border-radius:3px;background:#252028;transform:rotate(30deg)}
+.scan-robot-leg{position:absolute;top:140px;left:18px;width:32px;height:77px;transform:translateZ(7px) rotateZ(8deg);transform-origin:50% 7px}
+.scan-robot-leg-right{left:68px;transform:translateZ(0) rotateZ(-8deg)}
+.scan-robot-thigh,.scan-robot-shin,.scan-robot-boot{position:absolute;display:block;background:linear-gradient(105deg,#332c35,#141316 63%);border:1px solid #713342;box-shadow:3px 2px #110f13}
+.scan-robot-thigh{inset:0 2px auto;height:35px;border-radius:7px}
+.scan-robot-shin{inset:31px 4px auto;height:39px;border-radius:5px 5px 8px 8px}
+.scan-robot-shin::before{content:"";position:absolute;left:50%;top:9px;width:2px;height:20px;background:#fe5870;box-shadow:0 0 6px #ff395d}
+.scan-robot-shin::after{content:"";position:absolute;top:-5px;left:calc(50% - 5px);width:10px;height:9px;background:#392530;border:1px solid #eb4d68;border-radius:3px}
+.scan-robot-boot{inset:auto -3px 0;height:14px;border-radius:6px 10px 4px 4px;border-bottom-color:#ee485f}
+#scan-product[data-scanning] .scan-robot-arm-left{animation:scan-robot-balance .85s ease-in-out infinite alternate}
+#scan-product[data-scanning] .scan-robot-leg-right{animation:scan-robot-brace 1.7s ease-in-out infinite alternate}
+@keyframes scan-robot-balance{to{transform:translateZ(11px) rotateZ(98deg)}}
+@keyframes scan-robot-brace{to{transform:translateZ(4px) rotateZ(-13deg)}}
+.scan-hologram{position:absolute;left:calc(50% + 19px);top:63px;width:clamp(68px,31%,160px);height:113px;transform:rotateY(-23deg) rotateZ(-6deg);border:1px solid #fe5267;border-radius:8px;background:repeating-linear-gradient(0deg,#e8334a25 0 1px,transparent 1px 13px),#a71f2d23;box-shadow:0 0 18px #f7344f45;overflow:hidden}
 .scan-hologram::before{content:"";position:absolute;inset:17px 12px;background:repeating-linear-gradient(90deg,#ff718a 0 3px,transparent 3px 7px);clip-path:polygon(0 47%,25% 47%,25% 69%,48% 69%,48% 24%,73% 24%,73% 43%,100% 43%,100% 54%,0 80%);opacity:.8}
 .scan-hologram::after{content:"";position:absolute;inset:12px 0 auto;height:2px;background:#ff8c9a;box-shadow:0 0 10px #ff5265}
 #scan-product[data-scanning] .scan-research-robot{animation:scan-robot-lean 1.7s ease-in-out infinite alternate}
-#scan-product[data-scanning] .scan-robot-arm{animation:scan-robot-tap .85s ease-in-out infinite alternate}
+#scan-product[data-scanning] .scan-robot-arm-right{animation:scan-robot-tap .85s ease-in-out infinite alternate}
 #scan-product[data-scanning] .scan-robot-head{animation:scan-robot-nod 1.7s ease-in-out infinite alternate}
 #scan-product[data-scanning] .scan-hologram::after{animation:scan-hologram-sweep 1.35s linear infinite}
 @keyframes scan-robot-lean{to{transform:translateX(6px) rotateY(-5deg) rotateZ(2deg)}}
 @keyframes scan-robot-tap{to{transform:translateZ(27px) rotateY(-15deg) rotateZ(-43deg)}}
 @keyframes scan-robot-nod{to{transform:translateZ(19px) rotateX(9deg) rotateZ(7deg)}}
 @keyframes scan-hologram-sweep{to{transform:translateY(88px);opacity:.35}}
-@media(prefers-reduced-motion:reduce){#scan-product[data-scanning] :is(.scan-research-robot,.scan-robot-arm,.scan-robot-head,.scan-hologram::after){animation:none}}
+@media(prefers-reduced-motion:reduce){#scan-product[data-scanning] :is(.scan-research-robot,.scan-robot-arm,.scan-robot-head,.scan-robot-leg-right,.scan-hologram::after){animation:none}}
 .scan-agent input{width:min(100%,12rem);display:block;margin-top:4px}
 .scan-agent-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
 .scan-agent-values div{padding:8px;background:#251e22;border-radius:6px}
@@ -452,7 +468,14 @@ main{display:flex;flex-direction:column}
             <span class="scan-robot-traces"></span>
             <span class="scan-robot-badge"><strong>GF</strong></span>
           </span>
-          <span class="scan-robot-arm"></span>
+          <span class="scan-robot-arm scan-robot-arm-left"><span class="scan-robot-hand"></span></span>
+          <span class="scan-robot-arm scan-robot-arm-right"><span class="scan-robot-hand"></span></span>
+          <span class="scan-robot-leg">
+            <span class="scan-robot-thigh"></span><span class="scan-robot-shin"></span><span class="scan-robot-boot"></span>
+          </span>
+          <span class="scan-robot-leg scan-robot-leg-right">
+            <span class="scan-robot-thigh"></span><span class="scan-robot-shin"></span><span class="scan-robot-boot"></span>
+          </span>
         </div>
         <div class="scan-hologram"></div>
       </div>
