@@ -901,10 +901,10 @@
     return candidates.size === 1 ? candidates.values().next().value : null;
   }
 
-  function drawBarcodeDetail(image, degrees, verticalAnchor, horizontalAnchor = 0.5) {
+  function drawBarcodeDetail(image, degrees, verticalAnchor, horizontalAnchor = 0.5, zoom = 1) {
     const canvas = document.createElement('canvas');
-    const cropWidth = Math.round(image.width * 0.78);
-    const cropHeight = Math.round(image.height * 0.62);
+    const cropWidth = Math.max(1, Math.round(image.width * 0.78 / zoom));
+    const cropHeight = Math.max(1, Math.round(image.height * 0.62 / zoom));
     const radians = degrees * Math.PI / 180;
     const cosine = Math.abs(Math.cos(radians));
     const sine = Math.abs(Math.sin(radians));
@@ -963,11 +963,11 @@
     const image = await createImageBitmap(photo);
     try {
       // Reuse the original pixels without re-encoding each crop to JPEG.
-      const anchors = [[0.5, 0.7, 0], [0.5, 0.5, -14], [0.5, 0.5, 14],
+      const anchors = [[0.5, 0.7, 0], [0.5, 0.5, 0, 1.65], [0.5, 0.5, -14], [0.5, 0.5, 14],
         [0, 1, 0], [1, 1, 0], [0, 0, 0], [1, 0, 0], [0.5, 0.35, 0]];
-      for (const [horizontal, vertical, degrees] of anchors) {
+      for (const [horizontal, vertical, degrees, zoom] of anchors) {
         if (signal.aborted) break;
-        const detail = drawBarcodeDetail(image, degrees, vertical, horizontal);
+        const detail = drawBarcodeDetail(image, degrees, vertical, horizontal, zoom);
         const code = await decodeBarcode(detail);
         if (code && !signal.aborted) return code;
       }
