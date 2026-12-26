@@ -685,14 +685,17 @@
       }
     }
     const library = await loadBarcodeLibrary();
-    const bitmap = await createImageBitmap(frame);
-    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+    const reuseCanvas = frame instanceof HTMLCanvasElement && Math.max(frame.width, frame.height) <= 1600;
+    const bitmap = reuseCanvas ? null : await createImageBitmap(frame);
     try {
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const canvas = reuseCanvas ? frame : document.createElement('canvas');
+      if (bitmap) {
+        const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      }
       const context = canvas.getContext('2d', { willReadFrequently: true });
-      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      if (bitmap) context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
       const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
       const luminance = new Uint8ClampedArray(canvas.width * canvas.height);
       for (let pixel = 0, offset = 0; pixel < luminance.length; pixel++, offset += 4) {
@@ -733,7 +736,7 @@
         || decode(luminance, canvas.width, canvas.height, true)
         || decode(rotated, canvas.height, canvas.width, true);
     } finally {
-      bitmap.close();
+      bitmap?.close();
     }
   }
 
@@ -907,7 +910,7 @@
     const scale = Math.min(2, 1500 / Math.max(width, height));
     canvas.width = Math.max(1, Math.round(width * scale));
     canvas.height = Math.max(1, Math.round(height * scale));
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
     ctx.imageSmoothingQuality = 'high';
     ctx.filter = 'grayscale(1) contrast(1.65)';
     ctx.translate(canvas.width / 2, canvas.height / 2);
@@ -917,19 +920,11 @@
     return canvas;
   }
 
-  async function barcodeDetail(frame, turn = false, verticalAnchor = 0.7) {
-    const image = await createImageBitmap(frame);
-    try {
-      return await encodeFrame(drawBarcodeDetail(image, turn, verticalAnchor));
-    } finally {
-      image.close();
-    }
-  }
-
   async function readPrintedBarcode(frame) {
     const library = await withDeadline(loadOCR(), 10000);
     const initialization = library.createWorker('eng');
     let worker;
+    let bitmap;
     try {
       worker = await withDeadline(initialization, 18000);
       await withDeadline(worker.setParameters({
@@ -939,17 +934,19 @@
       const { data } = await withDeadline(worker.recognize(frame), 12000);
       const direct = barcodeDigits(data.text);
       if (direct) return direct;
-      const detail = await barcodeDetail(frame);
+      bitmap = await createImageBitmap(frame);
+      const detail = await encodeFrame(drawBarcodeDetail(bitmap, false, 0.7));
       if (!detail) return null;
       await withDeadline(worker.setParameters({ tessedit_pageseg_mode: '6' }), 4000);
       const retry = await withDeadline(worker.recognize(detail), 10000);
       const code = barcodeDigits(retry.data.text);
       if (code) return code;
-      const turned = await barcodeDetail(frame, true);
+      const turned = await encodeFrame(drawBarcodeDetail(bitmap, true, 0.7));
       if (!turned) return null;
       const rotated = await withDeadline(worker.recognize(turned), 10000);
       return barcodeDigits(rotated.data.text);
     } finally {
+      bitmap?.close();
       if (worker) worker.terminate().catch(() => {});
       else initialization.then(late => late.terminate()).catch(() => {});
     }
