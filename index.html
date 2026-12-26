@@ -171,9 +171,7 @@ footer{margin-top:16px;color:var(--muted)}
  .scan-holo{position:relative;display:grid;place-items:center;width:min(86%,300px);height:92px;border:1px solid #492e39;border-radius:10px;background:#151217;overflow:hidden}
 .scan-holo::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 14px,#f76a7e15 14px 15px),repeating-linear-gradient(90deg,transparent 0 14px,#f76a7e15 14px 15px);mask-image:linear-gradient(90deg,transparent,#000 25%,#000 75%,transparent)}
 .scan-holo::after{content:"";position:absolute;inset:0 0 auto;height:1px;opacity:0;background:#ff768d;box-shadow:0 0 10px 2px #f35c7588;pointer-events:none}
-.scan-holo-mark{position:relative;display:grid;place-items:center;width:76px;height:54px;color:#f8dce3;font-size:1.4rem;font-weight:850;letter-spacing:.09em}
-.scan-holo-mark::before,.scan-holo-mark::after{content:"";position:absolute;inset:0;border:1px solid #c05c72;border-radius:5px;clip-path:polygon(0 0,27% 0,27% 100%,0 100%,0 0,73% 0,100% 0,100% 100%,73% 100%,73% 0)}
-.scan-holo-mark::after{inset:0 15px;border-color:#4a2f39;clip-path:none;border-inline:0;border-radius:0}
+.scan-holo-mark{display:block;width:60px;height:60px;object-fit:contain;position:relative}
 #scan-product[data-scanning] .scan-holo{border-color:#ad4d64;box-shadow:0 0 18px #f35c751e}
 #scan-product[data-scanning] .scan-holo::after{animation:scan-holo-sweep 1.2s linear infinite}
 @keyframes scan-holo-sweep{15%,85%{opacity:.85}to{transform:translateY(91px);opacity:0}}
@@ -467,7 +465,7 @@ main{display:flex;flex-direction:column}
         <a id="scan-download-photo" download="gramfuel-barcode.jpg">Save captured photo</a>
       </details>
       <div class="scan-research" aria-hidden="true">
-        <div class="scan-holo"><span class="scan-holo-mark">GF</span></div>
+        <div class="scan-holo"><img class="scan-holo-mark" src="gf-logo.webp" width="60" height="60" alt=""></div>
       </div>
       <section class="scan-report" id="scan-report" aria-labelledby="scan-report-title" hidden>
         <h3 id="scan-report-title">Scan result</h3>
