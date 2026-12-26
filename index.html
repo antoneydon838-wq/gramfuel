@@ -152,10 +152,24 @@ footer{margin-top:16px;color:var(--muted)}
 .scan-report{padding:14px;background:#211c20;border:1px solid var(--line);border-inline-start:3px solid var(--red);border-radius:10px}
 .scan-report h3{margin:0}
 .scan-agent{margin:14px 0;padding:14px;border:1px solid var(--line);border-top:2px solid var(--red);border-radius:10px;background:#171416}
-.scan-agent h4{display:flex;align-items:center;gap:10px;margin:0 0 10px;color:#ff757c}
-.scan-agent-avatar{width:38px;height:32px;display:grid;place-items:center;position:relative;border:2px solid #f05c68;border-radius:10px;background:#100d0e;box-shadow:inset 0 -4px #332026}
-.scan-agent-avatar::before{content:"";width:4px;height:6px;border-radius:2px;background:#ff757c;box-shadow:9px 0 #ff757c;transform:translate(-4.5px,-2px)}
-.scan-agent-avatar::after{content:"";position:absolute;bottom:6px;width:10px;height:3px;border-radius:0 0 6px 6px;background:#ff757c}
+ .scan-agent h4{margin:0 0 10px;color:#ff757c}
+.scan-research{display:none;position:relative;place-items:center;min-height:138px;margin:12px 0;background:#111012;border:1px solid #38252a;border-radius:10px;overflow:hidden}
+#scan-product[data-scanning] .scan-research,.scan-research:has(+ .scan-report:not([hidden])){display:grid}
+.scan-research-robot{position:relative;width:68px;height:82px;margin-right:100px}
+.scan-robot-head{position:absolute;inset:0 7px auto;height:42px;border:2px solid #ee4255;border-radius:12px 12px 16px 16px;background:#161518;box-shadow:inset 0 0 0 4px #272329}
+.scan-robot-head::before{content:"";position:absolute;inset:13px 6px auto;height:8px;border-radius:4px;background:#ff5265;box-shadow:0 0 12px #f53250}
+.scan-robot-body{position:absolute;inset:44px 0 0;border:2px solid #b62b3d;border-radius:15px 15px 8px 8px;background:#19181b;color:#ff7c88;display:grid;place-items:center;font-size:12px;font-weight:800}
+.scan-robot-arm{position:absolute;left:52px;top:53px;width:39px;height:10px;z-index:1;border:1px solid #ff596c;border-radius:5px;background:#262128;transform-origin:4px 50%;transform:rotate(-12deg)}
+.scan-hologram{position:absolute;left:calc(50% - 5px);top:30px;width:clamp(75px,31%,132px);height:78px;transform:skewY(-9deg);border:1px solid #fe5267;border-radius:6px;background:repeating-linear-gradient(0deg,#e8334a25 0 1px,transparent 1px 13px),#a71f2d23;box-shadow:0 0 18px #f7344f45;overflow:hidden}
+.scan-hologram::before{content:"";position:absolute;inset:17px 12px;background:repeating-linear-gradient(90deg,#ff718a 0 3px,transparent 3px 7px);clip-path:polygon(0 47%,25% 47%,25% 69%,48% 69%,48% 24%,73% 24%,73% 43%,100% 43%,100% 54%,0 80%);opacity:.8}
+.scan-hologram::after{content:"";position:absolute;inset:12px 0 auto;height:2px;background:#ff8c9a;box-shadow:0 0 10px #ff5265}
+#scan-product[data-scanning] .scan-robot-arm{animation:scan-robot-tap .8s ease-in-out infinite alternate}
+#scan-product[data-scanning] .scan-robot-head{animation:scan-robot-nod 1.6s ease-in-out infinite alternate}
+#scan-product[data-scanning] .scan-hologram::after{animation:scan-hologram-sweep 1.35s linear infinite}
+@keyframes scan-robot-tap{to{transform:rotate(-43deg)}}
+@keyframes scan-robot-nod{to{transform:rotate(8deg) translateY(3px)}}
+@keyframes scan-hologram-sweep{to{transform:translateY(57px);opacity:.35}}
+@media(prefers-reduced-motion:reduce){#scan-product[data-scanning] :is(.scan-robot-arm,.scan-robot-head,.scan-hologram::after){animation:none}}
 .scan-agent input{width:min(100%,12rem);display:block;margin-top:4px}
 .scan-agent-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
 .scan-agent-values div{padding:8px;background:#251e22;border-radius:6px}
@@ -417,6 +431,12 @@ main{display:flex;flex-direction:column}
         <button class="secondary" id="scan-crop-retry" type="button" disabled>Scan selected area</button>
         <a id="scan-download-photo" download="gramfuel-barcode.jpg">Save captured photo</a>
       </details>
+      <div class="scan-research" aria-hidden="true">
+        <div class="scan-research-robot">
+          <span class="scan-robot-head"></span><span class="scan-robot-body">GF</span><span class="scan-robot-arm"></span>
+        </div>
+        <div class="scan-hologram"></div>
+      </div>
       <section class="scan-report" id="scan-report" aria-labelledby="scan-report-title" hidden>
         <h3 id="scan-report-title">Scan result</h3>
         <p id="scan-identity" hidden></p>
@@ -426,7 +446,7 @@ main{display:flex;flex-direction:column}
         <input id="scan-missing-label-file" type="file" accept="image/*" hidden>
         <img id="scan-preview" class="product-photo" alt="Scanned product or label" hidden>
         <section class="scan-agent" aria-labelledby="scan-agent-heading">
-          <h4 id="scan-agent-heading"><span class="scan-agent-avatar" aria-hidden="true"></span>GramFuel AI</h4>
+          <h4 id="scan-agent-heading">GramFuel AI</h4>
           <label><span id="scan-agent-unit">Portion (g)</span>
             <input id="scan-agent-amount" type="number" min="0" step="any" inputmode="decimal" value="100">
           </label>
@@ -3269,5 +3289,5 @@ renderLog();
 renderSavedMeals();
 renderSavedRecipes();
 </script>
-<script src="product-scanner.js?v=barcode-26"></script>
+<script src="product-scanner.js?v=barcode-27"></script>
 </html>

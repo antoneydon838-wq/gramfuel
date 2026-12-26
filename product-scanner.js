@@ -112,6 +112,7 @@
   function updateScannerControls() {
     galleryButton.disabled = filesButton.disabled = nativeBarcodeButton.disabled = busy;
     photoFront.disabled = photoLabel.disabled = photoBarcode.disabled = busy || !selectedPhoto;
+    panel.toggleAttribute('data-scanning', busy);
   }
 
   function encodeFrame(canvas) {
@@ -789,25 +790,29 @@
     return candidates.size === 1 ? candidates.values().next().value : null;
   }
 
+  function drawBarcodeDetail(image, turn, verticalAnchor) {
+    const canvas = document.createElement('canvas');
+    const cropWidth = Math.round(image.width * 0.78);
+    const cropHeight = Math.round(image.height * 0.62);
+    const width = turn ? cropHeight : cropWidth;
+    const height = turn ? cropWidth : cropHeight;
+    const scale = Math.min(2, 1500 / Math.max(width, height));
+    canvas.width = Math.max(1, Math.round(width * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.filter = 'grayscale(1) contrast(1.65)';
+    ctx.translate(canvas.width / 2, canvas.height / 2);
+    if (turn) ctx.rotate(Math.PI / 2);
+    ctx.drawImage(image, (image.width - cropWidth) / 2, (image.height - cropHeight) * verticalAnchor,
+      cropWidth, cropHeight, -cropWidth * scale / 2, -cropHeight * scale / 2, cropWidth * scale, cropHeight * scale);
+    return canvas;
+  }
+
   async function barcodeDetail(frame, turn = false, verticalAnchor = 0.7) {
     const image = await createImageBitmap(frame);
     try {
-      const canvas = document.createElement('canvas');
-      const cropWidth = Math.round(image.width * 0.78);
-      const cropHeight = Math.round(image.height * 0.62);
-      const width = turn ? cropHeight : cropWidth;
-      const height = turn ? cropWidth : cropHeight;
-      const scale = Math.min(2, 1500 / Math.max(width, height));
-      canvas.width = Math.max(1, Math.round(width * scale));
-      canvas.height = Math.max(1, Math.round(height * scale));
-      const ctx = canvas.getContext('2d');
-      ctx.imageSmoothingQuality = 'high';
-      ctx.filter = 'grayscale(1) contrast(1.65)';
-      ctx.translate(canvas.width / 2, canvas.height / 2);
-      if (turn) ctx.rotate(Math.PI / 2);
-      ctx.drawImage(image, (image.width - cropWidth) / 2, (image.height - cropHeight) * verticalAnchor,
-        cropWidth, cropHeight, -cropWidth * scale / 2, -cropHeight * scale / 2, cropWidth * scale, cropHeight * scale);
-      return await encodeFrame(canvas);
+      return await encodeFrame(drawBarcodeDetail(image, turn, verticalAnchor));
     } finally {
       image.close();
     }
@@ -842,21 +847,28 @@
     }
   }
 
-  async function decodeBarcodeDetails(photo) {
-    // Overlapping crops retain more detail when the barcode occupies a small part of the photo.
-    for (const verticalAnchor of [0.7, 0, 0.35, 1]) {
-      const detail = await barcodeDetail(photo, false, verticalAnchor);
-      if (!detail) continue;
-      const code = await decodeBarcode(detail);
-      if (code) return code;
+  async function decodeBarcodeDetails(photo, signal) {
+    const image = await createImageBitmap(photo);
+    try {
+      // Reuse the original pixels without re-encoding each crop to JPEG.
+      for (const anchor of [0.7, 0, 0.35, 1]) {
+        if (signal.aborted) break;
+        const detail = drawBarcodeDetail(image, false, anchor);
+        const code = await decodeBarcode(detail);
+        if (code && !signal.aborted) return code;
+      }
+      return null;
+    } finally {
+      image.close();
     }
-    return null;
   }
 
   async function readBarcodePhoto(photo) {
     const fullFrameCode = await withDeadline(decodeBarcode(photo), 12000).catch(() => null);
     if (fullFrameCode) return fullFrameCode;
-    const detailCode = await withDeadline(decodeBarcodeDetails(photo), 6000).catch(() => null);
+    const controller = new AbortController();
+    const detailCode = await withDeadline(decodeBarcodeDetails(photo, controller.signal), 6000)
+      .catch(() => null).finally(() => controller.abort());
     if (detailCode) return detailCode;
     status.textContent = 'Reading the printed digits from your photo…';
     return readPrintedBarcode(photo);
