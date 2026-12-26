@@ -1247,8 +1247,66 @@
       .map(({ label, unit, value }) => format.format(value * (facts ? 1 : amount / 100)) + ' ' + unit + ' ' + label);
   }
 
+  const mealProductForm = byId('meal-prep-product-form');
+  const mealProductSelect = byId('meal-prep-product');
+  const mealProductAmount = byId('meal-prep-amount');
+  const mealProductUnit = byId('meal-prep-amount-label');
+  const mealProductAdd = byId('meal-prep-add-product');
+  const mealProductStatus = byId('meal-prep-product-status');
+  let mealProducts = [];
+
+  function mealProductEntry(product, amount) {
+    const byWeight = Number.isFinite(product.rate);
+    return { prep: 'label', name: product.name, weight: amount,
+      unit: byWeight ? product.unit : 'servings',
+      rate: byWeight ? product.rate : product.kcalServing * 100,
+      proteinPer100: byWeight ? product.proteinPer100 : product.servingFacts?.protein * 100 };
+  }
+
+  function updateMealProduct() {
+    const product = mealProducts.find(item => String(item.id) === mealProductSelect.value);
+    mealProductAmount.disabled = !product;
+    mealProductUnit.textContent = product && !Number.isFinite(product.rate) ? 'Number of servings'
+      : product?.unit === 'mL' ? 'Volume (mL)' : 'Weight (g)';
+    const entry = product && mealProductEntry(product, mealProductAmount.valueAsNumber);
+    mealProductAdd.disabled = !validLogEntry(entry);
+    return mealProductAdd.disabled ? null : entry;
+  }
+
+  function renderMealProducts(products) {
+    if (!mealProductSelect) return;
+    const selected = mealProductSelect.value;
+    mealProducts = products.filter(product => Number.isFinite(product.rate) || Number.isFinite(product.kcalServing));
+    mealProductSelect.replaceChildren(new Option(mealProducts.length ? 'Choose a saved product' : 'No saved products yet', ''));
+    for (const product of mealProducts) {
+      const name = [product.name, product.brand].filter(Boolean).join(' · ');
+      mealProductSelect.add(new Option(name, String(product.id)));
+    }
+    if (mealProducts.some(product => String(product.id) === selected)) mealProductSelect.value = selected;
+    else mealProductAmount.value = '';
+    mealProductSelect.disabled = !mealProducts.length;
+    mealProductStatus.textContent = mealProducts.length ? '' : 'Scan a product and save it to add it here.';
+    updateMealProduct();
+  }
+
+  mealProductSelect?.addEventListener('change', () => {
+    mealProductAmount.value = '';
+    updateMealProduct();
+  });
+  mealProductAmount?.addEventListener('input', updateMealProduct);
+  mealProductForm?.addEventListener('submit', event => {
+    event.preventDefault();
+    const entry = updateMealProduct();
+    if (!entry) return;
+    addRecipeIngredient(entry);
+    mealProductAmount.value = '';
+    updateMealProduct();
+    mealProductAmount.focus();
+  });
+
   async function renderProducts() {
     const products = await productRequest('readonly', store => store.getAll());
+    renderMealProducts(products);
     list.replaceChildren();
     empty.hidden = Boolean(products.length);
     for (const product of products.reverse()) {
@@ -1346,6 +1404,11 @@
             return;
           }
           product.name = name;
+          const mealProduct = mealProducts.find(item => item.id === product.id);
+          if (mealProduct) {
+            mealProduct.name = name;
+            renderMealProducts(mealProducts);
+          }
           nameInput.value = name;
           summary.querySelector('span').textContent = [name, product.brand].filter(Boolean).join(' · ');
           remove.setAttribute('aria-label', 'Remove product ' + name);

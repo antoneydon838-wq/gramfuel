@@ -262,9 +262,9 @@ main{display:flex;flex-direction:column}
     </details>
   </header>
   <nav class="dashboard-links" aria-label="Tracking">
-    <a href="#portion"><span class="scan-action-icon nav-icon--home" aria-hidden="true"></span>Home</a>
+    <a href="#portion"><span class="scan-action-icon nav-icon--home" aria-hidden="true"></span>Food Scale</a>
+    <a href="#recipe"><span class="scan-action-icon nav-icon--recipe" aria-hidden="true"></span>Meal Prep</a>
     <a id="scan-product-link" href="#scan-product"><span class="scan-action-icon scan-action-icon--barcode" aria-hidden="true"></span>Scan product</a>
-    <a href="#recipe"><span class="scan-action-icon nav-icon--recipe" aria-hidden="true"></span>Recipes</a>
     <a href="#saved-recipes-title"><span class="scan-action-icon nav-icon--recipes" aria-hidden="true"></span>Saved recipes</a>
     <a href="#saved-meals-title"><span class="scan-action-icon nav-icon--meals" aria-hidden="true"></span>Saved meals</a>
     <a href="#history"><span class="scan-action-icon nav-icon--history" aria-hidden="true"></span>History</a>
@@ -352,10 +352,28 @@ main{display:flex;flex-direction:column}
     </section>
   </div>
   <details class="panel dashboard-panel" id="recipe">
-    <summary>Cooked-batch recipe calculator</summary>
-    <p>Use <strong>Add to recipe</strong> for each ingredient, including any oil or sauce you keep. Weigh the finished batch without the container, then enter the weight of your serving.</p>
+    <summary>Meal Prep</summary>
+    <form id="meal-prep-product-form">
+      <label for="meal-prep-product">Saved scanned product</label>
+      <select id="meal-prep-product" disabled><option value="">No saved products yet</option></select>
+      <label for="meal-prep-amount" id="meal-prep-amount-label">Amount (g)</label>
+      <input id="meal-prep-amount" type="number" min="0" step="any" inputmode="decimal" required disabled>
+      <div class="meal-actions">
+        <button class="primary" id="meal-prep-add-product" type="submit" disabled>Add to meal</button>
+        <a href="#saved-products-title">View saved products</a>
+      </div>
+      <p id="meal-prep-product-status" role="status"></p>
+    </form>
+    <p>You can also add ingredients from Food Scale. Enter the finished batch weight to calculate individual servings.</p>
     <p id="recipe-status" role="status"></p>
     <ul id="recipe-ingredients" aria-label="Recipe ingredients"></ul>
+    <section class="scan-agent" aria-labelledby="meal-prep-total-title">
+      <h3 id="meal-prep-total-title">Whole meal</h3>
+      <div class="scan-agent-values" aria-live="polite">
+        <div>Calories<strong id="meal-prep-kcal">0 kcal</strong></div>
+        <div>Protein<strong id="meal-prep-protein">0 g</strong></div>
+      </div>
+    </section>
     <form id="recipe-form">
       <label for="recipe-name">Recipe name (optional)</label>
       <input id="recipe-name" type="search" maxlength="100" placeholder="e.g. Chicken and rice">
@@ -3119,6 +3137,8 @@ const recipeName = document.querySelector('#recipe-name');
 const batchWeight = document.querySelector('#batch-weight');
 const servingWeight = document.querySelector('#serving-weight');
 const recipeList = document.querySelector('#recipe-ingredients');
+const mealPrepKcal = document.querySelector('#meal-prep-kcal');
+const mealPrepProtein = document.querySelector('#meal-prep-protein');
 const recipeStatus = document.querySelector('#recipe-status');
 const recipeEstimate = document.querySelector('#recipe-estimate');
 const recipeAdd = document.querySelector('#recipe-add');
@@ -3149,6 +3169,12 @@ function addRecipeIngredient(entry) {
 
 function renderRecipe() {
   recipeList.replaceChildren();
+  mealPrepKcal.textContent = calorieTotal(recipeIngredients);
+  const protein = recipeIngredients.map(proteinAmount);
+  const knownProtein = protein.reduce((sum, amount) => sum + (amount ?? 0), 0);
+  mealPrepProtein.textContent = protein.length && protein.every(amount => amount === null)
+    ? 'Unavailable'
+    : format.format(knownProtein) + ' g' + (protein.includes(null) ? ' known' : '');
   recipeIngredients.forEach((entry, index) => {
     const row = document.createElement('li');
     const text = document.createElement('span');
@@ -3307,5 +3333,5 @@ renderLog();
 renderSavedMeals();
 renderSavedRecipes();
 </script>
-<script src="product-scanner.js?v=global-scan-5"></script>
+<script src="product-scanner.js?v=meal-prep-1"></script>
 </html>
