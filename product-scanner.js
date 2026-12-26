@@ -219,8 +219,8 @@
 
   const supplementaryNutrients = ['fat', ...extraNutrients.map(({ key }) => key)];
 
-  function hasSupplementaryNutrition(record) {
-    return supplementaryNutrients.some(key => Number.isFinite(record[key]));
+  function missingCoreNutrition(record) {
+    return ['protein', 'fat', 'carbs', 'sugars'].some(key => !Number.isFinite(record[key]));
   }
 
   function addMissingNutrition(target, source) {
@@ -241,7 +241,8 @@
     return enriched;
   }
 
-  async function readOnlineNutritionLabel(url) {
+  async function fillFromOnlineNutritionLabel(url, record) {
+    let enriched = false;
     let worker;
     let initialization;
     try {
@@ -249,13 +250,13 @@
       initialization = library.createWorker('eng');
       worker = await withDeadline(initialization, 18000);
       const { data } = await withDeadline(worker.recognize(url), 14000);
-      const first = readNutrition(data.text);
-      if (hasSupplementaryNutrition(first)) return first;
+      enriched = addMissingNutrition(record, readNutrition(data.text));
+      if (!missingCoreNutrition(record)) return enriched;
       await withDeadline(worker.setParameters({ tessedit_pageseg_mode: '6' }), 4000);
       const retry = await withDeadline(worker.recognize(url), 10000);
-      return readNutrition(retry.data.text);
+      return addMissingNutrition(record, readNutrition(retry.data.text)) || enriched;
     } catch {
-      return null;
+      return enriched;
     } finally {
       if (worker) worker.terminate().catch(() => {});
       else initialization?.then(late => late.terminate()).catch(() => {});
@@ -420,7 +421,7 @@
         ? 'I read these values from the label. Check the numbers before saving.'
         : 'I couldn’t confirm the calories. Check the recognized text or retake the photo.');
       missingLabel.hidden = hasEnergy(result) || !sourceCode;
-      if (hasEnergy(result) && !hasSupplementaryNutrition(result) && sourceCode) {
+      if (hasEnergy(result) && missingCoreNutrition(result) && sourceCode) {
         await lookupBarcode(sourceCode, { labelValues: scanned, brand: confirmedBrand });
       } else if (!hasEnergy(result)) {
         status.textContent = 'Checking for a barcode to look up online…';
@@ -802,11 +803,10 @@
     const labelPhotoURL = trustedProductPhoto(product?.image_nutrition_url)
       || trustedProductPhoto(product?.image_nutrition_small_url);
     let enrichedFromImage = false;
-    if (labelPhotoURL && !hasSupplementaryNutrition(scanned)) {
+    if (labelPhotoURL && missingCoreNutrition(scanned)) {
       status.textContent = 'Reading the matching product’s online nutrition label…';
       showReport('Looking for more nutrition facts on the product’s label.');
-      const label = await readOnlineNutritionLabel(labelPhotoURL);
-      if (label) enrichedFromImage = addMissingNutrition(scanned, label);
+      enrichedFromImage = await fillFromOnlineNutritionLabel(labelPhotoURL, scanned);
     }
     onlineLabelRow.hidden = !labelPhotoURL;
     if (labelPhotoURL) onlineLabel.href = labelPhotoURL;
@@ -828,7 +828,7 @@
       : hasCalories ? 'Nutrition from the online product record. Compare it with your packet before saving.'
       : product ? 'The online record has no calorie value. Scan the nutrition panel on your packet to fill in the facts.'
       : 'No calorie value was found on the label or in Open Food Facts.');
-    missingLabel.hidden = hasCalories && hasSupplementaryNutrition(scanned);
+    missingLabel.hidden = hasCalories && !missingCoreNutrition(scanned);
 
   }
 
