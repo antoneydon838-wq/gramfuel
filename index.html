@@ -151,6 +151,15 @@ footer{margin-top:16px;color:var(--muted)}
 .barcode-entry button{min-height:42px}
 .scan-report{padding:14px;background:#211c20;border:1px solid var(--line);border-inline-start:3px solid var(--red);border-radius:10px}
 .scan-report h3{margin:0}
+.scan-agent{margin:14px 0;padding:14px;border:1px solid var(--line);border-top:2px solid var(--red);border-radius:10px;background:#171416}
+.scan-agent h4{display:flex;align-items:center;gap:10px;margin:0 0 10px;color:#ff757c}
+.scan-agent-avatar{width:38px;height:32px;display:grid;place-items:center;position:relative;border:2px solid #f05c68;border-radius:10px;background:#100d0e;box-shadow:inset 0 -4px #332026}
+.scan-agent-avatar::before{content:"";width:4px;height:6px;border-radius:2px;background:#ff757c;box-shadow:9px 0 #ff757c;transform:translate(-4.5px,-2px)}
+.scan-agent-avatar::after{content:"";position:absolute;bottom:6px;width:10px;height:3px;border-radius:0 0 6px 6px;background:#ff757c}
+.scan-agent input{width:min(100%,12rem);display:block;margin-top:4px}
+.scan-agent-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.scan-agent-values div{padding:8px;background:#251e22;border-radius:6px}
+.scan-agent-values strong{display:block;font-size:1.15rem}
 .scan-report p{margin:8px 0}
 .scan-report ul{margin:0}
 .scan-report li{padding:5px 0}
@@ -416,6 +425,16 @@ main{display:flex;flex-direction:column}
         <button class="secondary" id="scan-missing-label" type="button" hidden>Scan nutrition label from a photo</button>
         <input id="scan-missing-label-file" type="file" accept="image/*" hidden>
         <img id="scan-preview" class="product-photo" alt="Scanned product or label" hidden>
+        <section class="scan-agent" aria-labelledby="scan-agent-heading">
+          <h4 id="scan-agent-heading"><span class="scan-agent-avatar" aria-hidden="true"></span>GramFuel AI</h4>
+          <label><span id="scan-agent-unit">Portion (g)</span>
+            <input id="scan-agent-amount" type="number" min="0" step="any" inputmode="decimal" value="100">
+          </label>
+          <div class="scan-agent-values" aria-live="polite">
+            <div>Calories<strong id="scan-agent-kcal">Unavailable</strong></div>
+            <div>Protein<strong id="scan-agent-protein">Unavailable</strong></div>
+          </div>
+        </section>
         <p id="scan-calories"></p>
         <ul id="scan-report-facts"></ul>
         <a id="scan-product-source" hidden>Open Food Facts product record</a>
@@ -3250,5 +3269,5 @@ renderLog();
 renderSavedMeals();
 renderSavedRecipes();
 </script>
-<script src="product-scanner.js?v=barcode-25"></script>
+<script src="product-scanner.js?v=barcode-26"></script>
 </html>

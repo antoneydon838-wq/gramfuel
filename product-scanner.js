@@ -21,6 +21,10 @@
   const report = byId('scan-report');
   const reportCaption = byId('scan-report-caption');
   const reportFacts = byId('scan-report-facts');
+  const agentAmount = byId('scan-agent-amount');
+  const agentUnit = byId('scan-agent-unit');
+  const agentKcal = byId('scan-agent-kcal');
+  const agentProtein = byId('scan-agent-protein');
   const missingLabel = byId('scan-missing-label');
   const missingLabelFile = byId('scan-missing-label-file');
   const identity = byId('scan-identity');
@@ -272,6 +276,7 @@
     cropBox.hidden = true;
     cropRetry.disabled = true;
     scanned = newScan();
+    agentAmount.value = '100';
     confirmedBrand = '';
     awaitingLabel = false;
     sourceCode = sourcePhoto = labelImage = packImage = null;
@@ -353,6 +358,15 @@
         ? 'I read these values from the label. Check the numbers before saving.'
         : 'I couldn’t confirm the calories. Check the recognized text or retake the photo.');
       missingLabel.hidden = hasEnergy(result) || !sourceCode;
+      if (!hasEnergy(result)) {
+        status.textContent = 'Checking for a barcode to look up online…';
+        const code = sourceCode || await withDeadline(decodeBarcode(frame), 6500).catch(() => null);
+        if (code) {
+          await lookupBarcode(code, { labelValues: scanned, fillMissingEnergy: true });
+        } else {
+          status.textContent = 'Calories unavailable. Scan the product barcode for an online match.';
+        }
+      }
       status.focus();
     } catch (error) {
       status.textContent = error.name === 'ScanTimeout'
@@ -714,7 +728,9 @@
       const unit = extraNutrients.find(item => item.key === field)?.unit;
       if (amount !== undefined) scanned[field] = amount * (unit === 'mg' ? 1000 : 1);
     }
-    if (match?.labelValues) scanned = { ...match.labelValues, name: scanned.name };
+    const hasOnlineEnergy = Number.isFinite(scanned.energy) || Number.isFinite(scanned.servingEnergy);
+    const useLabel = match?.labelValues && (!match.fillMissingEnergy || !hasOnlineEnergy);
+    if (useLabel) scanned = { ...match.labelValues, name: scanned.name };
     const labelPhotoURL = trustedProductPhoto(product?.image_nutrition_url || product?.image_nutrition_small_url);
     onlineLabelRow.hidden = !labelPhotoURL;
     if (labelPhotoURL) onlineLabel.href = labelPhotoURL;
@@ -731,9 +747,10 @@
     }
     status.textContent = product ? 'Product found. Check the name and values against the packet.'
       : 'Nutrition label read for barcode ' + code + '.';
-    showReport(match?.labelValues ? 'Showing the nutrition facts read from your pack.'
+    showReport(useLabel && hasCalories ? 'Showing the nutrition facts read from your pack.'
       : hasCalories ? 'Nutrition from the online product record. Compare it with your packet before saving.'
-      : 'The online record has no calorie value. Scan the nutrition panel on your packet to fill in the facts.');
+      : product ? 'The online record has no calorie value. Scan the nutrition panel on your packet to fill in the facts.'
+      : 'No calorie value was found on the label or in Open Food Facts.');
     missingLabel.hidden = hasCalories;
 
   }
@@ -985,6 +1002,15 @@
     if (Number.isFinite(values.kcalServing)) lines.push(format.format(Math.round(values.kcalServing)) + ' kcal per serving' + (values.servingSize ? ' (' + format.format(values.servingSize) + ' ' + scanned.basis + ')' : ''));
     if (Number.isFinite(values.rate)) lines.push(format.format(Math.round(values.rate)) + ' kcal per 100 ' + scanned.basis);
     caloriePreview.textContent = lines.join(' · ');
+    const amount = agentAmount.valueAsNumber;
+    const proteinRate = scanned.nutrientBasis === 'serving'
+      ? scanned.protein * 100 / values.servingSize : scanned.protein;
+    const validAmount = Number.isFinite(amount) && amount > 0;
+    agentUnit.textContent = 'Portion (' + scanned.basis + ')';
+    agentKcal.textContent = validAmount && Number.isFinite(values.rate)
+      ? format.format(Math.round(values.rate * amount / 100)) + ' kcal' : 'Unavailable';
+    agentProtein.textContent = validAmount && Number.isFinite(proteinRate)
+      ? format.format(proteinRate * amount / 100) + ' g' : 'Unavailable';
     saveButton.hidden = !lines.length;
     reportFacts.replaceChildren();
     if (report.hidden) return;
@@ -1012,6 +1038,9 @@
     }
   }
 
+  agentAmount.addEventListener('keydown', event => {
+    if (event.key === 'Enter') event.preventDefault();
+  });
   form.addEventListener('input', updateCalories);
   form.addEventListener('change', updateCalories);
 
@@ -1221,3 +1250,4 @@
   }
   renderProducts().catch(() => { savedStatus.textContent = 'Saved products are unavailable in this browser.'; });
 })();
+
