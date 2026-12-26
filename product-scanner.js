@@ -607,6 +607,18 @@
     return validBarcode(value) ? value : null;
   }
 
+  function digitalLinkBarcode(value) {
+    try {
+      const url = new URL(value);
+      if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+      const code = url.pathname.match(/(?:^|\/)01\/(\d{14})(?=\/|$)/)?.[1];
+      if (!code || !validBarcode(code)) return null;
+      return code.startsWith('000000') ? code.slice(-8) : code;
+    } catch {
+      return null;
+    }
+  }
+
   function barcodeAliases(code) {
     if (code.length === 8) return [code];
     const padded = code.padStart(14, '0');
@@ -650,7 +662,7 @@
   function getNativeBarcodeDetector() {
     if (!nativeBarcodeDetector && typeof BarcodeDetector === 'function') {
       nativeBarcodeDetector = BarcodeDetector.getSupportedFormats().then(supported => {
-        const formats = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'itf'].filter(format => supported.includes(format));
+        const formats = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'itf', 'qr_code', 'data_matrix'].filter(format => supported.includes(format));
         return formats.length ? new BarcodeDetector({ formats }) : null;
       }).catch(() => null);
     }
@@ -663,7 +675,9 @@
       try {
         const results = await detector.detect(frame);
         for (const result of results) {
-          const code = normalizeDecodedBarcode(result.rawValue, result.format === 'upc_e');
+          const code = ['qr_code', 'data_matrix'].includes(result.format)
+            ? digitalLinkBarcode(result.rawValue)
+            : normalizeDecodedBarcode(result.rawValue, result.format === 'upc_e');
           if (code) return code;
         }
       } catch {
@@ -689,6 +703,10 @@
         [library.DecodeHintType.TRY_HARDER, true],
         [library.DecodeHintType.POSSIBLE_FORMATS, ['EAN_13', 'EAN_8', 'UPC_A', 'UPC_E', 'ITF'].map(key => library.BarcodeFormat[key])]
       ]));
+      const matrixReader = new library.MultiFormatReader();
+      matrixReader.setHints(new Map([
+        [library.DecodeHintType.POSSIBLE_FORMATS, [library.BarcodeFormat.QR_CODE, library.BarcodeFormat.DATA_MATRIX]]
+      ]));
       function decode(data, width, height, inverted = false) {
         const source = new library.RGBLuminanceSource(data, width, height);
         const image = new library.BinaryBitmap(new library.HybridBinarizer(inverted ? source.invert() : source));
@@ -696,7 +714,11 @@
           const result = reader.decodeWithState(image);
           return normalizeDecodedBarcode(result.getText(), result.getBarcodeFormat() === library.BarcodeFormat.UPC_E);
         } catch {
-          return null;
+          try {
+            return digitalLinkBarcode(matrixReader.decodeWithState(image).getText());
+          } catch {
+            return null;
+          }
         }
       }
       const horizontal = decode(luminance, canvas.width, canvas.height);
@@ -740,6 +762,7 @@
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 10000);
     let product = null;
+    let lookupFailed = false;
     let matchedCode = code;
     try {
       for (const alias of aliases) {
@@ -755,8 +778,7 @@
         }
       }
     } catch {
-      status.textContent = 'The product database did not respond. Try again, or take a photo of the nutrition label.';
-      return;
+      lookupFailed = true;
     } finally {
       clearTimeout(timer);
     }
@@ -825,7 +847,9 @@
     const hasCalories = Number.isFinite(scanned.energy) || Number.isFinite(scanned.servingEnergy);
     if (!product && !match?.labelValues) {
       status.textContent = 'Barcode read: ' + code + '.';
-      showReport('Open Food Facts has no record for this barcode. Scan the nutrition label to get the values.');
+      showReport(lookupFailed
+        ? 'The product database did not respond. Scan the nutrition label to continue.'
+        : 'Open Food Facts has no record for this barcode. Scan the nutrition label to get the values.');
       missingLabel.hidden = false;
       return;
     }
