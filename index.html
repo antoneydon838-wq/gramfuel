@@ -168,17 +168,16 @@ footer{margin-top:16px;color:var(--muted)}
  .scan-research{display:none;position:relative;place-items:center;min-height:142px;margin:12px 0 0;background:#101013;border:1px solid #3a3037;border-radius:14px;overflow:hidden}
 #scan-product[data-scanning] .scan-research,.scan-research:has(+ .scan-report:not([hidden])){display:grid}
 .scan-research:has(+ .scan-report:not([hidden])){border-radius:14px 14px 0 0;border-bottom:0}
- .scan-holo-stage{width:min(100%,390px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);align-items:center;gap:clamp(4px,2vw,16px);padding:8px 12px}
-.scan-holo-robot{display:block;width:100%;height:clamp(105px,32vw,165px);object-fit:contain;object-position:center bottom;transform-origin:50% 85%}
-#scan-product[data-scanning] .scan-holo-robot{animation:scan-holo-lean 1.35s ease-in-out infinite alternate}
-@keyframes scan-holo-lean{to{transform:translateX(2px) rotate(1deg)}}
-.scan-holo{position:relative;display:grid;place-items:center;width:100%;height:86px;border:1px solid #87434f;border-radius:9px;background:#141114;overflow:hidden;box-shadow:0 0 24px #e4546c1a}
-.scan-holo::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 15px,#f76a7e14 15px 16px),repeating-linear-gradient(90deg,transparent 0 19px,#f76a7e14 19px 20px);mask-image:linear-gradient(90deg,transparent,#000 24%,#000 76%,transparent)}
-.scan-holo::after{content:"";position:absolute;inset:0 0 auto;height:1px;opacity:0;background:#ff8497;box-shadow:0 0 10px 2px #f35c7588}
-.scan-holo-mark{z-index:1;display:grid;place-items:center;width:50px;height:42px;border:1px solid #bd6574;border-radius:6px;background:#21151b;color:#ffa0ad;font-size:1.15rem;font-weight:850;letter-spacing:.08em}
-#scan-product[data-scanning] .scan-holo::after{animation:scan-holo-sweep 1.35s linear infinite}
-@keyframes scan-holo-sweep{15%,85%{opacity:.8}to{transform:translateY(85px);opacity:0}}
-@media(prefers-reduced-motion:reduce){#scan-product[data-scanning] .scan-holo-robot{animation:none}#scan-product[data-scanning] .scan-holo::after{animation:none;opacity:.6;transform:translateY(72px)}}
+ .scan-holo{position:relative;display:grid;place-items:center;width:min(86%,300px);height:92px;border:1px solid #492e39;border-radius:10px;background:#151217;overflow:hidden}
+.scan-holo::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 14px,#f76a7e15 14px 15px),repeating-linear-gradient(90deg,transparent 0 14px,#f76a7e15 14px 15px);mask-image:linear-gradient(90deg,transparent,#000 25%,#000 75%,transparent)}
+.scan-holo::after{content:"";position:absolute;inset:0 0 auto;height:1px;opacity:0;background:#ff768d;box-shadow:0 0 10px 2px #f35c7588;pointer-events:none}
+.scan-holo-mark{position:relative;display:grid;place-items:center;width:76px;height:54px;color:#f8dce3;font-size:1.4rem;font-weight:850;letter-spacing:.09em}
+.scan-holo-mark::before,.scan-holo-mark::after{content:"";position:absolute;inset:0;border:1px solid #c05c72;border-radius:5px;clip-path:polygon(0 0,27% 0,27% 100%,0 100%,0 0,73% 0,100% 0,100% 100%,73% 100%,73% 0)}
+.scan-holo-mark::after{inset:0 15px;border-color:#4a2f39;clip-path:none;border-inline:0;border-radius:0}
+#scan-product[data-scanning] .scan-holo{border-color:#ad4d64;box-shadow:0 0 18px #f35c751e}
+#scan-product[data-scanning] .scan-holo::after{animation:scan-holo-sweep 1.2s linear infinite}
+@keyframes scan-holo-sweep{15%,85%{opacity:.85}to{transform:translateY(91px);opacity:0}}
+@media(prefers-reduced-motion:reduce){#scan-product[data-scanning] .scan-holo::after{animation:none;opacity:.6;transform:translateY(75px)}}
 .scan-agent label{color:#d9cbd1;font-size:.9rem;font-weight:650}
 .scan-agent input{width:min(100%,12rem);display:block;margin-top:5px;min-height:44px}
 .scan-agent-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
@@ -442,10 +441,7 @@ main{display:flex;flex-direction:column}
         <a id="scan-download-photo" download="gramfuel-barcode.jpg">Save captured photo</a>
       </details>
       <div class="scan-research" aria-hidden="true">
-        <div class="scan-holo-stage">
-          <img class="scan-holo-robot" src="gramfuel-hologram-robot.webp" width="480" height="480" alt="" decoding="async">
-          <div class="scan-holo"><span class="scan-holo-mark">GF</span></div>
-        </div>
+        <div class="scan-holo"><span class="scan-holo-mark">GF</span></div>
       </div>
       <section class="scan-report" id="scan-report" aria-labelledby="scan-report-title" hidden>
         <h3 id="scan-report-title">Scan result</h3>
