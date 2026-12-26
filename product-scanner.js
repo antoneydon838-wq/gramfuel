@@ -3,6 +3,10 @@
 
   const byId = id => document.getElementById(id);
   const panel = byId('scan-product');
+  const deskMotion = byId('scan-desk-motion');
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  deskMotion?.addEventListener('playing', () => deskMotion.toggleAttribute('data-playing', busy && !reduceMotion.matches));
+  reduceMotion.addEventListener?.('change', updateDeskMotion);
   const form = byId('scan-product-form');
   const photoPreview = byId('scan-preview');
   const backup = byId('scan-photo-backup');
@@ -109,10 +113,22 @@
     else photoPreview.removeAttribute('src');
   }
 
+  function updateDeskMotion() {
+    if (!deskMotion) return;
+    if (busy && !reduceMotion.matches) {
+      deskMotion.play().catch(() => {});
+    } else {
+      deskMotion.pause();
+      deskMotion.removeAttribute('data-playing');
+      if (deskMotion.readyState) deskMotion.currentTime = 0;
+    }
+  }
+
   function updateScannerControls() {
     galleryButton.disabled = filesButton.disabled = nativeBarcodeButton.disabled = busy;
     photoFront.disabled = photoLabel.disabled = photoBarcode.disabled = busy || !selectedPhoto;
     panel.toggleAttribute('data-scanning', busy);
+    updateDeskMotion();
   }
 
   function encodeFrame(canvas) {

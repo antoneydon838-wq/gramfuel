@@ -155,10 +155,11 @@ footer{margin-top:16px;color:var(--muted)}
  .scan-agent h4{margin:0 0 10px;color:#f3eef0;font-size:1.05rem;letter-spacing:.01em}
 .scan-research{display:none;position:relative;min-height:0;margin:12px 0;isolation:isolate;background:#101013;border:1px solid #37292d;border-radius:12px;overflow:hidden}
 #scan-product[data-scanning] .scan-research,.scan-research:has(+ .scan-report:not([hidden])){display:grid}
- .scan-desk-scene{width:min(100%,260px);aspect-ratio:1;justify-self:center;background:url("gramfuel-desk-frames.webp") 0 0 / 800% 100% no-repeat}
-#scan-product[data-scanning] .scan-desk-scene{animation:scan-desk-type 1s steps(8,end) infinite}
-@keyframes scan-desk-type{to{background-position:114.285714% 0}}
-@media(prefers-reduced-motion:reduce){#scan-product[data-scanning] .scan-desk-scene{animation:none}}
+ .scan-desk-scene{width:min(100%,260px);aspect-ratio:1;justify-self:center;position:relative}
+.scan-desk-scene img,.scan-desk-scene video{display:block;width:100%;height:100%;object-fit:contain}
+.scan-desk-scene video{position:absolute;inset:0;visibility:hidden}
+#scan-product[data-scanning] .scan-desk-scene video[data-playing]{visibility:visible}
+@media(prefers-reduced-motion:reduce){#scan-product[data-scanning] .scan-desk-scene video[data-playing]{visibility:hidden}}
 .scan-agent input{width:min(100%,12rem);display:block;margin-top:4px}
 .scan-agent-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
 .scan-agent-values div{padding:8px;background:#251e22;border-radius:6px}
@@ -421,7 +422,10 @@ main{display:flex;flex-direction:column}
         <a id="scan-download-photo" download="gramfuel-barcode.jpg">Save captured photo</a>
       </details>
       <div class="scan-research" aria-hidden="true">
-        <div class="scan-desk-scene"></div>
+        <div class="scan-desk-scene">
+          <img src="gramfuel-desk-poster.webp" width="440" height="440" alt="">
+          <video id="scan-desk-motion" src="gramfuel-desk-motion.mp4" muted playsinline loop preload="auto"></video>
+        </div>
       </div>
       <section class="scan-report" id="scan-report" aria-labelledby="scan-report-title" hidden>
         <h3 id="scan-report-title">Scan result</h3>
@@ -3275,5 +3279,5 @@ renderLog();
 renderSavedMeals();
 renderSavedRecipes();
 </script>
-<script src="product-scanner.js?v=barcode-27"></script>
+<script src="product-scanner.js?v=barcode-28"></script>
 </html>
