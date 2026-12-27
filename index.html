@@ -643,11 +643,21 @@ main>header{margin-bottom:12px}
   const form = panel.querySelector('form');
   const input = form.querySelector('input');
   const topics = [
-    [/meal|recipe|ingredient|batch/, 'In Meal Prep, pick a saved scanned product, enter its amount and tap Add to meal. You can also add ingredients from Food Scale. Check Whole meal for the combined calories and protein.', '#recipe', 'Open Meal Prep'],
-    [/barcode|scan|camera|photo|gallery|package|label/, 'Open Scan Product. Take a barcode photo or choose one from Gallery. If there’s no database match, scan the nutrition label. Tap Save product to reuse the food in Meal Prep.', '#scan-product', 'Open Scan Product'],
-    [/goal|left today|remaining/, 'Today’s Nutrition shows progress against your calorie and protein goals. Tap Daily goals to set your targets.', '#daily-goals', 'Open Daily goals'],
-    [/history|food log|logged|log food/, 'In Food Scale, tap View food log to see today’s entries. Use History to review previous days.', '#log-title', 'Open Food Log'],
-    [/weigh|scale|gram|portion|tare|calorie|protein/, 'Set your scale to grams and tare the empty bowl. Weigh the food, search for the matching raw or cooked entry, and enter the grams in Food Scale.', '#portion', 'Open Food Scale']
+    [/\b(?:remove|delete|undo)\b.*\b(?:log|entry|food|portion)\b/, 'Open Food Log and tap Remove beside the entry. To correct a weight, remove that entry and add the corrected portion from Food Scale.', '#log-title', 'Open Food Log'],
+    [/\b(?:hide|show|restore)\b.*\b(?:recent|totals?|dashboard|protein|calories)\b/, 'Open Display options in Food Scale. You can hide or restore Recent Foods and the daily calorie and protein card independently.', '#portion', 'Open Food Scale'],
+    [/\b(?:history|yesterday|previous days?|past days?)\b/, 'Open History and select a date to review that day’s logged foods and totals.', '#history', 'Open History'],
+    [/\b(?:sync|backup|back up|restore data|new phone|another device|transfer)\b/, 'Your logs, goals and saved items are stored in the browser you used. Opening GramFuel on another device gives you the same app, with its own local data.'],
+    [/\b(?:saved products?|save (?:a |the |this )?(?:scan|product)|rename (?:a |the |this )?product)\b/, 'Tap Save product on a scan result to keep it in Saved Products. Open a saved product and tap Rename product to change its name. You can also pick it in Meal Prep.', '#saved-products-title', 'Open Saved Products'],
+    [/\b(?:barcode|scanner|scan)\b.*\b(?:fail|unknown|missing|recognise|recognize|find|read|working|match)\b|\b(?:can.t|won.t|doesn.t)\b.*\b(?:scan|barcode)\b/, 'Try a clear photo that includes the bars and the digits below. You can also enter the digits manually. If the barcode reads but there’s no product match, scan the nutrition label.', '#scan-product', 'Open Scan Product'],
+    [/\b(?:protein unavailable|missing protein|protein missing|no protein data|blank protein)\b|\bwhy\b.*\bprotein\b.*\b(?:missing|blank|show)\b/, 'Food Scale and Food Log leave protein blank when the source has no protein value. A recorded 0 g still shows. A daily total can be partial if some logged foods lack protein data.', '#portion', 'Open Food Scale'],
+    [/\b(?:save|saved|reuse)\b.*\bmeals?\b(?!\s+prep)/, 'In Food Log, tick the portions you want to group and tap Save selected portions. Open Saved Meals to use them again.', '#saved-meals-title', 'Open Saved Meals'],
+    [/\b(?:raw|cooked|drained)\b/, 'Match the entry to when you weighed the food: raw weight uses the raw entry, cooked weight uses the cooked entry, and drained weight uses a drained entry if available.', '#portion', 'Open Food Scale'],
+    [/\b(?:meal|recipes?|ingredients?|batch)\b/, 'In Meal Prep, choose a saved scanned product, enter its amount and tap Add to meal. You can also add foods from Food Scale. Whole meal shows the combined calories and protein.', '#recipe', 'Open Meal Prep'],
+    [/\b(?:barcode|scan|scanner|camera|photo|gallery|package|label)\b/, 'Open Scan Product, take a barcode photo or select one from Gallery. For a nutrition-panel photo, select Read nutrition label. Tap Save product on the result if you want to reuse it.', '#scan-product', 'Open Scan Product'],
+    [/\b(?:goal|goals|target|targets)\b/, 'Open Daily goals. Enter a calorie or protein target, then tap Save goals. Leave either field blank to show just its total.', '#daily-goals', 'Open Daily goals'],
+    [/\b(?:log|track|add)\b.*\b(?:food|portion|calories|breakfast|lunch|dinner)\b/, 'Find the food in Food Scale, choose the matching entry, enter its weight and tap Add to log. You can review or remove it in Food Log.', '#portion', 'Open Food Scale'],
+    [/\b(?:food log|entries|logging|logged)\b/, 'Tap View food log beside Food Scale to see today’s entries. Open History for earlier days.', '#log-title', 'Open Food Log'],
+    [/\b(?:weigh|scale|grams?|portion|tare|calories?|protein)\b/, 'Set your scale to grams and tare the empty bowl. Weigh the food, search for the matching entry, and enter its weight in Food Scale.', '#portion', 'Open Food Scale']
   ];
 
   function setOpen(open, restoreFocus = true) {
@@ -691,7 +701,11 @@ main>header{margin-bottom:12px}
   }
 
   function findReply(question) {
-    const text = question.toLowerCase();
+    const text = question.toLowerCase().replace(/[’‘]/g, "'")
+      .replace(/\b(?:calroies|caloires|calory|cals)\b/g, 'calories')
+      .replace(/\b(?:protien|protin)\b/g, 'protein')
+      .replace(/\b(?:bar code|barcod)\b/g, 'barcode')
+      .replace(/\b(?:unavaliable|unavailble)\b/g, 'unavailable');
     if (/^(?:hi|hello|hey)[!. ]*$/.test(text)) return ['Hi! Ask me about your log or how to use GramFuel.'];
     if (/^(?:thanks|thank you|cheers)[!. ]*$/.test(text)) return ['You’re welcome.'];
     if (/^(?:how are you|how's it going)[?! .]*$/.test(text)) return ['I’m here and ready to help. What are you tracking today?'];
@@ -704,7 +718,9 @@ main>header{margin-bottom:12px}
     const followUp = /^(?:and|what about|how about)\b/.test(text) || remaining;
     const wantsSetup = /\b(?:set|edit|change|update)\b/.test(text);
     const wantsInstructions = /^(?:how (?:do|can|should) i|where (?:do|can) i|show me how)/.test(text);
-    if (!wantsInstructions && !(target && wantsSetup) && (today || remaining || target && (mentionsCalories || mentionsProtein)
+    const past = /\b(?:yesterday|history|previous days?|past days?)\b/.test(text);
+    const navigation = /\b(?:open|go to|show me|where is|where are)\b/.test(text) && /\b(?:log|history|saved|meal prep|scanner)\b/.test(text);
+    if (!past && !navigation && !wantsInstructions && !(target && wantsSetup) && (today || remaining || target && (mentionsCalories || mentionsProtein)
         || followUp && typeof conversationTopic === 'string')) {
       if (mentionsCalories || mentionsProtein) nutrient = mentionsCalories && mentionsProtein ? 'both' : mentionsProtein ? 'protein' : 'calories';
       else if (typeof conversationTopic !== 'string') nutrient = 'both';
