@@ -259,7 +259,11 @@ main>header{margin-bottom:12px}
 .daily-metrics span{display:block;color:var(--muted);font-size:.78rem;font-weight:650}
 .daily-metrics strong{display:block;font:750 clamp(1.25rem,5.3vw,2.1rem)/1.08 var(--display);margin:4px 0 0}
 .grid{margin-top:12px}
-.portion-heading h2{margin:0}
+.portion-heading,.food-log-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.portion-heading h2,.food-log-heading h2{margin:0}
+.food-log-shortcut{display:inline-flex;align-items:center;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;color:#ff9da5;font-size:.85rem;font-weight:700;text-decoration:none}
+.food-log-shortcut:hover{border-color:var(--red)}
+.food-log-shortcut:focus-visible{outline:2px solid #ff9dad;outline-offset:2px}
 .scale-display{margin:4px 0 10px;color:var(--muted);font-size:.875rem}
 .scale-display summary{cursor:pointer;width:fit-content;padding:5px 0;text-decoration:underline;text-underline-offset:3px}
 .scale-display label{display:flex;align-items:center;gap:8px;margin:6px 0;min-height:32px}
@@ -299,7 +303,10 @@ main>header{margin-bottom:12px}
   </section>
   <div class="grid">
     <section class="panel" aria-labelledby="portion">
-      <div class="portion-heading"><h2 id="portion">Food Scale</h2></div>
+      <div class="portion-heading">
+        <h2 id="portion" tabindex="-1">Food Scale</h2>
+        <a class="food-log-shortcut" href="#log-title">View food log</a>
+      </div>
     <details class="weigh-guide">
       <summary>How to weigh food</summary>
       <ol>
@@ -373,7 +380,10 @@ main>header{margin-bottom:12px}
       <p id="notice" role="status" hidden></p>
     </section>
     <section class="panel" aria-labelledby="log-title">
-      <h2 id="log-title">Food log</h2>
+      <div class="food-log-heading">
+        <h2 id="log-title" tabindex="-1">Food log</h2>
+        <a class="food-log-shortcut" href="#portion">Back to scale</a>
+      </div>
       <p id="empty">Added portions will appear here.</p>
       <ul id="entries"></ul>
       <form id="save-meal" class="save-meal" hidden>
