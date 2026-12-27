@@ -629,6 +629,16 @@ main>header{margin-bottom:12px}
       </form>
     </details>
   </template>
+  <details class="panel dashboard-panel" id="data-backup">
+    <summary>Backup and restore</summary>
+    <p>Keep a backup of your meals, products, goals and food history, or move them to another device.</p>
+    <div class="meal-actions">
+      <button class="secondary" type="button" id="backup-export">Download backup</button>
+      <button class="secondary" type="button" id="backup-import">Restore from backup</button>
+      <input id="backup-file" type="file" accept=".json,application/json" hidden>
+    </div>
+    <p id="backup-status" role="status"></p>
+  </details>
   <footer><details><summary>Nutrition sources</summary><p>Use the preparation that matches the weight you measured. Use the edible weight and match the entry’s trimming details. Weigh eggs without their shells. For plain air-fried potatoes, use the raw entry if weighed before cooking, or the closest baked entry for a cooked weight. Use the packet label for packaged chips. For plain prawns, leave out the shell, head and any tail you do not eat. Add any oil or sauce separately. US cut names can differ from Australian ones. Plain air-fried salmon can use the closest dry-heat entry. Match canned salmon to the weight with or without liquid. The food catalogs come from the <a href="https://fdc.nal.usda.gov/download-datasets/">USDA SR Legacy dataset</a>.
     USDA FoodData Central references for <a href="https://fdc.nal.usda.gov/food-details/171077/nutrients">raw breast</a>, <a href="https://fdc.nal.usda.gov/food-details/171477/nutrients">roasted breast</a> and <a href="https://fdc.nal.usda.gov/food-details/171478/nutrients">stewed breast (used for simmered)</a>, <a href="https://fdc.nal.usda.gov/food-details/174030/nutrients">raw beef mince</a> and <a href="https://fdc.nal.usda.gov/food-details/171794/nutrients">pan-browned beef mince</a>.</p><p>Fresh fruit, vegetable and meat data adapted from Food Standards Australia New Zealand, <a href="https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/data-files">Australian Food Composition Database, Release 3</a> and <a href="https://www.foodstandards.gov.au/science-data/food-nutrient-databases/ausnut/food-nutrients">AUSNUT 2023</a>, under the <a href="https://www.foodstandards.gov.au/science-data/monitoringnutrients/afcd/datauserlicenceagreement">FSANZ Data User Licence Agreement</a>. GramFuel selected the entries, shortened names and portion descriptions, and converts kJ to kcal. The extract is based on Australian data, which may not be appropriate for use in other countries.</p><p>There are limitations associated with food composition databases. Food composition data used in the database or databases may represent an average of the nutrient content of a particular sample of foods and ingredients, determined at a particular time. The nutrient composition of foods and ingredients can vary substantially between batches and brands because of a number of factors, including changes in season, processing practices and ingredient source, and methods of calculation.</p></details></footer>
 </main>
@@ -3638,6 +3648,146 @@ recipeForm.addEventListener('submit', event => {
   servingWeight.value = '';
   updateRecipe();
   servingWeight.focus();
+});
+
+const backupStatus = document.querySelector('#backup-status');
+const backupFile = document.querySelector('#backup-file');
+const backupExport = document.querySelector('#backup-export');
+const backupImport = document.querySelector('#backup-import');
+
+function backupProductStore(mode, run) {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open('gramfuel-products', 1);
+    open.onupgradeneeded = () => open.result.createObjectStore('products', { keyPath: 'id', autoIncrement: true });
+    open.onerror = () => reject(open.error);
+    open.onblocked = () => reject(new Error('Product storage is blocked'));
+    open.onsuccess = () => {
+      const db = open.result;
+      const tx = db.transaction('products', mode);
+      let result;
+      tx.oncomplete = () => { db.close(); resolve(result); };
+      tx.onabort = () => { db.close(); reject(tx.error || new Error('Product storage failed')); };
+      const store = tx.objectStore('products');
+      const read = store.getAll();
+      read.onsuccess = () => {
+        try { result = run(store, read.result); }
+        catch { tx.abort(); }
+      };
+    };
+  });
+}
+
+function mergeBackupRows(current, incoming, key = item => JSON.stringify(item)) {
+  // Keep intentional duplicate log entries while making repeated imports idempotent.
+  const counts = new Map();
+  for (const item of current) counts.set(key(item), (counts.get(key(item)) || 0) + 1);
+  const additions = incoming.filter(item => {
+    const id = key(item);
+    const remaining = counts.get(id) || 0;
+    if (remaining) counts.set(id, remaining - 1);
+    return !remaining;
+  });
+  return [...current, ...additions];
+}
+
+function cleanBackupProduct(product) {
+  if (!product || typeof product.name !== 'string' || !product.name.trim()) return null;
+  const { id, ...clean } = product;
+  const validRate = value => Number.isFinite(value) && value >= 0;
+  if (!validRate(clean.rate) && !validRate(clean.kcalServing)) return null;
+  clean.rate = validRate(clean.rate) ? clean.rate : null;
+  clean.kcalServing = validRate(clean.kcalServing) ? clean.kcalServing : null;
+  clean.unit = clean.unit === 'mL' ? 'mL' : 'g';
+  for (const field of ['proteinPer100', 'fatPer100']) {
+    if (!validRate(clean[field])) delete clean[field];
+  }
+  clean.name = clean.name.trim().slice(0, 120);
+  clean.brand = typeof clean.brand === 'string' ? clean.brand.slice(0, 120) : '';
+  clean.photo = typeof clean.photo === 'string' && /^(?:data:image\/(?:jpeg|png|webp);base64,|https:\/\/images\.openfoodfacts\.org\/)/i.test(clean.photo) ? clean.photo : null;
+  clean.barcode = typeof clean.barcode === 'string' && /^\d{8,14}$/.test(clean.barcode) ? clean.barcode : null;
+  return clean;
+}
+
+async function restoreBackup(data) {
+  if (data?.app !== 'GramFuel' || data.version !== 1 ||
+      !['entries', 'meals', 'recipes', 'pins', 'products'].every(key => Array.isArray(data[key]))) {
+    throw new Error('Choose a GramFuel backup file.');
+  }
+  const validMeal = meal => typeof meal?.name === 'string' && meal.name.trim()
+    && Array.isArray(meal.portions) && meal.portions.length && meal.portions.every(validLogEntry);
+  const products = data.products.map(cleanBackupProduct);
+  if (!data.entries.every(validLogEntry) || !data.meals.every(validMeal)
+      || !data.recipes.every(batch => batch?.prep === 'recipe' && validLogEntry(batch))
+      || !data.pins.every(pin => typeof pin?.key === 'string' && validMeal(pin))
+      || products.includes(null)) throw new Error('The backup contains invalid entries.');
+  const existingGoals = { ...goals };
+  for (const key of ['kcal', 'protein']) {
+    const value = data.goals?.[key];
+    if (!existingGoals[key] && Number.isSafeInteger(value) && value > 0) existingGoals[key] = value;
+  }
+  const next = [
+    [storageKey, mergeBackupRows(allEntries, data.entries)],
+    [mealStorageKey, mergeBackupRows(meals, data.meals)],
+    [savedRecipesKey, mergeBackupRows(savedRecipes, data.recipes)],
+    [quickLogKey, mergeBackupRows(quickPins, data.pins.filter(pin => !quickPins.some(item => item.key === pin.key)))],
+    [goalsKey, existingGoals]
+  ];
+  const previous = next.map(([key]) => [key, localStorage.getItem(key)]);
+  try {
+    for (const [key, value] of next) localStorage.setItem(key, JSON.stringify(value));
+    if (products.length) await backupProductStore('readwrite', (store, current) => {
+      const key = item => item.barcode ? item.barcode.padStart(14, '0') : JSON.stringify(item);
+      const seen = new Set(current.map(item => key(cleanBackupProduct(item) || item)));
+      for (const product of products) {
+        const identity = key(product);
+        if (seen.has(identity)) continue;
+        store.add(product);
+        seen.add(identity);
+      }
+    });
+  } catch (error) {
+    for (const [key, value] of previous) {
+      if (value === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, value);
+    }
+    throw error;
+  }
+  location.reload();
+}
+
+backupExport.addEventListener('click', async () => {
+  backupExport.disabled = backupImport.disabled = true;
+  try {
+    const products = await backupProductStore('readonly', (_, rows) => rows);
+    const data = { app: 'GramFuel', version: 1, entries: allEntries, meals,
+      recipes: savedRecipes, pins: quickPins, goals, products };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
+    const download = document.createElement('a');
+    download.href = url;
+    download.download = 'gramfuel-backup-' + localDay() + '.json';
+    download.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    backupStatus.textContent = 'Backup downloaded.';
+  } catch {
+    backupStatus.textContent = 'Could not create a backup in this browser.';
+  } finally {
+    backupExport.disabled = backupImport.disabled = false;
+  }
+});
+backupImport.addEventListener('click', () => backupFile.click());
+backupFile.addEventListener('change', async () => {
+  const file = backupFile.files[0];
+  backupFile.value = '';
+  if (!file) return;
+  backupExport.disabled = backupImport.disabled = true;
+  try {
+    if (file.size > 64 * 1024 * 1024) throw new Error('This backup exceeds the 64 MB limit.');
+    await restoreBackup(JSON.parse(await file.text()));
+  } catch (error) {
+    backupStatus.textContent = error instanceof SyntaxError ? 'Choose a valid GramFuel JSON backup.' : (error.message || 'Could not restore this backup.');
+  } finally {
+    backupExport.disabled = backupImport.disabled = false;
+  }
 });
 
 updateEstimate();
