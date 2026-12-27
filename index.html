@@ -285,6 +285,12 @@ main>header{margin-bottom:12px}
 #gf-help-open{position:fixed;inset:auto max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) auto;z-index:20;background:var(--red);color:var(--ink);border-radius:24px;min-height:46px;padding:0 16px;box-shadow:0 5px 20px #0008}
 #gf-help{position:fixed;inset:auto max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) auto;width:min(380px,calc(100% - 28px));max-height:calc(100dvh - 28px);z-index:21;overflow:auto;padding:14px;border:1px solid var(--line);border-radius:16px;background:#19171a;box-shadow:0 10px 40px #000b}
 .gf-help-head,.gf-help-form{display:flex;align-items:center;gap:8px}
+ .gf-chat-avatar{display:inline-grid;place-items:center;flex:0 0 30px;height:30px;border:1px solid #9d4656;border-radius:10px;background:#2b1b22;color:#ff889b;position:relative}
+.gf-chat-avatar::before{content:"";width:4px;height:5px;border-radius:2px;background:currentColor;box-shadow:8px 0 currentColor;transform:translate(-4px,-2px)}
+.gf-chat-avatar::after{content:"";position:absolute;bottom:6px;width:8px;height:3px;border-bottom:1px solid currentColor;border-radius:0 0 8px 8px}
+.gf-help-log .gf-help-answer{display:flex;gap:8px;align-items:flex-start;background:transparent;padding-inline:0}
+.gf-help-answer .gf-chat-avatar{flex-basis:24px;height:24px;border-radius:8px}
+.gf-help-answer-text{padding:8px 10px;background:#252126;border-radius:3px 8px 8px;min-width:0}
 .gf-help-head h2{margin:0;flex:1;font-size:1rem}
 .gf-help-head button,.gf-help-form button{min-height:44px}
 .gf-help-log{max-height:min(260px,35dvh);overflow:auto;margin:10px 0}
@@ -611,11 +617,12 @@ main>header{margin-bottom:12px}
 <button id="gf-help-open" type="button" aria-controls="gf-help" aria-expanded="false">Ask GramFuel</button>
 <section id="gf-help" aria-labelledby="gf-help-title" hidden>
   <div class="gf-help-head">
+    <span class="gf-chat-avatar" aria-hidden="true"></span>
     <h2 id="gf-help-title">Ask GramFuel</h2>
     <button class="secondary" id="gf-help-close" type="button">Close</button>
   </div>
   <div id="gf-help-log" class="gf-help-log" role="log" aria-label="Help conversation">
-    <p>I can help you weigh food, scan a product, or build a meal.</p>
+    <p class="gf-help-answer"><span class="gf-chat-avatar" aria-hidden="true"></span><span class="gf-help-answer-text">Hey, I’m your GramFuel guide. Ask about your log or tell me what you’re trying to do.</span></p>
   </div>
   <div class="gf-help-prompts" aria-label="Suggested questions">
     <button class="secondary" type="button">Weigh food</button>
@@ -657,6 +664,7 @@ main>header{margin-bottom:12px}
   function nutritionReply(kind) {
     const amounts = log.map(proteinAmount);
     const knownProtein = amounts.reduce((sum, amount) => sum + (amount ?? 0), 0);
+    const hasProtein = !log.length || amounts.some(amount => amount !== null);
     const incomplete = amounts.includes(null) || log.some(entry => entry.partialProtein);
     const kcal = log.reduce((sum, entry) => sum + calories(entry), 0);
     function describe(current, goal, unit, name) {
@@ -670,6 +678,7 @@ main>header{margin-bottom:12px}
         return format.format(Math.abs(difference)) + ' ' + unit
           + (difference > 0 ? ' left to reach your ' : ' over your ') + name + ' goal.';
       }
+      if (name === 'protein' && !hasProtein) return 'None of the foods in today’s log have a recorded protein value yet.';
       const total = name === 'protein' && incomplete
         ? 'Your log includes ' + format.format(current) + ' g of known protein. Some entries are missing protein values.'
         : 'You’ve logged ' + format.format(unit === 'kcal' ? Math.round(current) : current) + ' ' + unit + ' today.';
@@ -685,6 +694,8 @@ main>header{margin-bottom:12px}
     const text = question.toLowerCase();
     if (/^(?:hi|hello|hey)[!. ]*$/.test(text)) return ['Hi! Ask me about your log or how to use GramFuel.'];
     if (/^(?:thanks|thank you|cheers)[!. ]*$/.test(text)) return ['You’re welcome.'];
+    if (/^(?:how are you|how's it going)[?! .]*$/.test(text)) return ['I’m here and ready to help. What are you tracking today?'];
+    if (/^(?:yes|yep|sure|okay|ok)[!. ]*$/.test(text)) return ['What would you like to look at next?'];
     const mentionsCalories = /\b(?:calories?|kcal)\b/.test(text);
     const mentionsProtein = /\bprotein\b/.test(text);
     const remaining = /\b(?:left|remaining|to go|over my goal)\b/.test(text);
@@ -692,7 +703,8 @@ main>header{margin-bottom:12px}
     const today = /\b(?:today|so far|logged|how much.*have i|how many.*have i)\b/.test(text);
     const followUp = /^(?:and|what about|how about)\b/.test(text) || remaining;
     const wantsSetup = /\b(?:set|edit|change|update)\b/.test(text);
-    if (!(target && wantsSetup) && (today || remaining || target && (mentionsCalories || mentionsProtein)
+    const wantsInstructions = /^(?:how (?:do|can|should) i|where (?:do|can) i|show me how)/.test(text);
+    if (!wantsInstructions && !(target && wantsSetup) && (today || remaining || target && (mentionsCalories || mentionsProtein)
         || followUp && typeof conversationTopic === 'string')) {
       if (mentionsCalories || mentionsProtein) nutrient = mentionsCalories && mentionsProtein ? 'both' : mentionsProtein ? 'protein' : 'calories';
       else if (typeof conversationTopic !== 'string') nutrient = 'both';
@@ -702,8 +714,11 @@ main>header{margin-bottom:12px}
     }
     const topic = topics.find(([pattern]) => pattern.test(text));
     if (topic) conversationTopic = topic;
+    if (!topic && /^(?:how much|how many|what about|and)\b/.test(text) && !conversationTopic) {
+      return ['Do you mean calories or protein from today’s log?'];
+    }
     const match = topic || (/\b(?:how|next|then|where|show me)\b/.test(text) && Array.isArray(conversationTopic) ? conversationTopic : null);
-    return match ? match.slice(1) : ['I can help with your nutrition totals, daily goals, Food Scale, Scan Product, Meal Prep, or Food Log.'];
+    return match ? match.slice(1) : ['I’m not sure what you mean yet. Are you asking about a food, your daily totals, or how to use GramFuel?'];
   }
 
   function reply(text) {
@@ -714,7 +729,14 @@ main>header{margin-bottom:12px}
     prompt.textContent = question;
     const answer = document.createElement('p');
     const [message, destination, label] = findReply(question);
-    answer.textContent = message;
+    answer.className = 'gf-help-answer';
+    const avatar = document.createElement('span');
+    avatar.className = 'gf-chat-avatar';
+    avatar.setAttribute('aria-hidden', 'true');
+    const bubble = document.createElement('span');
+    bubble.className = 'gf-help-answer-text';
+    bubble.textContent = message;
+    answer.append(avatar, bubble);
     if (destination) {
       const link = document.createElement('a');
       link.href = destination;
@@ -725,7 +747,7 @@ main>header{margin-bottom:12px}
         setOpen(false, false);
         target?.focus();
       });
-      answer.append(document.createElement('br'), link);
+      bubble.append(document.createElement('br'), link);
     }
     transcript.append(prompt, answer);
     transcript.scrollTop = transcript.scrollHeight;
