@@ -260,6 +260,11 @@ main>header{margin-bottom:12px}
 .daily-metrics strong{display:block;font:750 clamp(1.25rem,5.3vw,2.1rem)/1.08 var(--display);margin:4px 0 0}
 .grid{margin-top:12px}
 .portion-heading h2{margin:0}
+.scale-display{margin:4px 0 10px;color:var(--muted);font-size:.875rem}
+.scale-display summary{cursor:pointer;width:fit-content;padding:5px 0;text-decoration:underline;text-underline-offset:3px}
+.scale-display label{display:flex;align-items:center;gap:8px;margin:6px 0;min-height:32px}
+.scale-display input{width:1rem;height:1rem;margin:0;accent-color:var(--red)}
+[data-hide-recent] #recent-foods,[data-hide-totals] .total{display:none}
 .weigh-guide{margin:4px 0 8px}
 .weigh-guide summary{border:0;padding:5px 0;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
 @media(max-width:660px){
@@ -306,6 +311,11 @@ main>header{margin-bottom:12px}
       <p>For example, 100 g of peeled banana shows 89 kcal. If a milk entry asks for mL, measure the volume in a jug.</p>
     </details>
 
+      <details class="scale-display">
+        <summary>Display options</summary>
+        <label><input id="hide-recent" type="checkbox"> Hide recent foods</label>
+        <label><input id="hide-totals" type="checkbox"> Hide daily calories and protein</label>
+      </details>
       <form id="calculator">
         <label for="search">Search food</label>
         <input id="search" type="search" placeholder="e.g. chicken breast" autocomplete="off" aria-controls="matches">
@@ -2641,6 +2651,25 @@ let allEntries = [];
 let activeDay = localDay();
 let goals = {};
 const recipeIngredients = [];
+for (const [id, attribute] of [['hide-recent', 'data-hide-recent'], ['hide-totals', 'data-hide-totals']]) {
+  const setting = document.getElementById(id);
+  const key = 'gramfuel-display-' + id;
+  try {
+    setting.checked = localStorage.getItem(key) === '1';
+  } catch {
+    // The control still works for this visit when storage is unavailable.
+  }
+  const dashboard = setting.closest('main');
+  dashboard.toggleAttribute(attribute, setting.checked);
+  setting.addEventListener('change', () => {
+    dashboard.toggleAttribute(attribute, setting.checked);
+    try {
+      localStorage.setItem(key, setting.checked ? '1' : '0');
+    } catch {
+      // The current view still reflects the selection.
+    }
+  });
+}
 const recent = document.querySelector('#recent-foods');
 const recentButtons = document.querySelector('#recent-buttons');
 const addIngredient = document.querySelector('#add-ingredient');
