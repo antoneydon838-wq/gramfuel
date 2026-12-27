@@ -621,6 +621,8 @@ main>header{margin-bottom:12px}
     <h2 id="gf-help-title">Ask GramFuel</h2>
     <button class="secondary" id="gf-help-close" type="button">Close</button>
   </div>
+  <button id="gf-help-enable-ai" class="secondary" type="button" hidden>Enable on-device AI</button>
+  <p id="gf-help-ai-status" role="status" hidden></p>
   <div id="gf-help-log" class="gf-help-log" role="log" aria-label="Help conversation">
     <p class="gf-help-answer"><span class="gf-chat-avatar" aria-hidden="true"></span><span class="gf-help-answer-text">Hey, I’m your GramFuel guide. Ask about your log or tell me what you’re trying to do.</span></p>
   </div>
@@ -642,6 +644,57 @@ main>header{margin-bottom:12px}
   const close = document.querySelector('#gf-help-close');
   const form = panel.querySelector('form');
   const input = form.querySelector('input');
+  const send = form.querySelector('button');
+  const enableAI = document.querySelector('#gf-help-enable-ai');
+  const aiStatus = document.querySelector('#gf-help-ai-status');
+  const browserModel = globalThis.LanguageModel;
+  let modelSession;
+  let modelStarting;
+  let replyPending = false;
+  let turnsSinceReset = 0;
+
+  async function startBrowserModel() {
+    if (modelSession || modelStarting || !browserModel) return;
+    enableAI.disabled = true;
+    aiStatus.hidden = false;
+    aiStatus.textContent = 'Preparing on-device AI…';
+    modelStarting = browserModel.create({
+      initialPrompts: [{
+        role: 'system',
+        content: 'You are GramFuel’s assistant. Answer general questions clearly and briefly. ' +
+          'Use the following help content for app questions. Do not invent app features or claim access to logs or goals. ' +
+          'For personal nutrition totals, direct the user to the Today’s Nutrition dashboard. ' +
+          'If you are unsure, say so. GramFuel help: ' + topics.map(([, answer]) => answer).join(' ')
+      }],
+      monitor(monitor) {
+        monitor.addEventListener('downloadprogress', event => {
+          aiStatus.textContent = 'Downloading on-device AI… ' + Math.round(event.loaded * 100) + '%';
+        });
+      }
+    });
+    try {
+      modelSession = await modelStarting;
+      turnsSinceReset = 0;
+      aiStatus.textContent = 'On-device AI enabled.';
+      enableAI.hidden = true;
+    } catch {
+      aiStatus.textContent = 'On-device AI could not start. GramFuel help is still available.';
+    } finally {
+      modelStarting = null;
+      enableAI.disabled = false;
+    }
+  }
+
+  async function configureBrowserModel() {
+    if (!browserModel) return;
+    try {
+      const state = await browserModel.availability();
+      if (state === 'available') await startBrowserModel();
+      else if (state === 'downloadable' || state === 'downloading') enableAI.hidden = false;
+    } catch {
+      // The built-in help remains available on this browser.
+    }
+  }
   const topics = [
     [/\b(?:remove|delete|undo)\b.*\b(?:log|entry|food|portion)\b/, 'Open Food Log and tap Remove beside the entry. To correct a weight, remove that entry and add the corrected portion from Food Scale.', '#log-title', 'Open Food Log'],
     [/\b(?:hide|show|restore)\b.*\b(?:recent|totals?|dashboard|protein|calories)\b/, 'Open Display options in Food Scale. You can hide or restore Recent Foods and the daily calorie and protein card independently.', '#portion', 'Open Food Scale'],
@@ -724,7 +777,7 @@ main>header{margin-bottom:12px}
       || /\b(?:weigh|tare|scan|build|log|add|remove|rename|hide|restore|set|change)\b/.test(task) && !/^(?:how (?:much|many)|what|and)\b/.test(task);
     const past = /\b(?:yesterday|history|previous days?|past days?)\b/.test(task);
     const navigation = /\b(?:open|go to|show me|where is|where are)\b/.test(text) && /\b(?:log|history|saved|meal prep|scanner)\b/.test(text);
-    if (!past && !navigation && !wantsInstructions && !(target && wantsSetup) && (today || remaining || target && (mentionsCalories || mentionsProtein)
+    if (!past && !navigation && !wantsInstructions && !(target && wantsSetup) && (today && (mentionsCalories || mentionsProtein || /\b(?:log(?:ged)?|eat|ate|eaten|consume[d]?)\b/.test(text)) || remaining && (mentionsCalories || mentionsProtein || conversationTopic) || target && (mentionsCalories || mentionsProtein)
         || followUp && typeof conversationTopic === 'string')) {
       if (mentionsCalories || mentionsProtein) nutrient = mentionsCalories && mentionsProtein ? 'both' : mentionsProtein ? 'protein' : 'calories';
       else if (typeof conversationTopic !== 'string') nutrient = 'both';
@@ -744,14 +797,40 @@ main>header{margin-bottom:12px}
     return match ? match.slice(1) : ['I’m not sure what you mean yet. Are you asking about a food, your daily totals, or how to use GramFuel?'];
   }
 
-  function reply(text) {
+  async function reply(text) {
     const question = text.trim();
-    if (!question) return;
+    if (!question || replyPending) return;
     const prompt = document.createElement('p');
     prompt.className = 'gf-help-question';
     prompt.textContent = question;
     const answer = document.createElement('p');
-    const [message, destination, label] = findReply(question);
+    let [message, destination, label] = findReply(question);
+    const exactNutrition = typeof conversationTopic === 'string' && destination === '#daily-goals';
+    const guideAnswer = Boolean(destination) &&
+      /\b(?:gramfuel|food scale|food log|meal prep|saved products|barcode|scanner|tare|display options|daily goals)\b/i.test(question);
+    if (modelSession && !exactNutrition && !guideAnswer) {
+      replyPending = send.disabled = true;
+      aiStatus.hidden = false;
+      aiStatus.textContent = 'Thinking…';
+      try {
+        const generated = await modelSession.prompt(question, { signal: AbortSignal.timeout(25000) });
+        if (generated.trim()) {
+          message = generated.trim().slice(0, 4000);
+          destination = label = undefined;
+        }
+        turnsSinceReset++;
+        if (turnsSinceReset >= 12) {
+          modelSession.destroy();
+          modelSession = null;
+          void startBrowserModel();
+        }
+        aiStatus.textContent = 'On-device AI enabled.';
+      } catch {
+        aiStatus.textContent = 'On-device AI could not answer. Showing built-in help.';
+      } finally {
+        replyPending = send.disabled = false;
+      }
+    }
     answer.className = 'gf-help-answer';
     const avatar = document.createElement('span');
     avatar.className = 'gf-chat-avatar';
@@ -776,7 +855,11 @@ main>header{margin-bottom:12px}
     transcript.scrollTop = transcript.scrollHeight;
   }
 
-  launcher.addEventListener('click', () => setOpen(true));
+  launcher.addEventListener('click', () => {
+    setOpen(true);
+    void configureBrowserModel();
+  });
+  enableAI.addEventListener('click', startBrowserModel);
   close.addEventListener('click', () => setOpen(false));
   panel.addEventListener('keydown', event => {
     if (event.key === 'Escape') setOpen(false);
@@ -786,7 +869,8 @@ main>header{margin-bottom:12px}
   }
   form.addEventListener('submit', event => {
     event.preventDefault();
-    reply(input.value);
+    if (replyPending) return;
+    void reply(input.value);
     form.reset();
     input.focus();
   });
