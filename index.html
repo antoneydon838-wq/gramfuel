@@ -2768,7 +2768,7 @@ function proteinAmount({ prep, weight, proteinPer100 }) {
 
 function portionProtein(entry) {
   const amount = proteinAmount(entry);
-  if (amount === null) return 'Protein unavailable';
+  if (amount === null) return '';
   const prefix = entry.partialProtein ? 'At least ' : '';
   return prefix + proteinText(amount);
 }
@@ -2947,6 +2947,7 @@ function renderLog() {
   updateMealSelection();
   total.textContent = calorieTotal(log);
   dailyProtein.textContent = proteinTotal(log);
+  dailyProtein.parentElement.hidden = !dailyProtein.textContent;
   const proteins = log.map(proteinAmount);
   const incompleteProtein = proteins.includes(null) || log.some(entry => entry.partialProtein);
   const knownProtein = log.length && proteins.every(value => value === null)
@@ -2978,7 +2979,7 @@ function renderLog() {
     selection.append(tick, info);
     const details = document.createElement('small');
     const unit = foods[prep]?.unit || entry.unit || 'g';
-    details.textContent = format.format(weight) + ' ' + unit + ' · ' + portionProtein(entry);
+    details.textContent = [format.format(weight) + ' ' + unit, portionProtein(entry)].filter(Boolean).join(' · ');
     const fat = portionFat(entry);
     if (fat) details.textContent += ' · ' + fat;
     info.append(details);
@@ -3159,7 +3160,7 @@ function calorieTotal(portions) {
 function proteinTotal(portions) {
   const amounts = portions.map(proteinAmount);
   const known = amounts.some(amount => amount !== null);
-  if (portions.length && !known) return 'Protein unavailable';
+  if (portions.length && !known) return '';
   const total = amounts.reduce((sum, amount) => sum + (amount ?? 0), 0);
   const partial = amounts.includes(null) || portions.some(entry => entry.partialProtein);
   return partial ? 'Known protein · ' + proteinText(total) : proteinText(total);
@@ -3187,14 +3188,14 @@ function renderHistory() {
     return;
   }
   const portions = allEntries.filter(entry => (entry.day || 'undated') === historyDate.value);
-  historySummary.textContent = calorieTotal(portions) + ' · ' + proteinTotal(portions);
+  historySummary.textContent = [calorieTotal(portions), proteinTotal(portions)].filter(Boolean).join(' · ');
   for (const entry of portions) {
     const row = document.createElement('li');
     const name = document.createElement('span');
     const detail = document.createElement('small');
     const energy = document.createElement('strong');
     name.textContent = portionName(entry);
-    detail.textContent = format.format(entry.weight) + ' ' + (foods[entry.prep]?.unit || entry.unit || 'g') + ' · ' + portionProtein(entry);
+    detail.textContent = [format.format(entry.weight) + ' ' + (foods[entry.prep]?.unit || entry.unit || 'g'), portionProtein(entry)].filter(Boolean).join(' · ');
     energy.textContent = calorieTotal([entry]);
     name.append(detail);
     row.append(name, energy);
@@ -3336,7 +3337,7 @@ function updateRecipe() {
   }
   const entry = servingFromBatch(batch, weight);
   if (entry) {
-    recipeEstimate.textContent = calorieTotal([entry]) + ' · ' + portionProtein(entry);
+    recipeEstimate.textContent = [calorieTotal([entry]), portionProtein(entry)].filter(Boolean).join(' · ');
     recipeAdd.disabled = false;
   }
   return entry;
@@ -3370,7 +3371,7 @@ function renderSavedRecipes() {
     const update = () => {
       const serving = servingFromBatch(batch, weight.valueAsNumber);
       submit.disabled = !serving;
-      estimate.textContent = serving ? calorieTotal([serving]) + ' · ' + portionProtein(serving)
+      estimate.textContent = serving ? [calorieTotal([serving]), portionProtein(serving)].filter(Boolean).join(' · ')
         : weight.validity.rangeOverflow ? 'Enter a serving no larger than the finished batch.' : '';
       return serving;
     };
