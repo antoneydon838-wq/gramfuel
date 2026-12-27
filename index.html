@@ -254,8 +254,13 @@ main>header{margin-bottom:12px}
 .nav-icon--scale::after{inset:auto;width:7px;height:4px;border:1px solid currentColor;border-radius:2px;top:8px}
 .total{display:block;min-width:0;padding:clamp(12px,3vw,20px);background:#1b191c;border-inline-start:1px solid var(--line)}
 .total h2{font-size:.95rem;letter-spacing:.07em}
+.daily-title{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.daily-title a{padding:0}
 .daily-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:9px;gap:12px}
 .daily-metrics>div+div{border-inline-start:1px solid var(--line);padding-inline-start:12px}
+.daily-metrics progress{display:block;width:100%;height:6px;margin:9px 0 5px;accent-color:var(--red)}
+.daily-metrics progress[hidden]{display:none}
+.daily-metrics .goal-note{display:block;color:var(--muted);font-size:.76rem;line-height:1.3}
 .daily-metrics span{display:block;color:var(--muted);font-size:.78rem;font-weight:650}
 .daily-metrics strong{display:block;font:750 clamp(1.25rem,5.3vw,2.1rem)/1.08 var(--display);margin:4px 0 0}
 .grid{margin-top:12px}
@@ -295,10 +300,10 @@ main>header{margin-bottom:12px}
     <a href="#history"><span class="scan-action-icon nav-icon--history" aria-hidden="true"></span>History</a>
   </nav>
   <section class="total" aria-labelledby="total-title">
-    <h2 id="total-title">Today’s nutrition</h2>
+    <div class="daily-title"><h2 id="total-title">Today’s nutrition</h2><a href="#daily-goals" id="daily-goals-link">Daily goals</a></div>
     <div class="daily-metrics">
-      <div><span>Calories</span><strong id="total" aria-live="polite">0 kcal</strong></div>
-      <div><span>Protein</span><strong id="daily-protein" aria-live="polite">0 g</strong></div>
+      <div><span>Calories</span><strong id="total" aria-live="polite">0 kcal</strong><progress id="calorie-progress" aria-label="Calorie goal progress" hidden></progress><small class="goal-note" id="calorie-goal-note"></small></div>
+      <div><span>Protein</span><strong id="daily-protein" aria-live="polite">0 g</strong><progress id="protein-progress" aria-label="Known protein goal progress" hidden></progress><small class="goal-note" id="protein-goal-note"></small></div>
     </div>
   </section>
   <div class="grid">
@@ -463,7 +468,7 @@ main>header{margin-bottom:12px}
     <p id="history-summary" role="status"></p>
     <ul id="history-list"></ul>
   </details>
-  <details class="panel dashboard-panel">
+  <details class="panel dashboard-panel" id="daily-goals">
     <summary>Daily goals</summary>
     <p>Leave either goal blank to hide it.</p>
     <form id="goals-form">
@@ -2914,12 +2919,40 @@ function renderSavedMeals() {
   }
 }
 
+function updateGoalProgress(progress, note, current, goal, unit, incomplete = false) {
+  progress.hidden = !(goal > 0) || current === null;
+  if (!(goal > 0)) {
+    note.textContent = '';
+    return;
+  }
+  const target = format.format(goal) + ' ' + unit + ' goal';
+  if (current === null) {
+    note.textContent = target;
+    return;
+  }
+  progress.max = goal;
+  progress.value = Math.min(current, goal);
+  const difference = Math.round(goal - current);
+  const detail = incomplete ? 'Protein data incomplete'
+    : difference > 0 ? format.format(difference) + ' ' + unit + ' left'
+    : difference < 0 ? format.format(-difference) + ' ' + unit + ' over goal' : 'Goal reached';
+  note.textContent = target + ' · ' + detail;
+}
+
 function renderLog() {
   entries.replaceChildren();
   empty.hidden = log.length > 0;
   updateMealSelection();
-  total.textContent = calorieTotal(log) + (goals.kcal ? ' / ' + format.format(goals.kcal) + ' kcal goal' : '');
-  dailyProtein.textContent = proteinTotal(log) + (goals.protein ? ' / ' + format.format(goals.protein) + ' g goal' : '');
+  total.textContent = calorieTotal(log);
+  dailyProtein.textContent = proteinTotal(log);
+  const proteins = log.map(proteinAmount);
+  const incompleteProtein = proteins.includes(null) || log.some(entry => entry.partialProtein);
+  const knownProtein = log.length && proteins.every(value => value === null)
+    ? null : proteins.reduce((sum, amount) => sum + (amount ?? 0), 0);
+  updateGoalProgress(document.querySelector('#calorie-progress'), document.querySelector('#calorie-goal-note'),
+    log.reduce((sum, entry) => sum + calories(entry), 0), goals.kcal, 'kcal');
+  updateGoalProgress(document.querySelector('#protein-progress'), document.querySelector('#protein-goal-note'),
+    knownProtein, goals.protein, 'g', incompleteProtein);
   renderHistoryDates();
   renderRecent();
 
@@ -3184,6 +3217,9 @@ try {
   showStorageNotice();
 }
 
+document.querySelector('#daily-goals-link').addEventListener('click', () => {
+  document.querySelector('#daily-goals').open = true;
+});
 document.querySelector('#goals-form').addEventListener('submit', event => {
   event.preventDefault();
   goals = { kcal: goalKcal.valueAsNumber || null, protein: goalProtein.valueAsNumber || null };
