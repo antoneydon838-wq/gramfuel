@@ -290,6 +290,12 @@ main>header{margin-bottom:12px}
 .quick-log-card button,.quick-log-card summary{min-height:36px}
 .quick-log-card details{margin-top:8px}
 .quick-log-card form label{display:block;margin:8px 0}
+.scale-builder{margin-top:15px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--ink)}
+.scale-builder summary{cursor:pointer;font-weight:800;color:#ff9da5}
+.scale-builder form label{display:block;margin-top:8px}
+.scale-builder form button{margin-top:8px}
+#scale-builder-status:empty{display:none}
+#scale-builder-total{font-weight:800}
 </style>
 <main>
   <header>
@@ -367,8 +373,24 @@ main>header{margin-bottom:12px}
           <a id="food-source" hidden>View USDA entry</a>
         </div>
         <button class="primary" id="add" disabled>Add to log</button>
-        <button class="ingredient-button" id="add-ingredient" type="button" disabled>Add to recipe</button>
+        <button class="ingredient-button" id="add-ingredient" type="button" disabled>Add to meal</button>
       </form>
+      <details class="scale-builder" id="scale-builder">
+        <summary>Build on the Scale</summary>
+        <p>Tare your bowl, add an ingredient, and enter its weight above. Tap <strong>Add to meal</strong>, then tare again for the next ingredient.</p>
+        <div class="meal-actions">
+          <a class="food-log-shortcut" id="builder-scan" href="#scan-product">Scan a product</a>
+          <a class="food-log-shortcut" id="builder-products" href="#meal-prep-product">Use saved products</a>
+        </div>
+        <p id="scale-builder-status" role="status"></p>
+        <ul id="scale-builder-items" aria-label="Meal ingredients"></ul>
+        <p id="scale-builder-total" aria-live="polite"></p>
+        <form id="scale-builder-save">
+          <label for="scale-builder-name">Meal name (optional)</label>
+          <input id="scale-builder-name" type="text" maxlength="100" placeholder="e.g. Chicken and rice bowl">
+          <button type="submit" class="secondary" disabled>Save meal to Quick Log</button>
+        </form>
+      </details>
       <details class="label-calculator">
         <summary>Use my nutrition label</summary>
         <form id="label-form">
@@ -394,7 +416,7 @@ main>header{margin-bottom:12px}
             <span id="label-fat-result" aria-live="polite"></span>
           </div>
           <button class="primary" id="label-add" disabled>Add label portion to log</button>
-          <button class="ingredient-button" id="label-ingredient" type="button" disabled>Add label portion to recipe</button>
+          <button class="ingredient-button" id="label-ingredient" type="button" disabled>Add label portion to meal</button>
         </form>
       </details>
       <p id="notice" role="status" hidden></p>
@@ -420,6 +442,7 @@ main>header{margin-bottom:12px}
   </div>
   <details class="panel dashboard-panel" id="recipe">
     <summary>Meal Prep</summary>
+    <a class="food-log-shortcut" id="continue-scale-builder" href="#scale-builder">Continue on Food Scale</a>
     <form id="meal-prep-product-form">
       <label for="meal-prep-product">Saved scanned product</label>
       <select id="meal-prep-product" disabled><option value="">No saved products yet</option></select>
@@ -3404,22 +3427,50 @@ try {
   showStorageNotice();
 }
 
+const scaleBuilder = document.querySelector('#scale-builder');
+const scaleBuilderItems = document.querySelector('#scale-builder-items');
+const scaleBuilderTotal = document.querySelector('#scale-builder-total');
+const scaleBuilderStatus = document.querySelector('#scale-builder-status');
+const scaleBuilderForm = document.querySelector('#scale-builder-save');
+
+document.querySelector('#builder-scan').addEventListener('click', () => {
+  document.querySelector('#scan-product').open = true;
+});
+document.querySelector('#builder-products').addEventListener('click', () => {
+  recipe.open = true;
+});
+document.querySelector('#continue-scale-builder').addEventListener('click', () => {
+  scaleBuilder.open = true;
+});
+
+scaleBuilderForm.addEventListener('submit', event => {
+  event.preventDefault();
+  if (!recipeIngredients.length) return;
+  const names = [...new Set(recipeIngredients.map(entry => foods[entry.prep]?.name ?? entry.name))];
+  const name = document.querySelector('#scale-builder-name').value.trim()
+    || names.slice(0, 2).join(' + ') + (names.length > 2 ? ' +' + (names.length - 2) + ' more' : '');
+  const key = quickPinKey(name, recipeIngredients, true);
+  const pin = { key, name, portions: recipeIngredients.map(entry => ({ ...entry })) };
+  if (!saveQuickPins([pin, ...quickPins.filter(item => item.key !== key)])) {
+    scaleBuilderStatus.textContent = 'Could not save this meal in Quick Log.';
+    return;
+  }
+  renderQuickLog();
+  scaleBuilderStatus.textContent = 'Saved ' + name + ' to Quick Log.';
+});
+
 function addRecipeIngredient(entry) {
   if (!validLogEntry(entry)) return;
   recipeIngredients.push(entry);
   recipe.open = true;
+  scaleBuilder.open = true;
   renderRecipe();
-  recipeStatus.textContent = 'Added ' + portionName(entry) + '. ' + recipeIngredients.length + ' ingredients in recipe.';
+  const message = 'Added ' + portionName(entry) + '. ' + recipeIngredients.length + ' in the meal.';
+  recipeStatus.textContent = scaleBuilderStatus.textContent = message;
 }
 
-function renderRecipe() {
-  recipeList.replaceChildren();
-  mealPrepKcal.textContent = calorieTotal(recipeIngredients);
-  const protein = recipeIngredients.map(proteinAmount);
-  const knownProtein = protein.reduce((sum, amount) => sum + (amount ?? 0), 0);
-  mealPrepProtein.textContent = protein.length && protein.every(amount => amount === null)
-    ? 'Unavailable'
-    : format.format(knownProtein) + ' g' + (protein.includes(null) ? ' known' : '');
+function renderIngredientList(list, fallbackFocus) {
+  list.replaceChildren();
   recipeIngredients.forEach((entry, index) => {
     const row = document.createElement('li');
     const text = document.createElement('span');
@@ -3431,12 +3482,25 @@ function renderRecipe() {
     remove.setAttribute('aria-label', 'Remove ingredient ' + portionName(entry));
     remove.addEventListener('click', () => {
       recipeIngredients.splice(index, 1);
+      scaleBuilderStatus.textContent = 'Removed ' + portionName(entry) + '.';
       renderRecipe();
-      (recipeList.querySelectorAll('button')[index] || batchWeight).focus();
+      (list.querySelectorAll('button')[index] || list.querySelector('button:last-child') || fallbackFocus).focus();
     });
     row.append(text, remove);
-    recipeList.append(row);
+    list.append(row);
   });
+}
+
+function renderRecipe() {
+  const kcal = calorieTotal(recipeIngredients);
+  const protein = proteinTotal(recipeIngredients);
+  mealPrepKcal.textContent = kcal;
+  mealPrepProtein.textContent = protein;
+  mealPrepProtein.parentElement.hidden = !protein;
+  scaleBuilderTotal.textContent = [kcal, protein].filter(Boolean).join(' · ');
+  scaleBuilderForm.querySelector('button').disabled = !recipeIngredients.length;
+  renderIngredientList(recipeList, batchWeight);
+  renderIngredientList(scaleBuilderItems, scaleBuilder.querySelector('summary'));
   updateRecipe();
 }
 
@@ -3557,7 +3621,11 @@ recipeSave.addEventListener('click', () => {
 });
 
 addIngredient.addEventListener('click', () => {
-  if (!addIngredient.disabled) addRecipeIngredient({ prep: selectedPrep, weight: grams.valueAsNumber });
+  if (addIngredient.disabled) return;
+  addRecipeIngredient({ prep: selectedPrep, weight: grams.valueAsNumber });
+  grams.value = '';
+  updateEstimate();
+  search.focus();
 });
 labelIngredient.addEventListener('click', () => addRecipeIngredient(labelEntry()));
 recipeForm.addEventListener('input', updateRecipe);
