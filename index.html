@@ -631,7 +631,7 @@ main>header{margin-bottom:12px}
 (() => {
   const launcher = document.querySelector('#gf-help-open');
   const panel = document.querySelector('#gf-help');
-  const log = document.querySelector('#gf-help-log');
+  const transcript = document.querySelector('#gf-help-log');
   const close = document.querySelector('#gf-help-close');
   const form = panel.querySelector('form');
   const input = form.querySelector('input');
@@ -651,6 +651,61 @@ main>header{margin-bottom:12px}
     else if (restoreFocus) launcher.focus();
   }
 
+  let conversationTopic = null;
+  let nutrient = 'both';
+
+  function nutritionReply(kind) {
+    const amounts = log.map(proteinAmount);
+    const knownProtein = amounts.reduce((sum, amount) => sum + (amount ?? 0), 0);
+    const incomplete = amounts.includes(null) || log.some(entry => entry.partialProtein);
+    const kcal = log.reduce((sum, entry) => sum + calories(entry), 0);
+    function describe(current, goal, unit, name) {
+      if (kind === 'goal') return goal
+        ? 'Your daily ' + name + ' goal is ' + format.format(goal) + ' ' + unit + '.'
+        : 'You haven’t set a daily ' + name + ' goal.';
+      if (kind === 'remaining' && goal) {
+        if (name === 'protein' && incomplete) return 'Some logged foods are missing protein values, so I can’t give an exact remaining amount.';
+        const difference = Math.round(goal - current);
+        if (difference === 0) return 'You’ve reached your daily ' + name + ' goal.';
+        return format.format(Math.abs(difference)) + ' ' + unit
+          + (difference > 0 ? ' left to reach your ' : ' over your ') + name + ' goal.';
+      }
+      const total = name === 'protein' && incomplete
+        ? 'Your log includes ' + format.format(current) + ' g of known protein. Some entries are missing protein values.'
+        : 'You’ve logged ' + format.format(unit === 'kcal' ? Math.round(current) : current) + ' ' + unit + ' today.';
+      return kind === 'remaining' ? total + ' Set a daily ' + name + ' goal to see what’s left.' : total;
+    }
+    const answers = [];
+    if (nutrient !== 'protein') answers.push(describe(kcal, goals.kcal, 'kcal', 'calorie'));
+    if (nutrient !== 'calories') answers.push(describe(knownProtein, goals.protein, 'g', 'protein'));
+    return answers.join(' ');
+  }
+
+  function findReply(question) {
+    const text = question.toLowerCase();
+    if (/^(?:hi|hello|hey)[!. ]*$/.test(text)) return ['Hi! Ask me about your log or how to use GramFuel.'];
+    if (/^(?:thanks|thank you|cheers)[!. ]*$/.test(text)) return ['You’re welcome.'];
+    const mentionsCalories = /\b(?:calories?|kcal)\b/.test(text);
+    const mentionsProtein = /\bprotein\b/.test(text);
+    const remaining = /\b(?:left|remaining|to go|over my goal)\b/.test(text);
+    const target = /\b(?:goal|target)\b/.test(text);
+    const today = /\b(?:today|so far|logged|how much.*have i|how many.*have i)\b/.test(text);
+    const followUp = /^(?:and|what about|how about)\b/.test(text) || remaining;
+    const wantsSetup = /\b(?:set|edit|change|update)\b/.test(text);
+    if (!(target && wantsSetup) && (today || remaining || target && (mentionsCalories || mentionsProtein)
+        || followUp && typeof conversationTopic === 'string')) {
+      if (mentionsCalories || mentionsProtein) nutrient = mentionsCalories && mentionsProtein ? 'both' : mentionsProtein ? 'protein' : 'calories';
+      else if (typeof conversationTopic !== 'string') nutrient = 'both';
+      conversationTopic = remaining ? 'remaining' : target && !today ? 'goal'
+        : followUp && typeof conversationTopic === 'string' ? conversationTopic : 'total';
+      return [nutritionReply(conversationTopic), '#daily-goals', 'Open Daily goals'];
+    }
+    const topic = topics.find(([pattern]) => pattern.test(text));
+    if (topic) conversationTopic = topic;
+    const match = topic || (/\b(?:how|next|then|where|show me)\b/.test(text) && Array.isArray(conversationTopic) ? conversationTopic : null);
+    return match ? match.slice(1) : ['I can help with your nutrition totals, daily goals, Food Scale, Scan Product, Meal Prep, or Food Log.'];
+  }
+
   function reply(text) {
     const question = text.trim();
     if (!question) return;
@@ -658,22 +713,22 @@ main>header{margin-bottom:12px}
     prompt.className = 'gf-help-question';
     prompt.textContent = question;
     const answer = document.createElement('p');
-    const topic = topics.find(([pattern]) => pattern.test(question.toLowerCase()));
-    answer.textContent = topic?.[1] || 'I can help with Food Scale, Scan Product, Meal Prep, Food Log, and Daily goals. Try a suggested question below.';
-    if (topic) {
+    const [message, destination, label] = findReply(question);
+    answer.textContent = message;
+    if (destination) {
       const link = document.createElement('a');
-      link.href = topic[2];
-      link.textContent = topic[3];
+      link.href = destination;
+      link.textContent = label;
       link.addEventListener('click', () => {
-        const target = document.querySelector(topic[2]);
+        const target = document.querySelector(destination);
         if (target instanceof HTMLDetailsElement) target.open = true;
         setOpen(false, false);
         target?.focus();
       });
       answer.append(document.createElement('br'), link);
     }
-    log.append(prompt, answer);
-    log.scrollTop = log.scrollHeight;
+    transcript.append(prompt, answer);
+    transcript.scrollTop = transcript.scrollHeight;
   }
 
   launcher.addEventListener('click', () => setOpen(true));
