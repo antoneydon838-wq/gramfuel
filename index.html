@@ -705,7 +705,9 @@ main>header{margin-bottom:12px}
       .replace(/\b(?:calroies|caloires|calory|cals)\b/g, 'calories')
       .replace(/\b(?:protien|protin)\b/g, 'protein')
       .replace(/\b(?:bar code|barcod)\b/g, 'barcode')
-      .replace(/\b(?:unavaliable|unavailble)\b/g, 'unavailable');
+      .replace(/\b(?:unavaliable|unavailble)\b/g, 'unavailable')
+      .replace(/^(?:(?:hey|hi|hello|please|sorry|thanks|quick question|one more thing|could you help|for gramfuel)[,:?]\s*)+/, '')
+      .trim();
     if (/^(?:hi|hello|hey)[!. ]*$/.test(text)) return ['Hi! Ask me about your log or how to use GramFuel.'];
     if (/^(?:thanks|thank you|cheers)[!. ]*$/.test(text)) return ['You’re welcome.'];
     if (/^(?:how are you|how's it going)[?! .]*$/.test(text)) return ['I’m here and ready to help. What are you tracking today?'];
@@ -717,8 +719,10 @@ main>header{margin-bottom:12px}
     const today = /\b(?:today|so far|logged|how much.*have i|how many.*have i)\b/.test(text);
     const followUp = /^(?:and|what about|how about)\b/.test(text) || remaining;
     const wantsSetup = /\b(?:set|edit|change|update)\b/.test(text);
-    const wantsInstructions = /^(?:how (?:do|can|should) i|where (?:do|can) i|show me how)/.test(text);
-    const past = /\b(?:yesterday|history|previous days?|past days?)\b/.test(text);
+    const task = text.replace(/\b(?:after|before)\b.*$|\b(?:from my gallery|from my food log|with a saved product|using my food scale)\b.*$/, '').trim();
+    const wantsInstructions = /^(?:how (?:do|can|should) i|where (?:do|can) i|show me how|i want to|i need to|can i|could i|help me|please tell me how|what do i tap|is there a way|could you show me how|i'm trying to|what's the best way|i'd like to|can you help me)/.test(text)
+      || /\b(?:weigh|tare|scan|build|log|add|remove|rename|hide|restore|set|change)\b/.test(task) && !/^(?:how (?:much|many)|what|and)\b/.test(task);
+    const past = /\b(?:yesterday|history|previous days?|past days?)\b/.test(task);
     const navigation = /\b(?:open|go to|show me|where is|where are)\b/.test(text) && /\b(?:log|history|saved|meal prep|scanner)\b/.test(text);
     if (!past && !navigation && !wantsInstructions && !(target && wantsSetup) && (today || remaining || target && (mentionsCalories || mentionsProtein)
         || followUp && typeof conversationTopic === 'string')) {
@@ -728,7 +732,10 @@ main>header{margin-bottom:12px}
         : followUp && typeof conversationTopic === 'string' ? conversationTopic : 'total';
       return [nutritionReply(conversationTopic), '#daily-goals', 'Open Daily goals'];
     }
-    const topic = topics.find(([pattern]) => pattern.test(text));
+    const explicit = /\b(?:open|go to|show me|where is)\b.*\bfood log\b/.test(task)
+      ? [/./, 'Open Food Log to review today’s entries. Use Back to scale to return.', '#log-title', 'Open Food Log']
+      : target && wantsSetup ? topics.find(([, , destination]) => destination === '#daily-goals') : null;
+    const topic = explicit || topics.find(([pattern]) => pattern.test(task)) || topics.find(([pattern]) => pattern.test(text));
     if (topic) conversationTopic = topic;
     if (!topic && /^(?:how much|how many|what about|and)\b/.test(text) && !conversationTopic) {
       return ['Do you mean calories or protein from today’s log?'];
