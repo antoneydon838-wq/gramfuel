@@ -115,6 +115,7 @@ output{font-family:var(--display);font-variant-numeric:tabular-nums}
 .log-energy{display:block;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
 .log-actions .remove{margin-top:4px;background:transparent;color:var(--muted);font-size:.8rem;padding:5px 0 5px 8px}
 footer{margin-top:16px;color:var(--muted)}
+#portion-protein:empty{display:none}
 #portion-protein,#label-protein-result{font-weight:700;color:inherit}
 
 .dashboard-links{display:flex;flex-wrap:wrap;gap:0 16px}
@@ -2804,7 +2805,8 @@ function updateEstimate() {
   const valid = grams.validity.valid && Number.isFinite(weight) && weight > 0
     && Number.isFinite(calories({ prep, weight }));
   result.textContent = valid ? format.format(Math.round(calories({ prep, weight }))) + ' kcal' : '—';
-  portionProteinResult.textContent = valid ? portionProtein({ prep, weight }) : '';
+  const protein = valid ? proteinAmount({ prep, weight }) : null;
+  portionProteinResult.textContent = protein === null ? '' : proteinText(protein);
   const food = foods[prep];
   foodSource.href = food.source || 'https://fdc.nal.usda.gov/food-details/' + food.id + '/nutrients';
   foodSource.textContent = food.source ? (food.sourceLabel || 'View nutrition label') : 'View USDA entry';
