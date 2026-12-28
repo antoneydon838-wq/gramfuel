@@ -1105,6 +1105,47 @@ for (const [key, name, preparation, rate, id, terms] of plainPastaReferences) {
   foods[key] = { name, preparation, rate, id, terms, category: 'grains' };
 }
 
+const noodleAndFreshPasta = [
+  ['latina-beef-ravioli', 'Latina Fresh Beef Ravioli, 375 g or 625 g', 'Cooked · Drained', 745, 'https://www.latinafresh.com.au/products/beef-ravioli/', 'fresh pasta'],
+  ['latina-gf-beef-ravioli', 'Latina Fresh Gluten Free Beef Ravioli, 280 g', 'Cooked · Drained', 606, 'https://www.latinafresh.com.au/products/gluten-free-beef-ravioli/', 'fresh pasta gluten-free'],
+  ['latina-lasagne-ravioli', 'Latina Fresh Lasagne Ravioli, 625 g', 'Cooked · Drained', 896, 'https://www.latinafresh.com.au/products/lasagne-ravioli-625g/', 'fresh pasta lasagna'],
+  ['latina-veal-tortellini', 'Latina Fresh Veal Tortellini, 625 g', 'Cooked · Drained', 868, 'https://www.latinafresh.com.au/products/veal-tortellini-625g/', 'fresh pasta'],
+  ['latina-spinach-agnolotti', 'Latina Fresh Ricotta & Spinach Agnolotti, 375 g or 625 g', 'Cooked · Drained', 812, 'https://www.latinafresh.com.au/products/ricotta-and-spinach-agnolotti/', 'fresh pasta', 7.7],
+  ['latina-gf-spinach-agnolotti', 'Latina Fresh Gluten Free Ricotta & Spinach Agnolotti, 280 g', 'Cooked · Drained', 549, 'https://www.latinafresh.com.au/products/gluten-free-spinach-and-ricotta-agnolotti/', 'fresh pasta gluten-free', 3.1],
+  ['latina-egg-fettuccine', 'Latina Fresh Egg Fettuccine, 375 g', 'Cooked · Drained', 765, 'https://www.latinafresh.com.au/products/egg-fettuccine/', 'fresh pasta fettuccini', 7.3],
+  ['san-remo-gnocchi', 'San Remo Fresh Gnocchi', 'Weigh before cooking', 718, 'https://sanremo.com.au/products/fresh-gnocchi/', 'fresh potato pasta uncooked', 2.5],
+  ['changs-hokkien', 'Chang’s Hokkien Style Shelf Fresh Noodles', 'As sold', 635, 'https://www.changs.com/products/changs-hokkien-style-shelf-fresh-noodles/', 'wheat stir fry'],
+  ['coles-udon', 'Coles Asia Ready-to-Eat Udon Noodles, 400 g', 'As sold', 560, 'https://www.coles.com.au/product/coles-asia-udon-noodles-ready-to-eat-2x200g-400g-3725338', 'wheat japanese stir fry'],
+  ['changs-egg', 'Chang’s Egg Noodles', 'As sold', 1179, 'https://www.changs.com/products/changs-egg-noodles/', 'wheat stir fry'],
+  ['changs-vermicelli', 'Chang’s Vermicelli Rice Noodles', 'Dry · Before soaking', 1505, 'https://www.changs.com/products/changs-vermicelli-rice-noodles/', 'thin rice noodles'],
+  ['changs-thai-rice', 'Chang’s Thai Style Rice Noodles', 'Dry · Before soaking', 1515, 'https://www.changs.com/products/changs-thai-style-rice-noodles/', 'flat pad thai'],
+  ['changs-fried', 'Chang’s Original Fried Noodles', 'As sold', 2136, 'https://www.changs.com/products/changs-original-fried-noodles/', 'crunchy salad topping'],
+  ['changs-konjac', 'Chang’s Traditional Super Lo-Cal Noodles', 'As sold', 44, 'https://www.changs.com/products/changs-traditional-super-lo-cal-noodles/', 'konjac shirataki'],
+  ['maggi-chicken', 'MAGGI 2 Minute Chicken Noodles', 'Prepared as directed · With broth', 330, 'https://www.coles.com.au/product/maggi-2-minute-noodles-chicken-value-30-pack-6767470', 'instant ramen soup', 1.9],
+  ['maggi-beef', 'MAGGI 2 Minute Beef Noodles', 'Prepared as directed · With broth', 360, 'https://www.coles.com.au/product/maggi-2-minute-instant-noodles-beef-flavour-5-pack-370g-5366983', 'instant ramen soup'],
+  ['samyang-buldak-bowl', 'Samyang Buldak Original Big Bowl, 105 g', 'As sold · Before adding water', 1690, 'https://www.coles.com.au/product/samyang-buldak-spicy-ramen-big-bowl-original-105g-3877802', 'instant spicy korean ramen', 8.6],
+  ['aldi-singapore', 'ALDI International Cuisine Singapore Noodles, 375 g', 'Whole meal · Including sauce', 356, 'https://www.aldi.com.au/product/international-cuisine-singapore-noodles-375g-000000000369349003', 'frozen ready meal vermicelli', 1.7],
+  ['plain-soba', 'Plain soba noodles', 'Boiled · Drained', 455, 'https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/search/food/F006042', 'cooked buckwheat japanese']
+];
+for (const [key, name, preparation, energy, source, terms, protein] of noodleAndFreshPasta) {
+  foods['noodles-' + key] = { name, preparation, rate: energy / 4.184, source, terms,
+    labelEnergy: energy + ' kJ per 100 g', category: 'grains',
+    ...(Number.isFinite(protein) ? { proteinPer100: protein } : {}) };
+}
+
+const noodleKcalReferences = [
+  ['plain-rice-dry', 'Plain rice noodles', 'Dry · Before cooking', 364, 100, 'https://fdc.nal.usda.gov/food-details/169742/nutrients', 'vermicelli uncooked', 5.95],
+  ['plain-rice-cooked', 'Plain rice noodles', 'Cooked · Drained', 108, 100, 'https://www.ars.usda.gov/ARSUserFiles/80400535/Data/SR/SR28/reports/sr28fg20.pdf#page=271', 'vermicelli boiled', 1.8],
+  ['plain-egg-cooked', 'Plain egg noodles', 'Cooked · Drained', 138, 100, 'https://www.ars.usda.gov/ARSUserFiles/80400535/Data/SR/SR28/reports/sr28fg20.pdf#page=156', 'wheat boiled', 4.5],
+  ['nongshim-shin-us', 'Nongshim Shin Ramyun Original · US label', 'As sold · Before adding water', 260, 60, 'https://nongshimusa.com/product-detail?pid=1', 'instant korean ramen noodles', 5],
+  ['nissin-top-chicken-us', 'Nissin Top Ramen Chicken · US label', 'As sold · Before adding water', 380, 85, 'https://www.nissinfoods.com/product/top-ramen/top-ramen-chicken/', 'instant noodles', 9],
+  ['nissin-cup-original-us', 'Nissin Cup Noodle Original · US label', 'As sold · Before adding water', 310, 68, 'https://www.nissinfoods.com/product/cup-noodles-4/cup-noodle-original/', 'instant ramen noodles', 8]
+];
+for (const [key, name, preparation, kcal, grams, source, terms, protein] of noodleKcalReferences) {
+  foods['noodles-' + key] = { name, preparation, rate: kcal * 100 / grams, source, terms,
+    labelEnergy: kcal + ' kcal per ' + grams + ' g', category: 'grains', proteinPer100: protein * 100 / grams };
+}
+
 const cheeseProducts = [
   ["woolworths-tasty-block","Woolworths Tasty Cheese Block, 500 g","Cheddar · Block",1650,"kJ","https://www.woolworths.com.au/shop/productdetails/310237"],
   ["bega-tasty-block","Bega Tasty Cheese Block, 500 g","Cheddar · Block",1720,"kJ","https://www.woolworths.com.au/shop/productdetails/40471/bega-tasty-cheese-block-cheese"],
