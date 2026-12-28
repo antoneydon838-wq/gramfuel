@@ -315,6 +315,10 @@ main>header{margin-bottom:12px;padding-bottom:9px;border-bottom:1px solid var(--
 .scale-builder form button{margin-top:8px}
 #scale-builder-status:empty{display:none}
 #scale-builder-total{font-weight:800}
+button,summary,.dashboard-links>a,.food-log-shortcut{touch-action:manipulation}
+@media (prefers-reduced-motion:no-preference){
+  button:not(:disabled):active,.dashboard-links>a:active,.food-log-shortcut:active{opacity:.82}
+}
 </style>
 <main>
   <header>
@@ -2737,8 +2741,12 @@ const searchableFoods = Object.entries(foods).map(([prep, food]) => {
   }
   if (/\btenderloin\b/.test(name)) aliases.push('eye fillet filet mignon');
   if (/\bshortribs\b|\bshort ?ribs\b/.test(name)) aliases.push('short ribs short rib');
-  return { prep, food, display: food.preparation ? { title: food.name, details: food.preparation } : displayFood(food.name), searchable: [name, normalizeSearch(food.terms || ''), ...aliases].join(' ') };
+  const searchable = [name, normalizeSearch(food.terms || ''), ...aliases].join(' ');
+  const display = food.preparation ? { title: food.name, details: food.preparation } : displayFood(food.name);
+  return { prep, food, display, tokens: searchable.split(/\s+/),
+    withSkin: /\b(meat and skin|skin on|with skin)\b/.test(searchable) };
 });
+const searchableFoodsById = new Map(searchableFoods.map(food => [food.prep, food]));
 
 const storageKey = 'gramfuel-chicken-v1';
 const format = new Intl.NumberFormat('en-AU', { maximumFractionDigits: 2 });
@@ -3246,10 +3254,11 @@ function renderLog() {
     log.reduce((sum, entry) => sum + calories(entry), 0), goals.kcal, 'kcal');
   updateGoalProgress(document.querySelector('#protein-progress'), document.querySelector('#protein-goal-note'),
     knownProtein, goals.protein, 'g', incompleteProtein);
-  renderHistoryDates();
+  if (historyPanel.open) renderHistoryDates();
   renderRecent();
   renderQuickLog();
 
+  const rows = document.createDocumentFragment();
   log.forEach((entry, index) => {
     const { prep, weight } = entry;
     const name = foods[prep]?.name ?? entry.name;
@@ -3293,8 +3302,9 @@ function renderLog() {
     energy.textContent = format.format(Math.round(calories(entry))) + ' kcal';
     actions.append(energy, pinButton(portionName(entry), [entry]), remove);
     row.append(selection, actions);
-    entries.append(row);
+    rows.append(row);
   });
+  entries.append(rows);
 }
 
 function selectFood({ prep, food, display }) {
@@ -3319,13 +3329,13 @@ function selectFood({ prep, food, display }) {
 }
 
 function renderRecent() {
-  recentButtons.replaceChildren();
   recent.hidden = Boolean(search.value.trim());
   if (recent.hidden) return;
+  recentButtons.replaceChildren();
   const used = new Set();
   for (const { prep } of allEntries) {
     if (!Object.hasOwn(foods, prep) || used.has(prep)) continue;
-    const match = searchableFoods.find(food => food.prep === prep);
+    const match = searchableFoodsById.get(prep);
     if (!match) continue;
     used.add(prep);
     const button = document.createElement('button');
@@ -3356,9 +3366,10 @@ function updateSearch() {
 
   const words = query.split(/\s+/);
   const plainPotato = words.some(word => /^potatoes?$/.test(word)) && !words.includes('sweet') && !words.includes('kumara');
-  const results = searchableFoods.filter(({ food, searchable }) =>
-    words.every(word => searchable.split(/\s+/).some(token => token.startsWith(word)))
-    && (!/\b(skin on|with skin)\b/.test(query) || /\b(meat and skin|skin on|with skin)\b/.test(searchable))
+  const requiresSkin = /\b(skin on|with skin)\b/.test(query);
+  const results = searchableFoods.filter(({ food, tokens, withSkin }) =>
+    (!requiresSkin || withSkin)
+    && words.every(word => tokens.some(token => token.startsWith(word)))
     && (!plainPotato || !food.name.startsWith('Sweet potato,'))
   );
   if (words.includes('whole') && words.includes('turkey')) {
@@ -3366,6 +3377,7 @@ function updateSearch() {
     results.sort((left, right) => Number(wholeBird(right)) - Number(wholeBird(left)));
   }
   const limit = 25;
+  const resultRows = document.createDocumentFragment();
   for (const { prep, food, display } of results.slice(0, limit)) {
 
     const item = document.createElement('li');
@@ -3389,8 +3401,9 @@ function updateSearch() {
     choice.title = food.name;
     choice.addEventListener('click', () => selectFood({ prep, food, display }));
     item.append(choice);
-    matches.append(item);
+    resultRows.append(item);
   }
+  matches.append(resultRows);
 
   const count = results.length;
   if (count > limit) {
@@ -3502,6 +3515,10 @@ function renderHistory() {
   }
 }
 
+const historyPanel = document.querySelector('#history');
+historyPanel.addEventListener('toggle', () => {
+  if (historyPanel.open) renderHistoryDates();
+});
 historyDate.addEventListener('change', renderHistory);
 for (const link of document.querySelectorAll('.dashboard-links a[href="#history"], .dashboard-links a[href="#recipe"]')) {
   link.addEventListener('click', () => { document.querySelector(link.hash).open = true; });
