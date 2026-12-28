@@ -287,7 +287,7 @@ main>header{margin-bottom:12px}
   .dashboard-primary>a{font-size:.8rem}
   .dashboard-secondary .scan-action-icon{display:none}
 }
-.quick-log{margin-top:12px}
+.scale-column{display:grid;min-width:0;gap:12px}
 .quick-log h2{margin:0}
 .quick-log-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px}
 .quick-log-card{padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--ink)}
@@ -326,106 +326,108 @@ main>header{margin-bottom:12px}
       <div><span>Protein</span><strong id="daily-protein" aria-live="polite">0 g</strong><progress id="protein-progress" aria-label="Known protein goal progress" hidden></progress><small class="goal-note" id="protein-goal-note"></small></div>
     </div>
   </section>
-  <section class="panel quick-log" aria-labelledby="quick-log-title">
-    <h2 id="quick-log-title" tabindex="-1">Quick Log</h2>
-    <p id="quick-log-empty">Pin a food from Food Log or a meal from Saved Meals to log it again here.</p>
-    <div id="quick-log-list" class="quick-log-grid"></div>
-    <p id="quick-log-status" role="status"></p>
-  </section>
   <div class="grid">
-    <section class="panel" aria-labelledby="portion">
-      <div class="portion-heading">
-        <h2 id="portion" tabindex="-1">Food Scale</h2>
-        <a class="food-log-shortcut" href="#log-title">View food log</a>
-      </div>
-    <details class="weigh-guide">
-      <summary>How to weigh food</summary>
-      <ol>
-        <li>Set your kitchen scale to <strong>g</strong>. Put an empty bowl on it and press <strong>Tare</strong> or <strong>Zero</strong>.</li>
-        <li>Add the part of the food you’ll eat. Read the grams on the scale.</li>
-        <li>Search for the food in GramFuel. Pick the entry that matches how you weighed it, such as raw, cooked or drained.</li>
-        <li>Enter the grams to see the calories, then tap <strong>Add to log</strong> to save the portion.</li>
-      </ol>
-      <p>For example, 100 g of peeled banana shows 89 kcal. If a milk entry asks for mL, measure the volume in a jug.</p>
-    </details>
+    <div class="scale-column">
+      <section class="panel" aria-labelledby="portion">
+        <div class="portion-heading">
+          <h2 id="portion" tabindex="-1">Food Scale</h2>
+          <a class="food-log-shortcut" href="#log-title">View food log</a>
+        </div>
+      <details class="weigh-guide">
+        <summary>How to weigh food</summary>
+        <ol>
+          <li>Set your kitchen scale to <strong>g</strong>. Put an empty bowl on it and press <strong>Tare</strong> or <strong>Zero</strong>.</li>
+          <li>Add the part of the food you’ll eat. Read the grams on the scale.</li>
+          <li>Search for the food in GramFuel. Pick the entry that matches how you weighed it, such as raw, cooked or drained.</li>
+          <li>Enter the grams to see the calories, then tap <strong>Add to log</strong> to save the portion.</li>
+        </ol>
+        <p>For example, 100 g of peeled banana shows 89 kcal. If a milk entry asks for mL, measure the volume in a jug.</p>
+      </details>
 
-      <details class="scale-display">
-        <summary>Display options</summary>
-        <label><input id="hide-recent" type="checkbox"> Hide recent foods</label>
-        <label><input id="hide-totals" type="checkbox"> Hide daily calories and protein</label>
-      </details>
-      <form id="calculator">
-        <label for="search">Search food</label>
-        <input id="search" type="search" placeholder="e.g. chicken breast" autocomplete="off" aria-controls="matches">
-        <div id="recent-foods" hidden>
-          <small>Recent foods</small>
-          <div id="recent-buttons"></div>
-        </div>
-        <p id="search-status" role="status" hidden></p>
-        <ul id="matches" class="search-results" aria-label="Matching foods" tabindex="0"></ul>
-        <div id="selected-food" hidden>
-          <strong id="selected-name" aria-live="polite"></strong>
-          <small id="selected-description"></small>
-          <details id="selected-source"><summary>Full USDA description</summary><p id="selected-original"></p></details>
-        </div>
-        <label id="portion-label" for="grams">Weight in grams</label>
-        <input id="grams" name="grams" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. 250" required disabled>
-        <div class="estimate">
-          <span>Estimated calories</span>
-          <output id="result" for="grams">—</output>
-          <span id="portion-protein" aria-live="polite"></span>
-          <span id="rate"></span>
-          <a id="food-source" hidden>View USDA entry</a>
-        </div>
-        <button class="primary" id="add" disabled>Add to log</button>
-        <button class="ingredient-button" id="add-ingredient" type="button" disabled>Add to meal</button>
-      </form>
-      <details class="scale-builder" id="scale-builder">
-        <summary>Build on the Scale</summary>
-        <p>Tare your bowl, add an ingredient, and enter its weight above. Tap <strong>Add to meal</strong>, then tare again for the next ingredient.</p>
-        <div class="meal-actions">
-          <a class="food-log-shortcut" id="builder-scan" href="#scan-product">Scan a product</a>
-          <a class="food-log-shortcut" id="builder-products" href="#meal-prep-product">Use saved products</a>
-        </div>
-        <p id="scale-builder-status" role="status"></p>
-        <ul id="scale-builder-items" aria-label="Meal ingredients"></ul>
-        <p id="scale-builder-total" aria-live="polite"></p>
-        <form id="scale-builder-save">
-          <label for="scale-builder-name">Meal name (optional)</label>
-          <input id="scale-builder-name" type="text" maxlength="100" placeholder="e.g. Chicken and rice bowl">
-          <button type="submit" class="secondary" disabled>Save meal to Quick Log</button>
-        </form>
-      </details>
-      <details class="label-calculator">
-        <summary>Use my nutrition label</summary>
-        <form id="label-form">
-          <label for="label-name">Food name (optional)</label>
-          <input id="label-name" type="text" maxlength="100" placeholder="e.g. Pork mince">
-          <label for="label-energy">Energy per 100 g</label>
-          <input id="label-energy" type="number" min="0" step="any" inputmode="decimal" required>
-          <label for="label-unit">Energy unit</label>
-          <select id="label-unit">
-            <option value="kj">kJ</option>
-            <option value="kcal">kcal (Calories)</option>
-          </select>
-          <label for="label-fat">Fat per 100 g (optional)</label>
-          <input id="label-fat" type="number" min="0" max="100" step="any" inputmode="decimal" placeholder="e.g. 10">
-          <label for="label-protein">Protein per 100 g (optional)</label>
-          <input id="label-protein" type="number" min="0" max="100" step="any" inputmode="decimal">
-          <label for="label-weight">Portion weight in grams</label>
-          <input id="label-weight" type="number" min="0" step="any" inputmode="decimal" required>
-          <div class="estimate">
-            <span>Calories from label</span>
-            <output id="label-result" for="label-energy label-unit label-fat label-weight">—</output>
-            <span id="label-protein-result" aria-live="polite"></span>
-            <span id="label-fat-result" aria-live="polite"></span>
+        <details class="scale-display">
+          <summary>Display options</summary>
+          <label><input id="hide-recent" type="checkbox"> Hide recent foods</label>
+          <label><input id="hide-totals" type="checkbox"> Hide daily calories and protein</label>
+        </details>
+        <form id="calculator">
+          <label for="search">Search food</label>
+          <input id="search" type="search" placeholder="e.g. chicken breast" autocomplete="off" aria-controls="matches">
+          <div id="recent-foods" hidden>
+            <small>Recent foods</small>
+            <div id="recent-buttons"></div>
           </div>
-          <button class="primary" id="label-add" disabled>Add label portion to log</button>
-          <button class="ingredient-button" id="label-ingredient" type="button" disabled>Add label portion to meal</button>
+          <p id="search-status" role="status" hidden></p>
+          <ul id="matches" class="search-results" aria-label="Matching foods" tabindex="0"></ul>
+          <div id="selected-food" hidden>
+            <strong id="selected-name" aria-live="polite"></strong>
+            <small id="selected-description"></small>
+            <details id="selected-source"><summary>Full USDA description</summary><p id="selected-original"></p></details>
+          </div>
+          <label id="portion-label" for="grams">Weight in grams</label>
+          <input id="grams" name="grams" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. 250" required disabled>
+          <div class="estimate">
+            <span>Estimated calories</span>
+            <output id="result" for="grams">—</output>
+            <span id="portion-protein" aria-live="polite"></span>
+            <span id="rate"></span>
+            <a id="food-source" hidden>View USDA entry</a>
+          </div>
+          <button class="primary" id="add" disabled>Add to log</button>
+          <button class="ingredient-button" id="add-ingredient" type="button" disabled>Add to meal</button>
         </form>
-      </details>
-      <p id="notice" role="status" hidden></p>
-    </section>
+        <details class="scale-builder" id="scale-builder">
+          <summary>Build on the Scale</summary>
+          <p>Tare your bowl, add an ingredient, and enter its weight above. Tap <strong>Add to meal</strong>, then tare again for the next ingredient.</p>
+          <div class="meal-actions">
+            <a class="food-log-shortcut" id="builder-scan" href="#scan-product">Scan a product</a>
+            <a class="food-log-shortcut" id="builder-products" href="#meal-prep-product">Use saved products</a>
+          </div>
+          <p id="scale-builder-status" role="status"></p>
+          <ul id="scale-builder-items" aria-label="Meal ingredients"></ul>
+          <p id="scale-builder-total" aria-live="polite"></p>
+          <form id="scale-builder-save">
+            <label for="scale-builder-name">Meal name (optional)</label>
+            <input id="scale-builder-name" type="text" maxlength="100" placeholder="e.g. Chicken and rice bowl">
+            <button type="submit" class="secondary" disabled>Save meal to Quick Log</button>
+          </form>
+        </details>
+        <details class="label-calculator">
+          <summary>Use my nutrition label</summary>
+          <form id="label-form">
+            <label for="label-name">Food name (optional)</label>
+            <input id="label-name" type="text" maxlength="100" placeholder="e.g. Pork mince">
+            <label for="label-energy">Energy per 100 g</label>
+            <input id="label-energy" type="number" min="0" step="any" inputmode="decimal" required>
+            <label for="label-unit">Energy unit</label>
+            <select id="label-unit">
+              <option value="kj">kJ</option>
+              <option value="kcal">kcal (Calories)</option>
+            </select>
+            <label for="label-fat">Fat per 100 g (optional)</label>
+            <input id="label-fat" type="number" min="0" max="100" step="any" inputmode="decimal" placeholder="e.g. 10">
+            <label for="label-protein">Protein per 100 g (optional)</label>
+            <input id="label-protein" type="number" min="0" max="100" step="any" inputmode="decimal">
+            <label for="label-weight">Portion weight in grams</label>
+            <input id="label-weight" type="number" min="0" step="any" inputmode="decimal" required>
+            <div class="estimate">
+              <span>Calories from label</span>
+              <output id="label-result" for="label-energy label-unit label-fat label-weight">—</output>
+              <span id="label-protein-result" aria-live="polite"></span>
+              <span id="label-fat-result" aria-live="polite"></span>
+            </div>
+            <button class="primary" id="label-add" disabled>Add label portion to log</button>
+            <button class="ingredient-button" id="label-ingredient" type="button" disabled>Add label portion to meal</button>
+          </form>
+        </details>
+        <p id="notice" role="status" hidden></p>
+      </section>
+      <section class="panel quick-log" aria-labelledby="quick-log-title">
+        <h2 id="quick-log-title" tabindex="-1">Quick Log</h2>
+        <p id="quick-log-empty">Pin a food from Food Log or a meal from Saved Meals to log it again here.</p>
+        <div id="quick-log-list" class="quick-log-grid"></div>
+        <p id="quick-log-status" role="status"></p>
+      </section>
+    </div>
     <section class="panel" aria-labelledby="log-title">
       <div class="food-log-heading">
         <h2 id="log-title" tabindex="-1">Food log</h2>
