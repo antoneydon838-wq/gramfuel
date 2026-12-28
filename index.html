@@ -243,14 +243,15 @@ main{display:flex;flex-direction:column}
 .nav-icon--meals::after{width:9px;height:9px;border:1px solid currentColor;border-radius:50%}
 .nav-icon--history::before{width:17px;height:17px;border:1.5px solid currentColor;border-radius:50%}
 .nav-icon--history::after{width:5px;height:6px;top:7px;left:16px;border-left:1.5px solid currentColor;border-bottom:1.5px solid currentColor}
-main>header{margin-bottom:12px}
+main>header{margin-bottom:12px;padding-bottom:9px;border-bottom:1px solid var(--line)}
 .brand-row{flex-wrap:nowrap}
 .brand .mark{width:38px;height:38px}
 .brand-name{font-size:clamp(1.4rem,6vw,1.8rem)}
 .food-scale{width:clamp(52px,14vw,72px);height:44px}
 .dashboard-links{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 .dashboard-primary{margin:0 0 7px}
-.dashboard-primary>a{min-height:62px}
+.dashboard-primary>a{min-height:64px;border-radius:12px}
+.dashboard-primary>a[aria-current="location"]{border-color:#a84653;background:#291c21;box-shadow:inset 0 -2px #e75161}
 .dashboard-secondary{margin:0 0 10px}
 .dashboard-secondary>a{flex-direction:row;min-height:44px;background:none;border-color:transparent;color:var(--muted);gap:4px;font-size:.77rem}
 .dashboard-secondary .scan-action-icon{width:23px;height:22px;border:0;background:none;color:inherit}
@@ -258,17 +259,18 @@ main>header{margin-bottom:12px}
 .dashboard-links>a:focus-visible,.weigh-guide summary:focus-visible{outline:2px solid #ff9dad;outline-offset:2px}
 .nav-icon--scale::before{inset:auto;width:16px;height:14px;border:1.5px solid currentColor;border-radius:3px;transform:none;bottom:4px}
 .nav-icon--scale::after{inset:auto;width:7px;height:4px;border:1px solid currentColor;border-radius:2px;top:8px}
-.total{display:block;min-width:0;padding:clamp(12px,3vw,20px);background:#1b191c;border-inline-start:1px solid var(--line)}
+.total{display:block;min-width:0;padding:clamp(12px,3vw,20px);background:#18171a;border:1px solid var(--line)}
 .total h2{font-size:.95rem;letter-spacing:.07em}
 .daily-title{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .daily-title a{padding:0}
 .daily-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:9px;gap:12px}
-.daily-metrics>div+div{border-inline-start:1px solid var(--line);padding-inline-start:12px}
+.daily-metrics>div{min-width:0;padding:clamp(9px,2.5vw,15px);background:#111114;border:1px solid #343037;border-radius:11px}
+.daily-metrics>div:first-child{border-top-color:#ad4652}
 .daily-metrics progress{display:block;width:100%;height:6px;margin:9px 0 5px;accent-color:var(--red)}
 .daily-metrics progress[hidden]{display:none}
 .daily-metrics .goal-note{display:block;color:var(--muted);font-size:.76rem;line-height:1.3}
 .daily-metrics span{display:block;color:var(--muted);font-size:.78rem;font-weight:650}
-.daily-metrics strong{display:block;font:750 clamp(1.25rem,5.3vw,2.1rem)/1.08 var(--display);margin:4px 0 0}
+.daily-metrics strong{display:block;font:750 clamp(1.5rem,6vw,2.75rem)/1 var(--display);margin:5px 0 0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .grid{margin-top:12px}
 .portion-heading,.food-log-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .portion-heading h2,.food-log-heading h2{margin:0}
@@ -288,6 +290,18 @@ main>header{margin-bottom:12px}
   .dashboard-secondary .scan-action-icon{display:none}
 }
 .scale-column{display:grid;min-width:0;gap:12px}
+.scale-readout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;margin:14px 0 10px;padding:12px;border:1px solid #453239;border-radius:12px;background:#101013}
+.scale-readout label,.scale-readout .estimate>span:first-child{display:block;color:var(--muted);font-size:.78rem;font-weight:700;margin:0 0 7px}
+.scale-readout input{width:100%;min-height:44px;margin:0;font-variant-numeric:tabular-nums}
+.scale-readout .estimate{min-width:0;padding:0 0 0 12px;border-inline-start:1px solid var(--line)}
+.scale-readout output{display:block;color:#ff929b;font:750 clamp(1.6rem,6vw,2.45rem)/1 var(--display);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.scale-readout #portion-protein{margin-top:4px}
+.scale-readout-meta{grid-column:1/-1;color:var(--muted);font-size:.77rem}
+.scale-readout-meta:has(#rate:empty):has(#food-source[hidden]){display:none}
+.scale-readout-meta a{display:inline-block;margin-top:4px}
+.scale-actions{display:grid;gap:8px}
+.scale-actions #add{min-height:46px;margin-top:0}
+.scale-actions #add-ingredient{min-height:44px;margin-top:0}
 .quick-log h2{margin:0}
 .quick-log-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px}
 .quick-log-card{padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--ink)}
@@ -363,17 +377,25 @@ main>header{margin-bottom:12px}
             <small id="selected-description"></small>
             <details id="selected-source"><summary>Full USDA description</summary><p id="selected-original"></p></details>
           </div>
-          <label id="portion-label" for="grams">Weight in grams</label>
-          <input id="grams" name="grams" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. 250" required disabled>
-          <div class="estimate">
-            <span>Estimated calories</span>
-            <output id="result" for="grams">—</output>
-            <span id="portion-protein" aria-live="polite"></span>
-            <span id="rate"></span>
-            <a id="food-source" hidden>View USDA entry</a>
+          <div class="scale-readout">
+            <div>
+              <label id="portion-label" for="grams">Weight in grams</label>
+              <input id="grams" name="grams" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. 250" required disabled>
+            </div>
+            <div class="estimate">
+              <span>Estimated calories</span>
+              <output id="result" for="grams">—</output>
+              <span id="portion-protein" aria-live="polite"></span>
+            </div>
+            <div class="scale-readout-meta">
+              <span id="rate"></span>
+              <a id="food-source" hidden>View USDA entry</a>
+            </div>
           </div>
-          <button class="primary" id="add" disabled>Add to log</button>
-          <button class="ingredient-button" id="add-ingredient" type="button" disabled>Add to meal</button>
+          <div class="scale-actions">
+            <button class="primary" id="add" disabled>Add to log</button>
+            <button class="ingredient-button" id="add-ingredient" type="button" disabled>Add to meal</button>
+          </div>
         </form>
         <details class="scale-builder" id="scale-builder">
           <summary>Build on the Scale</summary>
@@ -2678,6 +2700,17 @@ const searchableFoods = Object.entries(foods).map(([prep, food]) => {
 
 const storageKey = 'gramfuel-chicken-v1';
 const format = new Intl.NumberFormat('en-AU', { maximumFractionDigits: 2 });
+const trackingLinks = document.querySelectorAll('.dashboard-primary a');
+function updateTrackingLocation() {
+  const hash = window.location.hash;
+  for (const link of trackingLinks) {
+    if (link.hash === (hash || '#portion')) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  }
+}
+window.addEventListener('hashchange', updateTrackingLocation);
+updateTrackingLocation();
+
 const form = document.querySelector('#calculator');
 const search = document.querySelector('#search');
 const matches = document.querySelector('#matches');
