@@ -80,6 +80,8 @@
   let ocrLibrary;
   let barcodeLibrary;
   let nativeBarcodeDetector;
+  let softwareBarcodeReader;
+  let softwareMatrixReader;
   let sourceCode;
   let sourcePhoto;
   const database = new Promise((resolve, reject) => {
@@ -674,12 +676,16 @@
     if (detector) {
       try {
         const results = await detector.detect(frame);
+        let matrixCode = null;
         for (const result of results) {
-          const code = ['qr_code', 'data_matrix'].includes(result.format)
-            ? digitalLinkBarcode(result.rawValue)
-            : normalizeDecodedBarcode(result.rawValue, result.format === 'upc_e');
-          if (code) return code;
+          if (result.format === 'qr_code' || result.format === 'data_matrix') {
+            matrixCode ||= digitalLinkBarcode(result.rawValue);
+          } else {
+            const code = normalizeDecodedBarcode(result.rawValue, result.format === 'upc_e');
+            if (code) return code;
+          }
         }
+        if (matrixCode) return matrixCode;
       } catch {
         // Continue with the JavaScript decoder if the native API rejects the frame.
       }
@@ -701,27 +707,37 @@
       for (let pixel = 0, offset = 0; pixel < luminance.length; pixel++, offset += 4) {
         luminance[pixel] = (data[offset] + 2 * data[offset + 1] + data[offset + 2]) >> 2;
       }
-      const reader = new library.MultiFormatReader();
-      reader.setHints(new Map([
-        [library.DecodeHintType.TRY_HARDER, true],
-        [library.DecodeHintType.POSSIBLE_FORMATS, ['EAN_13', 'EAN_8', 'UPC_A', 'UPC_E', 'ITF'].map(key => library.BarcodeFormat[key])]
-      ]));
-      const matrixReader = new library.MultiFormatReader();
-      matrixReader.setHints(new Map([
-        [library.DecodeHintType.POSSIBLE_FORMATS, [library.BarcodeFormat.QR_CODE, library.BarcodeFormat.DATA_MATRIX]]
-      ]));
+      if (!softwareBarcodeReader) {
+        softwareBarcodeReader = new library.MultiFormatReader();
+        softwareBarcodeReader.setHints(new Map([
+          [library.DecodeHintType.TRY_HARDER, true],
+          [library.DecodeHintType.POSSIBLE_FORMATS, ['EAN_13', 'EAN_8', 'UPC_A', 'UPC_E', 'ITF'].map(key => library.BarcodeFormat[key])]
+        ]));
+      }
       function decode(data, width, height, inverted = false) {
         const source = new library.RGBLuminanceSource(data, width, height);
         const image = new library.BinaryBitmap(new library.HybridBinarizer(inverted ? source.invert() : source));
         try {
-          const result = reader.decodeWithState(image);
-          return normalizeDecodedBarcode(result.getText(), result.getBarcodeFormat() === library.BarcodeFormat.UPC_E);
+          const result = softwareBarcodeReader.decodeWithState(image);
+          const code = normalizeDecodedBarcode(result.getText(), result.getBarcodeFormat() === library.BarcodeFormat.UPC_E);
+          if (code) return code;
         } catch {
-          try {
-            return digitalLinkBarcode(matrixReader.decodeWithState(image).getText());
-          } catch {
-            return null;
-          }
+          // Try a GS1 matrix code when no valid retail barcode was read.
+        } finally {
+          softwareBarcodeReader.reset();
+        }
+        if (!softwareMatrixReader) {
+          softwareMatrixReader = new library.MultiFormatReader();
+          softwareMatrixReader.setHints(new Map([
+            [library.DecodeHintType.POSSIBLE_FORMATS, [library.BarcodeFormat.QR_CODE, library.BarcodeFormat.DATA_MATRIX]]
+          ]));
+        }
+        try {
+          return digitalLinkBarcode(softwareMatrixReader.decodeWithState(image).getText());
+        } catch {
+          return null;
+        } finally {
+          softwareMatrixReader.reset();
         }
       }
       const horizontal = decode(luminance, canvas.width, canvas.height);
