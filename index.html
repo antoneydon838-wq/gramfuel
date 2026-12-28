@@ -445,9 +445,10 @@ main>header{margin-bottom:12px;padding-bottom:9px;border-bottom:1px solid var(--
       </section>
       <section class="panel quick-log" aria-labelledby="quick-log-title">
         <h2 id="quick-log-title" tabindex="-1">Quick Log</h2>
-        <p id="quick-log-empty">Pin a food from Food Log or a meal from Saved Meals to log it again here.</p>
+        <p id="quick-log-empty">Log a food or meal and it’ll appear here for next time.</p>
         <div id="quick-log-list" class="quick-log-grid"></div>
         <p id="quick-log-status" role="status"></p>
+        <button id="quick-log-undo" class="secondary" type="button" hidden>Undo last Quick Log</button>
       </section>
     </div>
     <section class="panel" aria-labelledby="log-title">
@@ -3004,10 +3005,55 @@ function pinButton(name, portions, meal = false) {
   return button;
 }
 
+const quickLogUndo = document.querySelector('#quick-log-undo');
+let lastQuickLog = [];
+
+quickLogUndo.addEventListener('click', () => {
+  const previous = new Set(lastQuickLog);
+  allEntries = allEntries.filter(entry => !previous.has(entry));
+  log = log.filter(entry => !previous.has(entry));
+  lastQuickLog = [];
+  quickLogUndo.hidden = true;
+  saveLog();
+  renderLog();
+  quickLogStatus.textContent = 'Undid the last Quick Log.';
+  document.querySelector('#quick-log-title').focus();
+});
+
+function recentQuickItems() {
+  const recent = [];
+  const seen = new Set(quickPins.map(pin => pin.key));
+  const groups = new Map();
+  for (const entry of allEntries) {
+    if (!entry.quickMealId) continue;
+    if (!groups.has(entry.quickMealId)) groups.set(entry.quickMealId, []);
+    groups.get(entry.quickMealId).push(entry);
+  }
+  for (const entry of allEntries) {
+    const mealName = entry.quickMealId ? entry.quickMealName : undefined;
+    const portions = groups.get(entry.quickMealId) || [entry];
+    const key = quickPinKey(mealName, portions, Boolean(mealName));
+    if (seen.has(key)) continue;
+    seen.add(key);
+    recent.push({ key, name: mealName || portionName(entry), portions, mealName, recent: true });
+    if (recent.length === 4) break;
+  }
+  return recent;
+}
+
+function logQuickItem(item, portions) {
+  const mealName = item.mealName || (item.key !== quickPinKey(null, item.portions, false) ? item.name : undefined);
+  lastQuickLog = addPortions(portions, mealName);
+  quickLogStatus.textContent = 'Logged ' + item.name + '.';
+  quickLogUndo.hidden = false;
+  quickLogUndo.focus();
+}
+
 function renderQuickLog() {
   quickLogList.replaceChildren();
-  quickLogEmpty.hidden = Boolean(quickPins.length);
-  for (const pin of quickPins) {
+  const items = [...quickPins, ...recentQuickItems()];
+  quickLogEmpty.hidden = Boolean(items.length);
+  for (const pin of items) {
     const card = document.createElement('article');
     card.className = 'quick-log-card';
     const title = document.createElement('strong');
@@ -3024,17 +3070,18 @@ function renderQuickLog() {
     const unpin = document.createElement('button');
     unpin.className = 'remove';
     unpin.textContent = 'Unpin';
-    actions.append(again, unpin);
-    again.addEventListener('click', () => {
-      addPortions(pin.portions);
-      quickLogStatus.textContent = 'Logged ' + pin.name + '.';
-    });
-    unpin.addEventListener('click', () => {
-      if (!saveQuickPins(quickPins.filter(item => item.key !== pin.key))) return;
-      renderQuickLog();
-      quickLogStatus.textContent = 'Unpinned ' + pin.name + '.';
-      (quickLogList.querySelector('button') || document.querySelector('#quick-log-title')).focus();
-    });
+    actions.append(again);
+    again.addEventListener('click', () => logQuickItem(pin, pin.portions));
+    if (pin.recent) actions.append(pinButton(pin.name, pin.portions, Boolean(pin.mealName)));
+    else {
+      actions.append(unpin);
+      unpin.addEventListener('click', () => {
+        if (!saveQuickPins(quickPins.filter(item => item.key !== pin.key))) return;
+        renderQuickLog();
+        quickLogStatus.textContent = 'Unpinned ' + pin.name + '.';
+        (quickLogList.querySelector('button') || document.querySelector('#quick-log-title')).focus();
+      });
+    }
 
     const editor = document.createElement('details');
     const summary = document.createElement('summary');
@@ -3065,19 +3112,13 @@ function renderQuickLog() {
         quickLogStatus.textContent = 'Enter a portion greater than zero.';
         return;
       }
-      const updated = { ...pin, portions: edited };
-      if (!saveQuickPins(quickPins.map(item => item.key === pin.key ? updated : item))) return;
-      addPortions(edited);
-      renderQuickLog();
-      quickLogStatus.textContent = 'Logged ' + pin.name + ' with the updated portion.';
-      (quickLogList.querySelector('button') || document.querySelector('#quick-log-title')).focus();
+      logQuickItem(pin, edited);
     });
     editor.append(summary, form);
     card.append(title, amount, actions, editor);
     quickLogList.append(card);
   }
 }
-renderQuickLog();
 
 function updateMealSelection() {
   saveMealForm.hidden = log.length === 0;
@@ -3207,6 +3248,7 @@ function renderLog() {
     knownProtein, goals.protein, 'g', incompleteProtein);
   renderHistoryDates();
   renderRecent();
+  renderQuickLog();
 
   log.forEach((entry, index) => {
     const { prep, weight } = entry;
@@ -3399,13 +3441,15 @@ function addPortions(portions, mealName) {
   const pin = quickPins.find(item => item.key === key);
   if (pin && portions.some((entry, index) => entry.weight !== pin.portions[index].weight)) {
     const updated = { ...pin, portions: portions.map(entry => ({ ...entry })) };
-    if (saveQuickPins(quickPins.map(item => item.key === key ? updated : item))) renderQuickLog();
+    saveQuickPins(quickPins.map(item => item.key === key ? updated : item));
   }
-  const dated = portions.map(entry => ({ ...entry, day: activeDay }));
+  const quickMealId = mealName ? crypto.randomUUID() : undefined;
+  const dated = portions.map(entry => ({ ...entry, day: activeDay, quickMealId, quickMealName: mealName }));
   allEntries = dated.concat(allEntries);
   log = dated.concat(log);
   saveLog();
   renderLog();
+  return dated;
 }
 
 function calorieTotal(portions) {
