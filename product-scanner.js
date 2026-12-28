@@ -1223,7 +1223,7 @@
     busy = saveButton.disabled = true;
     try {
       product.photo = file ? await thumbnail(file) : sourcePhoto;
-      await productRequest('readwrite', store => store.add(product));
+      const id = await productRequest('readwrite', store => store.add(product));
       form.reset();
       selectedPhoto = null;
       backup.hidden = true;
@@ -1241,9 +1241,15 @@
       ocrText.textContent = '';
       status.textContent = '';
       updatePhotoPreview();
-      await renderProducts();
-      savedStatus.textContent = 'Saved ' + product.name + '.';
-      list.querySelector('summary')?.focus();
+      await renderProducts().catch(() => {
+        savedStatus.textContent = 'Product saved. Reload to refresh your saved products.';
+      });
+      const card = list.querySelector('[data-product-id="' + id + '"]');
+      if (card) {
+        savedStatus.textContent = 'Saved ' + product.name + '.';
+        card.open = true;
+        card.querySelector('summary').focus();
+      }
     } catch {
       status.textContent = 'Could not save this product. Check that browser storage is available and try again.';
     } finally {
@@ -1388,7 +1394,7 @@
       const portion = card.querySelector('.product-portion');
       const amount = portion.querySelector('input');
       const logButton = portion.querySelector('.primary');
-      const remove = portion.querySelector('.remove');
+      const remove = card.querySelector('.remove');
       const byWeight = Number.isFinite(product.rate);
       const unit = product.unit === 'mL' ? 'mL' : 'g';
       renderSavedProductInformation(card, product, unit, byWeight);

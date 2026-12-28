@@ -501,7 +501,8 @@ main>header{margin-bottom:12px}
           <button class="primary" disabled>Log serving</button>
           <button class="remove" type="button">Remove recipe</button>
         </div>
-      </form>
+        </form>
+      </details>
     </details>
   </template>
   <details class="panel dashboard-panel" id="history">
@@ -572,6 +573,7 @@ main>header{margin-bottom:12px}
         <button class="secondary" id="scan-missing-label" type="button" hidden>Scan nutrition label from a photo</button>
         <input id="scan-missing-label-file" type="file" accept="image/*" hidden>
         <img id="scan-preview" class="product-photo" alt="Scanned product or label" hidden>
+        <button class="primary" type="submit" formnovalidate hidden>Save product</button>
         <section class="scan-agent" aria-labelledby="scan-agent-heading">
           <h4 id="scan-agent-heading">GramFuel AI</h4>
           <label><span id="scan-agent-unit">Portion (g)</span>
@@ -590,7 +592,6 @@ main>header{margin-bottom:12px}
         <p id="scan-calories"></p>
         <a id="scan-product-source" hidden>Open Food Facts product record</a>
         <p id="scan-online-label-row" hidden><a id="scan-online-label" target="_blank" rel="noopener noreferrer">View the online nutrition label photo</a></p>
-        <button class="primary" type="submit" hidden>Save product</button>
       </section>
       <details id="scan-ocr-details" hidden>
         <summary>Read text from photo</summary>
@@ -627,16 +628,17 @@ main>header{margin-bottom:12px}
           <button class="secondary" type="submit">Save name</button>
         </form>
       </details>
-      <form class="product-portion">
-        <label><span class="product-weight-label"></span>
-          <input type="number" min="0" step="any" inputmode="decimal" required>
-        </label>
-        <p class="product-weight-note" hidden></p>
-        <div class="meal-actions">
+      <details class="product-log-portion">
+        <summary>Log a portion</summary>
+        <form class="product-portion">
+          <label><span class="product-weight-label"></span>
+            <input type="number" min="0" step="any" inputmode="decimal" required>
+          </label>
+          <p class="product-weight-note" hidden></p>
           <button class="primary" disabled>Log portion</button>
-          <button class="remove" type="button">Remove product</button>
-        </div>
-      </form>
+        </form>
+      </details>
+      <button class="remove" type="button">Remove product</button>
     </details>
   </template>
   <footer><details><summary>Nutrition sources</summary><p>Use the preparation that matches the weight you measured. Use the edible weight and match the entry’s trimming details. Weigh eggs without their shells. For plain air-fried potatoes, use the raw entry if weighed before cooking, or the closest baked entry for a cooked weight. Use the packet label for packaged chips. For plain prawns, leave out the shell, head and any tail you do not eat. Add any oil or sauce separately. US cut names can differ from Australian ones. Plain air-fried salmon can use the closest dry-heat entry. Match canned salmon to the weight with or without liquid. The food catalogs come from the <a href="https://fdc.nal.usda.gov/download-datasets/">USDA SR Legacy dataset</a>.
@@ -3725,5 +3727,5 @@ renderSavedMeals();
 renderSavedRecipes();
 void recoverLocalData();
 </script>
-<script src="product-scanner.js?v=saved-nutrition-1"></script>
+<script src="product-scanner.js?v=quick-save-1"></script>
 </html>
