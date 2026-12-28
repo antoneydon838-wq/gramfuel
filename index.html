@@ -140,6 +140,11 @@ footer{margin-top:16px;color:var(--muted)}
 .product-nutrients{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .product-card summary{display:flex;align-items:center;gap:12px}
 .product-card img,.product-photo{width:76px;height:76px;object-fit:cover;border-radius:8px;background:var(--ink)}
+.saved-product-nutrition{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:8px;margin:0 0 16px}
+.saved-product-nutrition div{padding:8px;border:1px solid var(--line);border-radius:8px}
+.saved-product-nutrition dt{font-size:.8rem}
+.saved-product-nutrition dd{margin:2px 0 0;font-weight:800}
+.product-nutrition-basis{margin:12px 0 6px}
 .product-card summary span{min-width:0;overflow-wrap:anywhere}
  .scan-camera-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .scan-camera-toolbar button{display:flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:9px 12px;background:#201c21;color:#f4eef1;border:1px solid #41343d;border-radius:9px;font-weight:700}
@@ -602,13 +607,18 @@ main>header{margin-bottom:12px}
   <template id="saved-product-card">
     <details class="saved-meal product-card">
       <summary><img loading="lazy" alt="" hidden><span></span></summary>
-      <p class="product-rates"></p>
-      <a class="saved-product-source" hidden>Open Food Facts product source</a>
-      <p class="product-facts" hidden></p>
-      <p class="product-serving-facts" hidden></p>
-      <details class="product-label-transcript" hidden>
-        <summary>Text read from label</summary>
-        <pre class="product-ocr-text"></pre>
+      <div class="product-nutrition" aria-live="polite">
+        <p class="product-nutrition-basis"></p>
+        <dl class="saved-product-nutrition"></dl>
+      </div>
+      <details class="saved-product-information" hidden>
+        <summary>Additional information</summary>
+        <dl class="saved-product-details"></dl>
+        <a class="saved-product-source" hidden>Nutrition source</a>
+        <details class="product-label-transcript" hidden>
+          <summary>Text read from label</summary>
+          <pre class="product-ocr-text"></pre>
+        </details>
       </details>
       <details class="product-rename">
         <summary>Rename product</summary>
@@ -621,7 +631,7 @@ main>header{margin-bottom:12px}
         <label><span class="product-weight-label"></span>
           <input type="number" min="0" step="any" inputmode="decimal" required>
         </label>
-        <p class="product-estimate" role="status"></p>
+        <p class="product-weight-note" hidden></p>
         <div class="meal-actions">
           <button class="primary" disabled>Log portion</button>
           <button class="remove" type="button">Remove product</button>
@@ -3715,5 +3725,5 @@ renderSavedMeals();
 renderSavedRecipes();
 void recoverLocalData();
 </script>
-<script src="product-scanner.js?v=barcode-accuracy-1"></script>
+<script src="product-scanner.js?v=saved-nutrition-1"></script>
 </html>

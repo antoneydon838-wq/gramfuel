@@ -1252,15 +1252,19 @@
     }
   });
 
-  function nutritionFacts(product, amount, serving = false) {
-    const facts = serving ? product.servingFacts : null;
-    const fields = [
-      { label: 'protein', unit: 'g', value: facts ? facts.protein : product.proteinPer100 },
-      { label: 'fat', unit: 'g', value: facts ? facts.fat : product.fatPer100 },
-      ...extraNutrients.map(({ key, label, unit }) => ({ label, unit, value: facts ? facts.extra?.[key] : product.extra?.[key] }))
+  function savedNutrition(product, amount) {
+    const byWeight = Number.isFinite(product.rate);
+    const serving = byWeight ? null : product.servingFacts;
+    const scale = byWeight ? amount / 100 : product.servingSize > 0 ? product.servingSize / 100 : NaN;
+    const scaled = value => Number.isFinite(value) ? value * scale : NaN;
+    const nutrients = [
+      ['Calories', 'kcal', byWeight ? product.rate * scale : product.kcalServing],
+      ['Protein', 'g', serving ? serving.protein : scaled(product.proteinPer100)],
+      ['Carbs', 'g', serving ? serving.extra?.carbs : scaled(product.extra?.carbs)],
+      ['Sugars', 'g', serving ? serving.extra?.sugars : scaled(product.extra?.sugars)],
+      ['Fat', 'g', serving ? serving.fat : scaled(product.fatPer100)]
     ];
-    return fields.filter(({ value }) => Number.isFinite(value))
-      .map(({ label, unit, value }) => format.format(value * (facts ? 1 : amount / 100)) + ' ' + unit + ' ' + label);
+    return nutrients.filter(([, , value]) => Number.isFinite(value));
   }
 
   const mealProductForm = byId('meal-prep-product-form');
@@ -1320,6 +1324,44 @@
     mealProductAmount.focus();
   });
 
+  function renderSavedProductInformation(card, product, unit, byWeight) {
+    const details = card.querySelector('.saved-product-information');
+    const list = details.querySelector('.saved-product-details');
+    const serving = product.servingFacts;
+    const summary = [];
+    if (product.packGrams > 0) summary.push(['Pack weight', format.format(product.packGrams) + ' g']);
+    if (product.servingSize > 0) summary.push(['Serving size', format.format(product.servingSize) + ' ' + unit]);
+    if (byWeight) {
+      const calories = product.kcalServing ?? (product.servingSize > 0 ? product.rate * product.servingSize / 100 : null);
+      if (Number.isFinite(calories)) summary.push(['Calories per serving', format.format(Math.round(calories)) + ' kcal']);
+    }
+    if (product.barcode) summary.push(['Barcode', product.barcode]);
+    for (const { key, label, unit: measure } of extraNutrients) {
+      if (key === 'carbs' || key === 'sugars') continue;
+      const per100 = product.extra?.[key];
+      const perServing = serving?.extra?.[key] ?? (product.servingSize > 0 && Number.isFinite(per100)
+        ? per100 * product.servingSize / 100 : null);
+      const values = [];
+      if (Number.isFinite(per100)) values.push(format.format(per100) + ' ' + measure + ' per 100 ' + unit);
+      if (Number.isFinite(perServing)) values.push(format.format(perServing) + ' ' + measure + ' per serving');
+      if (values.length) summary.push([label[0].toUpperCase() + label.slice(1), values.join(' · ')]);
+    }
+    for (const [label, value] of summary) {
+      const term = document.createElement('dt');
+      const definition = document.createElement('dd');
+      term.textContent = label;
+      definition.textContent = value;
+      list.append(term, definition);
+    }
+    list.hidden = summary.length === 0;
+    const transcript = details.querySelector('.product-label-transcript');
+    if (product.transcript) {
+      transcript.hidden = false;
+      transcript.querySelector('pre').textContent = product.transcript;
+    }
+    details.hidden = list.hidden && transcript.hidden && details.querySelector('.saved-product-source').hidden;
+  }
+
   async function renderProducts() {
     const products = await productRequest('readonly', store => store.getAll());
     renderMealProducts(products);
@@ -1341,46 +1383,44 @@
         image.hidden = false;
       }
       summary.querySelector('span').textContent = [product.name, product.brand].filter(Boolean).join(' · ');
-      const declaredServing = product.kcalServing ?? (product.servingSize ? product.rate * product.servingSize / 100 : null);
-      const lines = [];
-      if (Number.isFinite(product.rate)) lines.push(format.format(Math.round(product.rate)) + ' kcal per 100 ' + product.unit);
-      if (declaredServing !== null) {
-        const size = product.servingSize ? ' (' + format.format(product.servingSize) + ' ' + product.unit + ')' : '';
-        lines.push(format.format(Math.round(declaredServing)) + ' kcal per serving' + size);
-      }
-      card.querySelector('.product-rates').textContent = lines.join(' · ');
-      const facts = card.querySelector('.product-facts');
-      const perHundred = nutritionFacts(product, 100);
-      facts.hidden = !perHundred.length;
-      if (perHundred.length) facts.textContent = 'Per 100 ' + product.unit + ' · ' + perHundred.join(' · ');
-      const servingFacts = product.servingFacts || product.servingSize
-        ? nutritionFacts(product, product.servingSize, true) : [];
-      const servingFactsRow = card.querySelector('.product-serving-facts');
-      servingFactsRow.hidden = !servingFacts.length;
-      if (servingFacts.length) servingFactsRow.textContent = 'Per serving · ' + servingFacts.join(' · ');
-      const transcript = card.querySelector('.product-label-transcript');
-      if (product.transcript) {
-        transcript.hidden = false;
-        transcript.querySelector('pre').textContent = product.transcript;
-      }
+      const basis = card.querySelector('.product-nutrition-basis');
+      const nutrition = card.querySelector('.saved-product-nutrition');
       const portion = card.querySelector('.product-portion');
       const amount = portion.querySelector('input');
-      const estimate = portion.querySelector('.product-estimate');
       const logButton = portion.querySelector('.primary');
       const remove = portion.querySelector('.remove');
-      if (!Number.isFinite(product.rate)) {
+      const byWeight = Number.isFinite(product.rate);
+      const unit = product.unit === 'mL' ? 'mL' : 'g';
+      renderSavedProductInformation(card, product, unit, byWeight);
+      if (!byWeight) {
         amount.disabled = true;
-        estimate.textContent = 'This label gives calories per serving. A serving weight or volume is needed to log by weight or volume.';
+        const note = portion.querySelector('.product-weight-note');
+        note.hidden = false;
+        note.textContent = 'A serving weight or volume is needed to log a measured portion.';
       }
-      portion.querySelector('.product-weight-label').textContent = product.unit === 'mL' ? 'Volume (mL)' : 'Weight (g)';
+      portion.querySelector('.product-weight-label').textContent = unit === 'mL' ? 'Volume (mL)' : 'Weight (g)';
       function preview() {
         const entry = { prep: 'label', name: product.name, weight: amount.valueAsNumber,
           rate: product.rate, unit: product.unit, proteinPer100: product.proteinPer100, fatPer100: product.fatPer100 };
-        const valid = Number.isFinite(product.rate) && validLogEntry(entry);
-        estimate.textContent = valid ? [calorieTotal([entry]), ...nutritionFacts(product, entry.weight)].join(' · ') : '';
+        const valid = byWeight && validLogEntry(entry);
+        const quantity = valid ? entry.weight : 100;
+        const servingSize = product.servingSize ? ' (' + format.format(product.servingSize) + ' ' + unit + ')' : '';
+        basis.textContent = byWeight
+          ? (valid ? 'For ' : 'Per ') + format.format(quantity) + ' ' + unit
+          : 'Per serving' + servingSize;
+        nutrition.replaceChildren(...savedNutrition(product, quantity).map(([label, measure, value]) => {
+          const item = document.createElement('div');
+          const term = document.createElement('dt');
+          const definition = document.createElement('dd');
+          term.textContent = label;
+          definition.textContent = format.format(measure === 'kcal' ? Math.round(value) : value) + ' ' + measure;
+          item.append(term, definition);
+          return item;
+        }));
         logButton.disabled = !valid;
         return valid ? entry : null;
       }
+      preview();
       amount.addEventListener('input', preview);
       portion.addEventListener('submit', event => {
         event.preventDefault();
