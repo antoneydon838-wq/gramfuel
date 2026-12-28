@@ -1268,7 +1268,8 @@
       ['Protein', 'g', serving ? serving.protein : scaled(product.proteinPer100)],
       ['Carbs', 'g', serving ? serving.extra?.carbs : scaled(product.extra?.carbs)],
       ['Sugars', 'g', serving ? serving.extra?.sugars : scaled(product.extra?.sugars)],
-      ['Fat', 'g', serving ? serving.fat : scaled(product.fatPer100)]
+      ['Fat', 'g', serving ? serving.fat : scaled(product.fatPer100)],
+      ['Fibre', 'g', serving ? serving.extra?.fibre : scaled(product.extra?.fibre)]
     ];
     return nutrients.filter(([, , value]) => Number.isFinite(value));
   }
@@ -1343,7 +1344,7 @@
     }
     if (product.barcode) summary.push(['Barcode', product.barcode]);
     for (const { key, label, unit: measure } of extraNutrients) {
-      if (key === 'carbs' || key === 'sugars') continue;
+      if (key === 'carbs' || key === 'sugars' || key === 'fibre') continue;
       const per100 = product.extra?.[key];
       const perServing = serving?.extra?.[key] ?? (product.servingSize > 0 && Number.isFinite(per100)
         ? per100 * product.servingSize / 100 : null);
