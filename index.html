@@ -459,7 +459,7 @@ main>header{margin-bottom:12px}
       </div>
       <p id="meal-prep-product-status" role="status"></p>
     </form>
-    <p>You can also add ingredients from Food Scale. Enter the finished batch weight to calculate individual servings.</p>
+    <p>You can also add ingredients from Food Scale. Weigh the finished food without the pot or container. Portion estimates assume the ingredients are evenly mixed.</p>
     <p id="recipe-status" role="status"></p>
     <ul id="recipe-ingredients" aria-label="Recipe ingredients"></ul>
     <section class="scan-agent" aria-labelledby="meal-prep-total-title">
@@ -474,11 +474,15 @@ main>header{margin-bottom:12px}
       <input id="recipe-name" type="search" maxlength="100" placeholder="e.g. Chicken and rice">
       <label for="batch-weight">Finished batch weight (g)</label>
       <input id="batch-weight" type="number" min="0" step="any" inputmode="decimal" required>
+      <label for="batch-containers">Number of equal containers (optional)</label>
+      <input id="batch-containers" type="number" min="1" step="1" inputmode="numeric" aria-describedby="batch-container-estimate">
+      <p id="batch-container-estimate" role="status"></p>
+      <button class="secondary" id="use-container-weight" type="button" hidden>Use this as serving weight</button>
       <label for="serving-weight">Serving weight (g)</label>
       <input id="serving-weight" type="number" min="0" step="any" inputmode="decimal" required>
       <p id="recipe-estimate" role="status"></p>
       <div class="meal-actions">
-        <button class="primary" id="recipe-add" disabled>Add recipe serving to log</button>
+        <button class="primary" id="recipe-add" formnovalidate disabled>Add recipe serving to log</button>
         <button class="secondary" id="recipe-save" type="button" disabled>Save batch</button>
       </div>
     </form>
@@ -3416,6 +3420,9 @@ const recipeForm = document.querySelector('#recipe-form');
 const recipeName = document.querySelector('#recipe-name');
 const batchWeight = document.querySelector('#batch-weight');
 const servingWeight = document.querySelector('#serving-weight');
+const batchContainers = document.querySelector('#batch-containers');
+const containerEstimate = document.querySelector('#batch-container-estimate');
+const useContainerWeight = document.querySelector('#use-container-weight');
 const recipeList = document.querySelector('#recipe-ingredients');
 const mealPrepKcal = document.querySelector('#meal-prep-kcal');
 const mealPrepProtein = document.querySelector('#meal-prep-protein');
@@ -3535,16 +3542,31 @@ function servingFromBatch(batch, weight) {
   return validLogEntry(serving) ? serving : null;
 }
 
+function equalContainerServing(batch, count) {
+  if (!Number.isSafeInteger(count) || count < 1) return null;
+  return servingFromBatch(batch, batch.weight / count);
+}
+
 function updateRecipe() {
   const batch = getRecipeBatch();
   const valid = validLogEntry(batch) && batch.rate <= 900 && !(batch.proteinPer100 > 100);
   recipeSave.disabled = !valid;
   recipeAdd.disabled = true;
   recipeEstimate.textContent = '';
+  containerEstimate.textContent = '';
+  useContainerWeight.hidden = true;
   if (!batch) return null;
   if (!valid) {
     recipeEstimate.textContent = 'Check the finished batch weight and ingredient amounts.';
     return null;
+  }
+  const container = equalContainerServing(batch, batchContainers.valueAsNumber);
+  if (container) {
+    const figures = [format.format(container.weight) + ' g', calorieTotal([container]), portionProtein(container)];
+    containerEstimate.textContent = 'Per container · ' + figures.filter(Boolean).join(' · ');
+    useContainerWeight.hidden = false;
+  } else if (batchContainers.value || batchContainers.validity.badInput) {
+    containerEstimate.textContent = 'Enter a positive whole number of containers.';
   }
   const weight = servingWeight.valueAsNumber;
   if (weight > batch.weight) {
@@ -3641,6 +3663,14 @@ addIngredient.addEventListener('click', () => {
 });
 labelIngredient.addEventListener('click', () => addRecipeIngredient(labelEntry()));
 recipeForm.addEventListener('input', updateRecipe);
+useContainerWeight.addEventListener('click', () => {
+  const batch = getRecipeBatch();
+  const container = batch && equalContainerServing(batch, batchContainers.valueAsNumber);
+  if (!container) return;
+  servingWeight.value = container.weight;
+  updateRecipe();
+  servingWeight.focus();
+});
 recipeForm.addEventListener('submit', event => {
   event.preventDefault();
   const entry = updateRecipe();
