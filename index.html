@@ -1151,6 +1151,44 @@ for (const [key, name, preparation, kcal, grams, source, terms, protein] of nood
     labelEnergy: kcal + ' kcal per ' + grams + ' g', category: 'grains', proteinPer100: protein * 100 / grams };
 }
 
+const culturedDairyProducts = [
+  ['bulla-original', 'Bulla Original Cottage Cheese, 200 g', 'Australia · Low fat', 344, 12, 'https://www.coles.com.au/product/bulla-dairy-low-fat-cottage-cheese-original-200g-393989'],
+  ['coles-creamed', 'Coles Low Fat Creamed Cottage Cheese, 500 g', 'Australia', 362, 11.9, 'https://www.coles.com.au/product/coles-low-fat-creamed-cottage-cheese-500g-9488552'],
+  ['brancourts-classic-500', 'Brancourts Classic Cottage Cheese, 500 g', 'Australia · Classic', 446, 11.7, 'https://brancourts.com/our-products/'],
+  ['brancourts-classic-250', 'Brancourts Classic Cottage Cheese, 250 g', 'Australia · Classic', 436, 10.5, 'https://www.coles.com.au/product/brancourts-classic-cottage-cheese-250g-3271922'],
+  ['brancourts-protein', 'Brancourts Protein+ Cottage Cheese, 225 g', 'Australia', 430, 13.5, 'https://brancourts.com/our-products/'],
+  ['brancourts-lactose-free', 'Brancourts Lactose Free Cottage Cheese, 225 g', 'Australia · Manufacturer label', 460, 11.9, 'https://brancourts.com/our-products/'],
+  ['brancourts-low-fat', 'Brancourts Low Fat Cottage Cheese', 'Australia', 362, 11.9, 'https://brancourts.com/our-products/'],
+  ['babushka-vanilla', 'Babushka High Protein Vanilla Kefir, 500 g', 'Australia', 351, 8.2, 'https://www.coles.com.au/product/babushka-high-protein-vanilla-kefir-500g-1079505'],
+  ['babushka-natural', 'Babushka Organic Natural Kefir Yoghurt, 750 g', 'Australia', 232, 3, 'https://www.coles.com.au/product/babushka%27s-probiotic-kefir-yoghurt-organic-natural-750g-5658209'],
+  ['chobani-vanilla', 'Chobani High Protein Greek Yoghurt Vanilla, 160 g', 'Australia · Lactose free', 243, 9.6, 'https://www.chobani.com.au/our-products/high-protein/pots/vanilla/'],
+  ['chobani-strawberry', 'Chobani High Protein Greek Yoghurt Strawberry, 160 g', 'Australia · Lactose free', 243, 9.7, 'https://www.chobani.com.au/our-products/high-protein/pots/strawberry/'],
+  ['chobani-blueberry', 'Chobani High Protein Greek Yoghurt Blueberry, 160 g', 'Australia · Lactose free', 244, 9.7, 'https://www.chobani.com.au/our-products/high-protein/pots/blueberry/'],
+  ['chobani-passionfruit', 'Chobani High Protein Greek Yoghurt Passion Fruit, 160 g', 'Australia · Lactose free', 244, 9.7, 'https://www.chobani.com.au/our-products/high-protein/pots/passion-fruit/']
+];
+for (const [key, name, preparation, energy, proteinPer100, source] of culturedDairyProducts) {
+  foods['cultured-dairy-' + key] = { name, preparation, rate: energy / 4.184, proteinPer100,
+    source, labelEnergy: energy + ' kJ per 100 g', category: 'dairy' };
+}
+
+const internationalCulturedDairy = [
+  ['arla-natural', 'Arla Skyr Natural', 'UK label', 61, 10, 100, 'https://www.arlafoods.co.uk/brands/arla-skyr/natural-450g/'],
+  ['arla-strawberry', 'Arla Skyr Strawberry', 'UK label', 70, 8.8, 100, 'https://www.arlafoods.co.uk/brands/arla-skyr/strawberry-450g/'],
+  ['arla-vanilla', 'Arla Skyr Vanilla', 'UK label', 72, 8.6, 100, 'https://www.arlafoods.co.uk/brands/arla-skyr/vanilla-450g/'],
+  ['grahams-quark', 'Graham’s Natural Quark', 'UK label', 65, 12.2, 100, 'https://www.tesco.com/shop/en-GB/products/293597985'],
+  ['creamfields-low-fat', 'Creamfields Low Fat Cottage Cheese', 'UK label', 56, 8.9, 100, 'https://www.tesco.com/shop/en-GB/products/300543993'],
+  ['good-culture-2', 'Good Culture Cottage Cheese 2% Milkfat', 'US label', 90, 14, 110, 'https://goodculture.com/product/simply-cottage-cheese-24-oz-lowfat-classic/'],
+  ['good-culture-4', 'Good Culture Cottage Cheese 4% Milkfat', 'US label', 100, 14, 110, 'https://goodculture.com/product/simply-cottage-cheese-16-oz-whole-milk-classic/'],
+  ['siggis-plain-nonfat', 'Siggi’s Plain Nonfat Skyr', 'US label', 90, 16, 150, 'https://siggis.com/product/plain-nonfat/'],
+  ['siggis-plain-whole', 'Siggi’s Plain Whole Milk Skyr', 'US label', 170, 18, 170, 'https://siggis.com/product/plain-whole-milk-24oz/'],
+  ['siggis-strawberry', 'Siggi’s Strawberry Nonfat Skyr', 'US label', 110, 15, 150, 'https://siggis.com/product/strawberry-nonfat/'],
+  ['icelandic-provisions-plain', 'Icelandic Provisions Plain Skyr', 'US label', 120, 17, 150, 'https://www.icelandicprovisions.com/skyr-product/plain-skyr/']
+];
+for (const [key, name, preparation, kcal, protein, grams, source] of internationalCulturedDairy) {
+  foods['cultured-dairy-' + key] = { name, preparation, rate: kcal * 100 / grams,
+    proteinPer100: protein * 100 / grams, source, labelEnergy: kcal + ' kcal per ' + grams + ' g', category: 'dairy' };
+}
+
 const cheeseProducts = [
   ["woolworths-tasty-block","Woolworths Tasty Cheese Block, 500 g","Cheddar · Block",1650,"kJ","https://www.woolworths.com.au/shop/productdetails/310237"],
   ["bega-tasty-block","Bega Tasty Cheese Block, 500 g","Cheddar · Block",1720,"kJ","https://www.woolworths.com.au/shop/productdetails/40471/bega-tasty-cheese-block-cheese"],
