@@ -2837,6 +2837,42 @@ const goalKcal = document.querySelector('#goal-kcal');
 const goalProtein = document.querySelector('#goal-protein');
 let meals = [];
 let selectedPrep = null;
+let selectedScan = null;
+let savedScanFoods = [];
+
+function updateSavedScanFoods(products) {
+  savedScanFoods = products.filter(product => Number.isFinite(product.rate) && product.rate >= 0)
+    .map(product => {
+      const title = [product.name, product.brand].filter(Boolean).join(' · ');
+      const unit = product.unit === 'mL' ? 'mL' : 'g';
+      return {
+        prep: 'label',
+        food: { ...product, name: title, unit, preparation: 'Saved scan', sourceLabel: 'View nutrition source' },
+        display: { title, details: 'Saved scan' },
+        tokens: normalizeSearch(title + ' ' + (product.barcode || '')).split(/\s+/),
+        withSkin: /\b(meat and skin|skin on|with skin)\b/.test(normalizeSearch(title)),
+        savedScan: true
+      };
+    });
+  if (selectedScan) {
+    const updated = savedScanFoods.find(item => item.food.id === selectedScan.id);
+    if (updated) {
+      selectedScan = updated.food;
+      search.value = selectedName.textContent = updated.display.title;
+      selectedOriginal.textContent = updated.display.title;
+      updateEstimate();
+      return;
+    }
+  }
+  if ((selectedScan || !selectedPrep) && search.value.trim()) updateSearch();
+}
+
+function scalePortion() {
+  const weight = grams.valueAsNumber;
+  if (!selectedScan) return { prep: selectedPrep, weight };
+  const { name, rate, unit, proteinPer100, fatPer100 } = selectedScan;
+  return { prep: 'label', weight, name, rate, unit, proteinPer100, fatPer100 };
+}
 
 try {
   const saved = JSON.parse(localStorage.getItem(storageKey));
@@ -2938,17 +2974,17 @@ function updateEstimate() {
     add.disabled = addIngredient.disabled = true;
     return;
   }
-  const prep = selectedPrep;
-  const weight = grams.valueAsNumber;
-  const valid = grams.validity.valid && Number.isFinite(weight) && weight > 0
-    && Number.isFinite(calories({ prep, weight }));
-  result.textContent = valid ? format.format(Math.round(calories({ prep, weight }))) + ' kcal' : '—';
-  const protein = valid ? proteinAmount({ prep, weight }) : null;
+  const entry = scalePortion();
+  const valid = grams.validity.valid && validLogEntry(entry);
+  result.textContent = valid ? format.format(Math.round(calories(entry))) + ' kcal' : '—';
+  const protein = valid ? proteinAmount(entry) : null;
   portionProteinResult.textContent = protein === null ? '' : proteinText(protein);
-  const food = foods[prep];
-  foodSource.href = food.source || 'https://fdc.nal.usda.gov/food-details/' + food.id + '/nutrients';
-  foodSource.textContent = food.source ? (food.sourceLabel || 'View nutrition label') : 'View USDA entry';
-  foodSource.hidden = false;
+  const food = selectedScan || foods[selectedPrep];
+  foodSource.hidden = Boolean(selectedScan && !food.source);
+  if (!foodSource.hidden) {
+    foodSource.href = food.source || 'https://fdc.nal.usda.gov/food-details/' + food.id + '/nutrients';
+    foodSource.textContent = food.source ? (food.sourceLabel || 'View nutrition label') : 'View USDA entry';
+  }
   const unit = food.unit || 'g';
   rate.textContent = format.format(food.rate) + ' kcal per 100 ' + unit + ' · ' + (food.rate / 100).toFixed(2) + ' kcal/' + unit;
   add.disabled = addIngredient.disabled = !valid;
@@ -3307,13 +3343,14 @@ function renderLog() {
   entries.append(rows);
 }
 
-function selectFood({ prep, food, display }) {
+function selectFood({ prep, food, display, savedScan }) {
   selectedPrep = prep;
+  selectedScan = savedScan ? food : null;
   recent.hidden = true;
   search.value = display.title;
   selectedName.textContent = display.title;
   selectedDescription.textContent = display.details;
-  selectedSource.querySelector('summary').textContent = food.sourceLabel === 'View nutrition reference' ? 'Nutrition reference details' : food.source ? 'Nutrition label details' : 'Full USDA description';
+  selectedSource.querySelector('summary').textContent = savedScan ? 'Saved product details' : food.sourceLabel === 'View nutrition reference' ? 'Nutrition reference details' : food.source ? 'Nutrition label details' : 'Full USDA description';
   selectedOriginal.textContent = [food.name, food.preparation, food.labelEnergy].filter(Boolean).join(' · ');
   selectedSource.open = false;
   selectedFood.hidden = false;
@@ -3353,6 +3390,7 @@ function renderRecent() {
 
 function updateSearch() {
   selectedPrep = null;
+  selectedScan = null;
   selectedFood.hidden = true;
   grams.disabled = true;
   portionLabel.textContent = 'Weight in grams';
@@ -3367,10 +3405,10 @@ function updateSearch() {
   const words = query.split(/\s+/);
   const plainPotato = words.some(word => /^potatoes?$/.test(word)) && !words.includes('sweet') && !words.includes('kumara');
   const requiresSkin = /\b(skin on|with skin)\b/.test(query);
-  const results = searchableFoods.filter(({ food, tokens, withSkin }) =>
+  const results = [...savedScanFoods, ...searchableFoods].filter(({ food, tokens, withSkin, savedScan }) =>
     (!requiresSkin || withSkin)
     && words.every(word => tokens.some(token => token.startsWith(word)))
-    && (!plainPotato || !food.name.startsWith('Sweet potato,'))
+    && (savedScan || !plainPotato || !food.name.startsWith('Sweet potato,'))
   );
   if (words.includes('whole') && words.includes('turkey')) {
     const wholeBird = ({ food }) => /^Turkey, whole, meat (and skin|only),/.test(food.name);
@@ -3378,7 +3416,8 @@ function updateSearch() {
   }
   const limit = 25;
   const resultRows = document.createDocumentFragment();
-  for (const { prep, food, display } of results.slice(0, limit)) {
+  for (const match of results.slice(0, limit)) {
+    const { food, display } = match;
 
     const item = document.createElement('li');
     const choice = document.createElement('button');
@@ -3399,7 +3438,7 @@ function updateSearch() {
       choice.append(detail);
     }
     choice.title = food.name;
-    choice.addEventListener('click', () => selectFood({ prep, food, display }));
+    choice.addEventListener('click', () => selectFood(match));
     item.append(choice);
     resultRows.append(item);
   }
@@ -3427,7 +3466,7 @@ form.addEventListener('submit', event => {
   event.preventDefault();
   updateEstimate();
   if (add.disabled) return;
-  addPortion({ prep: selectedPrep, weight: grams.valueAsNumber });
+  addPortion(scalePortion());
   grams.value = '';
   updateEstimate();
   grams.focus();
@@ -3793,7 +3832,7 @@ recipeSave.addEventListener('click', () => {
 
 addIngredient.addEventListener('click', () => {
   if (addIngredient.disabled) return;
-  addRecipeIngredient({ prep: selectedPrep, weight: grams.valueAsNumber });
+  addRecipeIngredient(scalePortion());
   grams.value = '';
   updateEstimate();
   search.focus();
@@ -3894,5 +3933,5 @@ renderSavedMeals();
 renderSavedRecipes();
 void recoverLocalData();
 </script>
-<script src="product-scanner.js?v=saved-fibre-1"></script>
+<script src="product-scanner.js?v=saved-scale-search-1"></script>
 </html>

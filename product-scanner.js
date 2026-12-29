@@ -1301,6 +1301,7 @@
   }
 
   function renderMealProducts(products) {
+    if (typeof updateSavedScanFoods === 'function') updateSavedScanFoods(products);
     if (!mealProductSelect) return;
     const selected = mealProductSelect.value;
     mealProducts = products.filter(product => Number.isFinite(product.rate) || Number.isFinite(product.kcalServing));
