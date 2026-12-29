@@ -1502,5 +1502,150 @@
     }
   }
   renderProducts().catch(() => { savedStatus.textContent = 'Saved products are unavailable in this browser.'; });
+
+  const backupPanel = byId('data-backup');
+  if (backupPanel) {
+    const download = byId('backup-download');
+    const file = byId('backup-file');
+    const restore = byId('backup-restore');
+    const feedback = byId('backup-status');
+    const displayKeys = ['gramfuel-display-hide-recent', 'gramfuel-display-hide-totals'];
+    const keys = [...recoveryKeys, ...displayKeys];
+    const defaultValue = key => key === goalsKey ? {} : displayKeys.includes(key) ? '0' : [];
+    let pending = null;
+
+    function setBackupBusy(busy) {
+      download.disabled = file.disabled = restore.disabled = busy;
+    }
+
+    function checkedBackup(data) {
+      const validPortions = portions => Array.isArray(portions) && portions.length > 0 && portions.every(validLogEntry);
+      const validNamedItem = item => typeof item?.name === 'string' && item.name.trim() && validPortions(item.portions);
+      if (data?.format !== 'gramfuel-backup' || data.version !== 1 || !data.settings || !Array.isArray(data.products)) {
+        throw new Error('Invalid backup');
+      }
+      const values = data.settings;
+      if (!Array.isArray(values[storageKey]) || !values[storageKey].every(validLogEntry)
+        || !Array.isArray(values[mealStorageKey]) || !values[mealStorageKey].every(validNamedItem)
+        || !Array.isArray(values[savedRecipesKey]) || !values[savedRecipesKey].every(item => item?.prep === 'recipe' && validLogEntry(item))
+        || !Array.isArray(values[quickLogKey]) || !values[quickLogKey].every(item => validNamedItem(item) && typeof item.key === 'string')
+        || !values[goalsKey] || typeof values[goalsKey] !== 'object' || Array.isArray(values[goalsKey])
+        || !['kcal', 'protein'].every(key => values[goalsKey][key] == null || (Number.isSafeInteger(values[goalsKey][key]) && values[goalsKey][key] > 0))
+        || !displayKeys.every(key => ['0', '1'].includes(values[key]))) {
+        throw new Error('Invalid backup settings');
+      }
+      const ids = new Set();
+      const products = data.products.map(product => {
+        const hasRate = Number.isFinite(product?.rate) && product.rate >= 0;
+        const hasServing = Number.isFinite(product?.kcalServing) && product.kcalServing >= 0;
+        if (!Number.isSafeInteger(product?.id) || product.id < 1 || ids.has(product.id)
+          || typeof product.name !== 'string' || !product.name.trim() || (!hasRate && !hasServing)
+          || !['g', 'mL'].includes(product.unit)) throw new Error('Invalid saved product');
+        ids.add(product.id);
+        const source = typeof product.source === 'string'
+          && (product.source === 'https://www.nutella.com/au/en/products/spread/nutella'
+            || /^https:\/\/world\.openfoodfacts\.org\/product\/\d+$/.test(product.source)) ? product.source : null;
+        const photo = typeof product.photo === 'string' && /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(product.photo)
+          ? product.photo : trustedProductPhoto(product.photo);
+        return { ...product, source, photo };
+      });
+      return { values, products };
+    }
+
+    download.addEventListener('click', async () => {
+      setBackupBusy(true);
+      try {
+        const products = await productRequest('readonly', store => store.getAll());
+        const settings = Object.fromEntries(keys.map(key => {
+          const value = localStorage.getItem(key);
+          return [key, value === null ? defaultValue(key) : displayKeys.includes(key) ? value : JSON.parse(value)];
+        }));
+        const payload = { format: 'gramfuel-backup', version: 1, settings, products };
+        checkedBackup(payload);
+        const url = URL.createObjectURL(new Blob([JSON.stringify(payload)], { type: 'application/json' }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'gramfuel-backup-' + localDay() + '.json';
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+        feedback.textContent = 'Backup downloaded.';
+      } catch {
+        feedback.textContent = 'Could not download a complete backup. Check that browser storage is available.';
+      } finally {
+        setBackupBusy(false);
+      }
+    });
+
+    file.addEventListener('change', async () => {
+      pending = null;
+      restore.hidden = true;
+      feedback.textContent = '';
+      const selected = file.files[0];
+      if (!selected) return;
+      setBackupBusy(true);
+      try {
+        pending = checkedBackup(JSON.parse(await selected.text()));
+        feedback.textContent = 'Backup ready: ' + pending.values[storageKey].length + ' log entries, '
+          + pending.values[mealStorageKey].length + ' saved meals, ' + pending.values[savedRecipesKey].length + ' recipes, '
+          + pending.values[quickLogKey].length + ' Quick Log items and ' + pending.products.length
+          + ' scanned products. Restoring replaces the data on this device, including goals and display settings.';
+        restore.hidden = false;
+      } catch {
+        feedback.textContent = 'This file is invalid or uses an unsupported GramFuel backup version.';
+      } finally {
+        setBackupBusy(false);
+      }
+    });
+
+    restore.addEventListener('click', async () => {
+      if (!pending) return;
+      setBackupBusy(true);
+      let previous;
+      try {
+        await database;
+        previous = keys.map(key => [key, localStorage.getItem(key)]);
+        for (const key of keys) {
+          localStorage.setItem(key, displayKeys.includes(key) ? pending.values[key] : JSON.stringify(pending.values[key]));
+        }
+        await productRequest('readwrite', store => {
+          const request = store.clear();
+          for (const product of pending.products) store.put(product);
+          return request;
+        });
+      } catch {
+        if (previous) {
+          for (const [key, value] of previous) {
+            try {
+              if (value === null) localStorage.removeItem(key);
+              else localStorage.setItem(key, value);
+            } catch {
+              // Continue restoring the other local settings.
+            }
+          }
+        }
+        feedback.textContent = 'Restore could not finish. Your backup file is still available.';
+        setBackupBusy(false);
+        return;
+      }
+      try {
+        sessionStorage.setItem('gramfuel-backup-restored', '1');
+      } catch {
+        // Restore completed even if the confirmation cannot survive reload.
+      }
+      location.reload();
+    });
+
+    try {
+      if (sessionStorage.getItem('gramfuel-backup-restored')) {
+        sessionStorage.removeItem('gramfuel-backup-restored');
+        backupPanel.open = true;
+        feedback.textContent = 'Backup restored.';
+      }
+    } catch {
+      // Backup confirmation is optional when session storage is blocked.
+    }
+  }
 })();
 
