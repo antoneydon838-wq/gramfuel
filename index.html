@@ -317,6 +317,14 @@ main>header{margin-bottom:12px;padding-bottom:9px;border-bottom:1px solid var(--
 .quick-log-card p{margin:6px 0;color:var(--muted);font-size:.85rem}
 .quick-log-card button,.quick-log-card summary{min-height:36px}
 .quick-log-card details{margin-top:8px}
+.quick-log-row{padding:0 10px}
+.quick-log-row>summary{cursor:pointer;padding:8px 0;align-content:center;overflow-wrap:anywhere}
+.quick-log-row-title{font-weight:750}
+.quick-log-row-energy{margin-inline-start:8px;color:var(--muted);font-size:.8rem;white-space:nowrap}
+.quick-log-row[open]{padding-bottom:10px}
+#quick-log-recents{margin-top:10px}
+#quick-log-recents>summary{cursor:pointer;padding:8px 0}
+#quick-log-list{grid-template-columns:1fr}
 .quick-log-card form label{display:block;margin:8px 0}
 .scale-builder{margin-top:15px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--ink)}
 .scale-builder summary{cursor:pointer;font-weight:800;color:#ff9da5}
@@ -421,9 +429,9 @@ button,summary,.dashboard-links>a,.food-log-shortcut{touch-action:manipulation}
           <ul id="scale-builder-items" aria-label="Meal ingredients"></ul>
           <p id="scale-builder-total" aria-live="polite"></p>
           <form id="scale-builder-save">
-            <label for="scale-builder-name">Meal name (optional)</label>
+            <label for="scale-builder-name">Dish name (optional)</label>
             <input id="scale-builder-name" type="text" maxlength="100" placeholder="e.g. Chicken and rice bowl">
-            <button type="submit" class="secondary" disabled>Save meal to Quick Log</button>
+            <button type="submit" class="secondary" disabled>Save dish to Quick Log</button>
           </form>
         </details>
         <details class="label-calculator">
@@ -460,6 +468,10 @@ button,summary,.dashboard-links>a,.food-log-shortcut{touch-action:manipulation}
         <h2 id="quick-log-title" tabindex="-1">Quick Log</h2>
         <p id="quick-log-empty">Log a food or meal to see it here again.</p>
         <div id="quick-log-list" class="quick-log-grid"></div>
+        <details id="quick-log-recents" hidden>
+          <summary>Recent foods and meals</summary>
+          <div id="quick-log-recent-list" class="quick-log-grid"></div>
+        </details>
         <p id="quick-log-status" role="status"></p>
         <button id="quick-log-undo" class="secondary" type="button" hidden>Undo last Quick Log</button>
         <section class="quick-recipes" aria-labelledby="quick-recipes-title">
@@ -3070,6 +3082,8 @@ function portionName(entry) {
 
 const quickLogKey = 'gramfuel-quick-log-v1';
 const quickLogList = document.querySelector('#quick-log-list');
+const quickLogRecents = document.querySelector('#quick-log-recents');
+const quickLogRecentList = document.querySelector('#quick-log-recent-list');
 const quickLogEmpty = document.querySelector('#quick-log-empty');
 const quickLogStatus = document.querySelector('#quick-log-status');
 let quickPins = [];
@@ -3160,17 +3174,26 @@ function logQuickItem(item, portions) {
 
 function renderQuickLog() {
   quickLogList.replaceChildren();
-  const items = [...quickPins, ...recentQuickItems()];
+  quickLogRecentList.replaceChildren();
+  const recentItems = recentQuickItems();
+  quickLogRecents.hidden = !recentItems.length;
+  const items = [...quickPins, ...recentItems];
   quickLogEmpty.hidden = Boolean(items.length);
   for (const pin of items) {
-    const card = document.createElement('article');
-    card.className = 'quick-log-card';
-    const title = document.createElement('strong');
+    const card = document.createElement('details');
+    card.className = 'quick-log-card quick-log-row';
+    const heading = document.createElement('summary');
+    const title = document.createElement('span');
+    title.className = 'quick-log-row-title';
     title.textContent = pin.name;
+    const energy = document.createElement('span');
+    energy.className = 'quick-log-row-energy';
+    energy.textContent = calorieTotal(pin.portions);
+    heading.append(title, energy);
     const amount = document.createElement('p');
     const unitFor = entry => foods[entry.prep]?.unit || entry.unit || 'g';
     const portions = pin.portions.map(entry => format.format(entry.weight) + ' ' + unitFor(entry));
-    amount.textContent = portions.join(' + ') + ' · ' + calorieTotal(pin.portions);
+    amount.textContent = portions.join(' + ');
     const actions = document.createElement('div');
     actions.className = 'meal-actions';
     const again = document.createElement('button');
@@ -3188,7 +3211,7 @@ function renderQuickLog() {
         if (!saveQuickPins(quickPins.filter(item => item.key !== pin.key))) return;
         renderQuickLog();
         quickLogStatus.textContent = 'Unpinned ' + pin.name + '.';
-        (quickLogList.querySelector('button') || document.querySelector('#quick-log-title')).focus();
+        (quickLogList.querySelector('summary') || document.querySelector('#quick-log-title')).focus();
       });
     }
 
@@ -3224,8 +3247,8 @@ function renderQuickLog() {
       logQuickItem(pin, edited);
     });
     editor.append(summary, form);
-    card.append(title, amount, actions, editor);
-    quickLogList.append(card);
+    card.append(heading, amount, actions, editor);
+    (pin.recent ? quickLogRecentList : quickLogList).append(card);
   }
 }
 
@@ -3717,6 +3740,8 @@ scaleBuilderForm.addEventListener('submit', event => {
   }
   renderQuickLog();
   scaleBuilderStatus.textContent = 'Saved ' + name + ' to Quick Log.';
+  quickLogStatus.textContent = scaleBuilderStatus.textContent;
+  quickLogList.querySelector('summary')?.focus();
 });
 
 function addRecipeIngredient(entry) {
