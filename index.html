@@ -126,9 +126,7 @@ footer{margin-top:16px;color:var(--muted)}
 .dashboard-panel label{display:block;margin-top:12px}
 .dashboard-panel .primary{margin-top:12px;width:auto}
 #history-list li{align-items:flex-start}
-#recent-foods{margin:12px 0}
-#recent-foods button,.ingredient-button,.secondary{padding:8px 12px;background:#2c2528;color:inherit}
-#recent-buttons{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.ingredient-button,.secondary{padding:8px 12px;background:#2c2528;color:inherit}
 .ingredient-button{margin-top:8px}
 .ingredient-button:disabled,.secondary:disabled{opacity:.48;cursor:default}
 
@@ -281,7 +279,7 @@ main>header{margin-bottom:12px;padding-bottom:9px;border-bottom:1px solid var(--
 .scale-display summary{cursor:pointer;width:fit-content;padding:5px 0;text-decoration:underline;text-underline-offset:3px}
 .scale-display label{display:flex;align-items:center;gap:8px;margin:6px 0;min-height:32px}
 .scale-display input{width:1rem;height:1rem;margin:0;accent-color:var(--red)}
-[data-hide-recent] #recent-foods,[data-hide-totals] .total{display:none}
+[data-hide-totals] .total{display:none}
 .weigh-guide{margin:4px 0 8px}
 .weigh-guide summary{border:0;padding:5px 0;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
 @media(max-width:660px){
@@ -386,16 +384,11 @@ button,summary,.dashboard-links>a,.food-log-shortcut{touch-action:manipulation}
 
         <details class="scale-display">
           <summary>Display options</summary>
-          <label><input id="hide-recent" type="checkbox"> Hide recent foods</label>
           <label><input id="hide-totals" type="checkbox"> Hide daily calories and protein</label>
         </details>
         <form id="calculator">
           <label for="search">Search food</label>
           <input id="search" type="search" placeholder="e.g. chicken breast" autocomplete="off" aria-controls="matches">
-          <div id="recent-foods" hidden>
-            <small>Recent foods</small>
-            <div id="recent-buttons"></div>
-          </div>
           <p id="search-status" role="status" hidden></p>
           <ul id="matches" class="search-results" aria-label="Matching foods" tabindex="0"></ul>
           <div id="selected-food" hidden>
@@ -2853,7 +2846,6 @@ const searchableFoods = Object.entries(foods).map(([prep, food]) => {
   return { prep, food, display, tokens: searchable.split(/\s+/),
     withSkin: /\b(meat and skin|skin on|with skin)\b/.test(searchable) };
 });
-const searchableFoodsById = new Map(searchableFoods.map(food => [food.prep, food]));
 
 const storageKey = 'gramfuel-chicken-v1';
 const format = new Intl.NumberFormat('en-AU', { maximumFractionDigits: 2 });
@@ -2912,7 +2904,7 @@ let allEntries = [];
 let activeDay = localDay();
 let goals = {};
 const recipeIngredients = [];
-for (const [id, attribute] of [['hide-recent', 'data-hide-recent'], ['hide-totals', 'data-hide-totals']]) {
+for (const [id, attribute] of [['hide-totals', 'data-hide-totals']]) {
   const setting = document.getElementById(id);
   const key = 'gramfuel-display-' + id;
   try {
@@ -2931,8 +2923,6 @@ for (const [id, attribute] of [['hide-recent', 'data-hide-recent'], ['hide-total
     }
   });
 }
-const recent = document.querySelector('#recent-foods');
-const recentButtons = document.querySelector('#recent-buttons');
 const addIngredient = document.querySelector('#add-ingredient');
 const labelIngredient = document.querySelector('#label-ingredient');
 const dailyProtein = document.querySelector('#daily-protein');
@@ -3174,7 +3164,6 @@ quickLogUndo.addEventListener('click', () => {
 });
 
 function recentQuickItems() {
-  const recent = [];
   const seen = new Set(quickPins.map(pin => pin.key));
   const groups = new Map();
   for (const entry of allEntries) {
@@ -3410,7 +3399,6 @@ function renderLog() {
   updateGoalProgress(document.querySelector('#protein-progress'), document.querySelector('#protein-goal-note'),
     knownProtein, goals.protein, 'g', incompleteProtein);
   if (historyPanel.open) renderHistoryDates();
-  renderRecent();
   renderQuickLog();
 
   const rows = document.createDocumentFragment();
@@ -3465,7 +3453,6 @@ function renderLog() {
 function selectFood({ prep, food, display, savedScan }) {
   selectedPrep = prep;
   selectedScan = savedScan ? food : null;
-  recent.hidden = true;
   search.value = display.title;
   selectedName.textContent = display.title;
   selectedDescription.textContent = display.details;
@@ -3484,29 +3471,6 @@ function selectFood({ prep, food, display, savedScan }) {
   grams.focus();
 }
 
-function renderRecent() {
-  recent.hidden = Boolean(search.value.trim());
-  if (recent.hidden) return;
-  recentButtons.replaceChildren();
-  const used = new Set();
-  for (const { prep } of allEntries) {
-    if (!Object.hasOwn(foods, prep) || used.has(prep)) continue;
-    const match = searchableFoodsById.get(prep);
-    if (!match) continue;
-    used.add(prep);
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.textContent = [match.display.title, match.display.details].filter(Boolean).join(' · ');
-    button.addEventListener('click', () => {
-      grams.value = '';
-      selectFood(match);
-    });
-    recentButtons.append(button);
-    if (used.size === 3) break;
-  }
-  recent.hidden = !used.size;
-}
-
 function updateSearch() {
   selectedPrep = null;
   selectedScan = null;
@@ -3518,7 +3482,6 @@ function updateSearch() {
   const query = /\bbass\b/.test(typed) ? typed.replace(/\bstripped\b/g, 'striped') : typed;
   searchStatus.hidden = true;
   updateEstimate();
-  renderRecent();
   if (!query) return;
 
   const words = query.split(/\s+/);
