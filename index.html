@@ -303,6 +303,15 @@ main>header{margin-bottom:12px;padding-bottom:9px;border-bottom:1px solid var(--
 .scale-actions #add{min-height:46px;margin-top:0}
 .scale-actions #add-ingredient{min-height:44px;margin-top:0}
 .quick-log h2{margin:0}
+.quick-recipes{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.quick-recipes h3{margin:0 0 8px}
+.quick-recipes p{color:var(--muted);margin:6px 0 0}
+.quick-recipes summary{cursor:pointer;font-weight:750;align-content:center;overflow-wrap:anywhere}
+.quick-recipes label{display:block;margin-top:8px}
+.quick-recipes input{display:block;width:100%;margin-top:4px}
+.quick-recipe-result:not([hidden]){display:grid;gap:4px;margin-top:10px}
+.quick-recipe-result strong{font:750 1.8rem/1 var(--display);color:#ff929b}
+.quick-recipe-result span{font-size:.85rem;color:var(--muted)}
 .quick-log-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px}
 .quick-log-card{padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--ink)}
 .quick-log-card p{margin:6px 0;color:var(--muted);font-size:.85rem}
@@ -449,10 +458,27 @@ button,summary,.dashboard-links>a,.food-log-shortcut{touch-action:manipulation}
       </section>
       <section class="panel quick-log" aria-labelledby="quick-log-title">
         <h2 id="quick-log-title" tabindex="-1">Quick Log</h2>
-        <p id="quick-log-empty">Log a food or meal and it’ll appear here for next time.</p>
+        <p id="quick-log-empty">Log a food or meal to see it here again.</p>
         <div id="quick-log-list" class="quick-log-grid"></div>
         <p id="quick-log-status" role="status"></p>
         <button id="quick-log-undo" class="secondary" type="button" hidden>Undo last Quick Log</button>
+        <section class="quick-recipes" aria-labelledby="quick-recipes-title">
+          <h3 id="quick-recipes-title">Saved Recipes</h3>
+          <p id="quick-recipes-empty">Save a batch in Meal Prep to calculate portions here.</p>
+          <div id="quick-recipes-list" class="quick-log-grid"></div>
+        </section>
+        <template id="quick-recipe-card">
+          <details class="quick-log-card">
+            <summary></summary>
+            <label>Calorie target (kcal)
+              <input type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. 450">
+            </label>
+            <div class="quick-recipe-result" role="status" aria-atomic="true" hidden>
+              <strong></strong>
+              <span></span>
+            </div>
+          </details>
+        </template>
       </section>
     </div>
     <section class="panel" aria-labelledby="log-title">
@@ -3114,6 +3140,7 @@ function recentQuickItems() {
   for (const entry of allEntries) {
     const mealName = entry.quickMealId ? entry.quickMealName : undefined;
     const portions = groups.get(entry.quickMealId) || [entry];
+    if (portions.length === 1 && entry.prep === 'recipe') continue;
     const key = quickPinKey(mealName, portions, Boolean(mealName));
     if (seen.has(key)) continue;
     seen.add(key);
@@ -3806,7 +3833,47 @@ function storeRecipes(next) {
   }
 }
 
+const quickRecipesList = document.querySelector('#quick-recipes-list');
+const quickRecipesEmpty = document.querySelector('#quick-recipes-empty');
+const quickRecipeTemplate = document.querySelector('#quick-recipe-card');
+
+function weightWithinCalories(batch, target) {
+  if (!Number.isFinite(target) || target <= 0) return null;
+  const available = batch.rate > 0 ? target / batch.rate * 100 : batch.weight;
+  return Math.floor(Math.min(batch.weight, available));
+}
+
+function renderQuickRecipes() {
+  quickRecipesList.replaceChildren();
+  quickRecipesEmpty.hidden = savedRecipes.length > 0;
+  for (const batch of savedRecipes) {
+    const card = quickRecipeTemplate.content.firstElementChild.cloneNode(true);
+    card.querySelector('summary').textContent = batch.name;
+    const input = card.querySelector('input');
+    const readout = card.querySelector('.quick-recipe-result');
+    const grams = readout.querySelector('strong');
+    const figures = readout.querySelector('span');
+    input.addEventListener('input', () => {
+      const target = input.valueAsNumber;
+      const weight = weightWithinCalories(batch, target);
+      readout.hidden = weight === null;
+      if (weight === null) return;
+      grams.textContent = format.format(weight) + ' g';
+      const serving = servingFromBatch(batch, weight);
+      if (!serving) {
+        figures.textContent = 'No whole-gram portion fits this target.';
+        return;
+      }
+      const batchLimit = calories(batch) < target ? 'Limited to the saved batch weight' : '';
+      const energy = format.format(Math.floor(calories(serving) * 100) / 100) + ' kcal';
+      figures.textContent = [energy, portionProtein(serving), batchLimit].filter(Boolean).join(' · ');
+    });
+    quickRecipesList.append(card);
+  }
+}
+
 function renderSavedRecipes() {
+  renderQuickRecipes();
   savedRecipesList.replaceChildren();
   savedRecipesEmpty.hidden = savedRecipes.length > 0;
   for (const batch of savedRecipes) {
