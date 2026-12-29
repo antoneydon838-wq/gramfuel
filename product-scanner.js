@@ -98,7 +98,10 @@
     return new Promise((resolve, reject) => {
       const transaction = db.transaction('products', mode);
       const request = action(transaction.objectStore('products'));
-      transaction.oncomplete = () => resolve(request.result);
+      transaction.oncomplete = () => {
+        if (mode === 'readwrite') document.dispatchEvent(new Event('gramfuel-data-changed'));
+        resolve(request.result);
+      };
       transaction.onabort = () => reject(transaction.error || new Error('Product storage failed'));
     });
   }
@@ -1552,9 +1555,7 @@
       return { values, products };
     }
 
-    download.addEventListener('click', async () => {
-      setBackupBusy(true);
-      try {
+    async function captureBackup() {
         const products = await productRequest('readonly', store => store.getAll());
         const settings = Object.fromEntries(keys.map(key => {
           const value = localStorage.getItem(key);
@@ -1562,6 +1563,13 @@
         }));
         const payload = { format: 'gramfuel-backup', version: 1, settings, products };
         checkedBackup(payload);
+        return payload;
+    }
+
+    download.addEventListener('click', async () => {
+      setBackupBusy(true);
+      try {
+        const payload = await captureBackup();
         const url = URL.createObjectURL(new Blob([JSON.stringify(payload)], { type: 'application/json' }));
         const link = document.createElement('a');
         link.href = url;
@@ -1599,19 +1607,17 @@
       }
     });
 
-    restore.addEventListener('click', async () => {
-      if (!pending) return;
-      setBackupBusy(true);
+    async function applyBackup(backup) {
       let previous;
       try {
         await database;
         previous = keys.map(key => [key, localStorage.getItem(key)]);
         for (const key of keys) {
-          localStorage.setItem(key, displayKeys.includes(key) ? pending.values[key] : JSON.stringify(pending.values[key]));
+          localStorage.setItem(key, displayKeys.includes(key) ? backup.values[key] : JSON.stringify(backup.values[key]));
         }
         await productRequest('readwrite', store => {
           const request = store.clear();
-          for (const product of pending.products) store.put(product);
+          for (const product of backup.products) store.put(product);
           return request;
         });
       } catch {
@@ -1625,6 +1631,16 @@
             }
           }
         }
+        throw new Error('Restore failed');
+      }
+    }
+
+    restore.addEventListener('click', async () => {
+      if (!pending) return;
+      setBackupBusy(true);
+      try {
+        await applyBackup(pending);
+      } catch {
         feedback.textContent = 'Restore could not finish. Your backup file is still available.';
         setBackupBusy(false);
         return;
@@ -1645,6 +1661,13 @@
       }
     } catch {
       // Backup confirmation is optional when session storage is blocked.
+    }
+    if (byId('account-sync')) {
+      import('./account-sync.js?v=1')
+        .then(module => module.setupAccountSync({ captureBackup, checkedBackup, applyBackup, localDay }))
+        .catch(() => {
+          byId('account-status').textContent = 'Account sync could not start. Check your connection and reload.';
+        });
     }
   }
 })();

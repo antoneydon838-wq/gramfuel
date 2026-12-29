@@ -338,11 +338,14 @@ button,summary,.dashboard-links>a,.food-log-shortcut{touch-action:manipulation}
 @media (prefers-reduced-motion:no-preference){
   button:not(:disabled):active,.dashboard-links>a:active,.food-log-shortcut:active{opacity:.82}
 }
+#account-actions[hidden],#account-signin[hidden]{display:none}
+#account-email-form{display:grid;gap:6px;width:min(100%,380px)}
 </style>
 <main>
   <header>
     <div class="brand-row">
       <h1 class="brand"><img class="mark" src="gf-logo.webp" width="44" height="44" alt=""> <span class="brand-name">Gram<strong>Fuel</strong></span></h1>
+      <a class="food-log-shortcut" id="account-link" href="#account-sync">Account</a>
       <img class="food-scale" src="food-scale.webp" alt="" width="96" height="62">
     </div>
   </header>
@@ -714,6 +717,23 @@ button,summary,.dashboard-links>a,.food-log-shortcut{touch-action:manipulation}
       <button class="remove" type="button">Remove product</button>
     </details>
   </template>
+  <details class="panel dashboard-panel" id="account-sync">
+    <summary>Account &amp; sync</summary>
+    <div id="account-signin" class="meal-actions">
+      <button class="secondary" id="account-google" type="button">Continue with Google</button>
+      <form id="account-email-form">
+        <label for="account-email">Email address</label>
+        <input id="account-email" type="email" autocomplete="email" required>
+        <button class="secondary" id="account-email-button">Send sign-in link</button>
+      </form>
+    </div>
+    <div class="meal-actions" id="account-actions" hidden>
+      <button class="secondary" id="account-enable" type="button">Sync this device</button>
+      <button class="secondary" id="account-use-cloud" type="button" hidden>Replace device data with cloud copy</button>
+      <button class="secondary" id="account-signout" type="button">Sign out</button>
+    </div>
+    <p id="account-status" role="status"></p>
+  </details>
   <details class="panel dashboard-panel" id="data-backup">
     <summary>Backup &amp; restore</summary>
     <p>Keep a copy of your food log, saved meals, recipes, scanned products and goals.</p>
@@ -4019,6 +4039,7 @@ function openRecoveryDatabase() {
 function saveRecoverableData(key, data) {
   const value = JSON.stringify(data);
   localStorage.setItem(key, value);
+  document.dispatchEvent(new Event('gramfuel-data-changed'));
   void openRecoveryDatabase().then(db => {
     const tx = db.transaction('snapshots', 'readwrite');
     tx.objectStore('snapshots').put(localStorage.getItem(key) ?? value, key);
@@ -4068,6 +4089,9 @@ async function recoverLocalData() {
   }
 }
 
+document.querySelector('#account-link').addEventListener('click', () => {
+  document.querySelector('#account-sync').open = true;
+});
 updateEstimate();
 updateLabelEstimate();
 renderLog();
@@ -4075,5 +4099,5 @@ renderSavedMeals();
 renderSavedRecipes();
 void recoverLocalData();
 </script>
-<script src="product-scanner.js?v=backup-1"></script>
+<script src="product-scanner.js?v=account-sync-1"></script>
 </html>
