@@ -330,6 +330,8 @@ main>header{margin-bottom:12px;padding-bottom:9px;border-bottom:1px solid var(--
 .scale-builder summary{cursor:pointer;font-weight:800;color:#ff9da5}
 .scale-builder form label{display:block;margin-top:8px}
 .scale-builder form button{margin-top:8px}
+#scale-builder-save:not([hidden]){display:grid;gap:6px;margin-top:12px}
+#scale-builder-save input{width:100%;margin:0}
 #scale-builder-status:empty{display:none}
 #scale-builder-total{font-weight:800}
 button,summary,.dashboard-links>a,.food-log-shortcut{touch-action:manipulation}
@@ -418,6 +420,11 @@ button,summary,.dashboard-links>a,.food-log-shortcut{touch-action:manipulation}
             <button class="ingredient-button" id="add-ingredient" type="button" disabled>Add to meal</button>
           </div>
         </form>
+        <form id="scale-builder-save" hidden>
+          <label for="scale-builder-name">Dish name (optional)</label>
+          <input id="scale-builder-name" type="text" maxlength="100" placeholder="e.g. Chicken and rice bowl">
+          <button type="submit" class="secondary" disabled>Save dish to Quick Log</button>
+        </form>
         <details class="scale-builder" id="scale-builder">
           <summary>Build on the Scale</summary>
           <p>Tare your bowl, add an ingredient, and enter its weight above. Tap <strong>Add to meal</strong>, then tare again for the next ingredient.</p>
@@ -428,11 +435,6 @@ button,summary,.dashboard-links>a,.food-log-shortcut{touch-action:manipulation}
           <p id="scale-builder-status" role="status"></p>
           <ul id="scale-builder-items" aria-label="Meal ingredients"></ul>
           <p id="scale-builder-total" aria-live="polite"></p>
-          <form id="scale-builder-save">
-            <label for="scale-builder-name">Dish name (optional)</label>
-            <input id="scale-builder-name" type="text" maxlength="100" placeholder="e.g. Chicken and rice bowl">
-            <button type="submit" class="secondary" disabled>Save dish to Quick Log</button>
-          </form>
         </details>
         <details class="label-calculator">
           <summary>Use my nutrition label</summary>
@@ -3783,7 +3785,8 @@ function renderRecipe() {
   mealPrepProtein.textContent = protein;
   mealPrepProtein.parentElement.hidden = !protein;
   scaleBuilderTotal.textContent = [kcal, protein].filter(Boolean).join(' · ');
-  scaleBuilderForm.querySelector('button').disabled = !recipeIngredients.length;
+  scaleBuilderForm.hidden = !recipeIngredients.length;
+  scaleBuilderForm.querySelector('button').disabled = scaleBuilderForm.hidden;
   renderIngredientList(recipeList, batchWeight);
   renderIngredientList(scaleBuilderItems, scaleBuilder.querySelector('summary'));
   updateRecipe();
