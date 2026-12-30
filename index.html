@@ -3164,6 +3164,7 @@ quickLogUndo.addEventListener('click', () => {
 });
 
 function recentQuickItems() {
+  const recent = [];
   const seen = new Set(quickPins.map(pin => pin.key));
   const groups = new Map();
   for (const entry of allEntries) {
