@@ -639,7 +639,9 @@ button,summary,.dashboard-links>a,.food-log-shortcut{touch-action:manipulation}
         <p id="scan-identity" hidden></p>
         <ul id="scan-matches" hidden></ul>
         <p id="scan-report-caption" aria-live="polite"></p>
-        <button class="secondary" id="scan-missing-label" type="button" hidden>Scan nutrition label from a photo</button>
+        <button class="secondary" id="scan-missing-label" type="button" hidden>Take nutrition label photo</button>
+        <button class="secondary" id="scan-label-gallery" type="button" hidden>Choose nutrition label photo</button>
+        <input id="scan-label-camera-file" type="file" accept="image/*" capture="environment" hidden>
         <input id="scan-missing-label-file" type="file" accept="image/*" hidden>
         <img id="scan-preview" class="product-photo" alt="Scanned product or label" hidden>
         <button class="primary" type="submit" formnovalidate hidden>Save product</button>
@@ -4063,5 +4065,5 @@ renderSavedMeals();
 renderSavedRecipes();
 void recoverLocalData();
 </script>
-<script src="product-scanner.js?v=account-sync-1"></script>
+<script src="product-scanner.js?v=label-fallback-1"></script>
 </html>

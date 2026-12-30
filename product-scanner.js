@@ -328,14 +328,31 @@
       updateScannerControls();
     });
   }
+  const labelGallery = byId('scan-label-gallery');
+  const labelCameraFile = byId('scan-label-camera-file');
+
+  function showLabelFallback(show) {
+    missingLabel.hidden = labelGallery.hidden = !show;
+  }
+
   missingLabel.addEventListener('click', () => {
+    if (!busy) labelCameraFile.click();
+  });
+  labelGallery.addEventListener('click', () => {
     if (!busy) missingLabelFile.click();
   });
-  missingLabelFile.addEventListener('change', () => {
-    const [file] = missingLabelFile.files;
-    missingLabelFile.value = '';
-    if (file) scanLabel(file);
-  });
+  for (const input of [missingLabelFile, labelCameraFile]) {
+    input.addEventListener('change', () => {
+      const [file] = input.files;
+      input.value = '';
+      if (file) void scanLabel(file).finally(() => {
+        if (awaitingLabel && report.hidden) {
+          showReport('Try taking a sharper photo of the full nutrition panel.');
+          showLabelFallback(true);
+        }
+      });
+    });
+  }
   photoLabel.addEventListener('click', () => scanLabel(selectedPhoto));
   photoFront.addEventListener('click', () => scanLabel(selectedPhoto, true));
 
@@ -358,7 +375,8 @@
     sourceCode = sourcePhoto = labelImage = packImage = null;
     ocrText.textContent = '';
     ocrDetails.hidden = true;
-    report.hidden = sourceLink.hidden = onlineLabelRow.hidden = matches.hidden = missingLabel.hidden = true;
+    report.hidden = sourceLink.hidden = onlineLabelRow.hidden = matches.hidden = true;
+    showLabelFallback(false);
     matches.replaceChildren();
     updatePhotoPreview();
   }
@@ -366,7 +384,8 @@
   async function scanLabel(photo, front = false) {
     if (busy || !photo) return;
     if (front || !awaitingLabel) clearScanResult();
-    report.hidden = missingLabel.hidden = true;
+    report.hidden = true;
+    showLabelFallback(false);
     busy = saveButton.disabled = true;
     updateScannerControls();
     let worker;
@@ -433,7 +452,7 @@
       showReport(hasEnergy(result)
         ? 'I read these values from the label. Check the numbers before saving.'
         : 'I couldn’t confirm the calories. Check the recognized text or retake the photo.');
-      missingLabel.hidden = hasEnergy(result) || !sourceCode;
+      showLabelFallback(!hasEnergy(result) && Boolean(sourceCode));
       if (hasEnergy(result) && missingCoreNutrition(result) && sourceCode) {
         await lookupBarcode(sourceCode, { labelValues: scanned, brand: confirmedBrand });
       } else if (!hasEnergy(result)) {
@@ -871,8 +890,9 @@
       status.textContent = 'Barcode read: ' + code + '.';
       showReport(lookupFailed
         ? 'The product database did not respond. Scan the nutrition label to continue.'
-        : 'Open Food Facts has no record for this barcode. Scan the nutrition label to get the values.');
-      missingLabel.hidden = false;
+        : 'Barcode read successfully. This product isn’t in the online database yet. Take a photo of the nutrition panel to read its calories and protein.');
+      showLabelFallback(true);
+      missingLabel.focus();
       return;
     }
     status.textContent = product ? 'Product found. Check the name and values against the packet.'
@@ -882,7 +902,7 @@
       : hasCalories ? 'Nutrition from the online product record. Compare it with your packet before saving.'
       : product ? 'The online record has no calorie value. Scan the nutrition panel on your packet to fill in the facts.'
       : 'No calorie value was found on the label or in Open Food Facts.');
-    missingLabel.hidden = hasCalories && !missingCoreNutrition(scanned);
+    showLabelFallback(!hasCalories || missingCoreNutrition(scanned));
 
   }
 
